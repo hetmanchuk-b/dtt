@@ -9,7 +9,7 @@ implementation plan, not a schedule: it has no calendar dates, duration estimate
 deadlines or time budgets. Session lifetime, monitoring intervals and other runtime
 behavior remain part of the product requirements, not planning constraints.
 
-All stages below are pending. Document creation does not mean implementation has
+Status: Completed locally. Evidence: [acceptance.md](acceptance.md). Document creation does not mean implementation has
 started. Update stage status and validation evidence as work is completed.
 
 - Implement every mandatory requirement and every Junior+ addition.
