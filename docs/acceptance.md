@@ -1,5 +1,84 @@
 # Acceptance evidence
 
+## Task 4.1
+
+Status: Completed locally (2026-12-18). Stage 4 remains in progress; Tasks 4.2–4.3
+have not started. The task plan was committed/pushed as `62cdaca` before this work.
+These checks were newly performed, not inferred from Stage 3 evidence below.
+
+### Implemented and verified
+
+- Minimal /login and protected /orders routes with request-isolated public session
+  Vuex state and explicit hydration. SSR uses the existing server API validator;
+  anonymous visits redirect without protected content, and known-authenticated
+  login visits navigate to Orders. Session-dependent HTML is private/no-store.
+- Accessible native login form with visible labels, required fields, username and
+  current-password autofill, pending/duplicate-submit protection, keyed Russian
+  messages, validation after interaction and focused safe error summary. Passwords
+  are cleared after completion/unmount; no JWT enters client state or Web Storage.
+- Origin/custom-header mutation protocol reused. Same-origin Web Locks serialize
+  first login and check current session inside the lock. Two cookieless tabs plus
+  duplicate DOM form submissions produce exactly one login POST/active session;
+  both tabs reach Orders without orphaned sessions.
+- Explicit logout/expiry synchronization, stale-response revisions, public-state
+  clearing and lifecycle cleanup hooks. Two tabs return to login after logout or
+  expiry; another browser stays authenticated. Delayed notices revalidate rather
+  than revoking a newer cookie. No socket client/counter introduced.
+- BroadcastChannel and transient, non-sensitive storage notices with deduplication.
+  Chromium checks passed with BroadcastChannel disabled (storage-event fallback),
+  then both channels/storage blocked (poll fallback). Focus/visibility/pageshow and
+  periodic repair recheck server authority; no auth data is persisted.
+- Missing Web Locks blocks login without POST. Explicit SecurityError denial of
+  an available lock API still permits logout, while another login remains blocked.
+  Unit regression confirms a wait timeout never bypasses an occupied lock.
+- LOGIN_SESSION_CHANGED recovery rechecks session, clears stale context and asks
+  for explicit retry rather than looping. Network/503 failures retain previously
+  validated metadata; initial unknown SSR failure returns safe 503, no protected
+  HTML and no false login redirect. Retry restores the known-good state.
+- Explicit request abort/deadline with lifetime cancellation and bounded lock wait.
+  Independent review found ofetch 1.5.1 ignored timeout with an external signal and
+  that an API SecurityError blocked logout. Fixed both; follow-up review closed them.
+  Real Chromium held a request past eight seconds: safe error, pending reset and
+  no held mutation Web Lock. Unit checks also bound a transport ignoring abort.
+- Twelve concurrent authenticated/anonymous SSR requests stayed isolated and did
+  not serialize JWTs. Browser checks reported no runtime/hydration errors. Existing
+  public locale proof was moved to pages/index.vue, not removed without replacement;
+  its 15-request isolation smoke still passes until Task 4.2 adapts it.
+- Vue component/controller/browser-driver tests cover field sanitization, 401 vs
+  503, stale in-flight responses after logout, deduplication, timers, subscriptions,
+  cancellation and event/channel cleanup. Modern Web Guidance informed native form
+  semantics, password autofill and interaction-time validation.
+
+### Commands and outcomes
+
+- Before changes: `pnpm test` passed the existing 19 tests.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (40 tests / eight
+  files), `pnpm build`: passed after implementation.
+- `pnpm exec playwright install chromium`: installed the browser used by the new
+  `pnpm test:session` command. Full isolated Chromium check passed, including the
+  two review regressions. Uses explicit local TEST_DATABASE_URL, random forced
+  schema/current_schema assertion, ephemeral loopback server/secret, then cleanup.
+- `pnpm test:db`, `pnpm test:api`: passed again on isolated PostgreSQL schemas.
+  No destructive check targeted normal inventory or a public demo database.
+- `docker compose up --build -d`: rebuilt current production application successfully
+  with frozen-lockfile installs. `pnpm test:ssr`, `pnpm test:socket`,
+  `pnpm test:secrets`: passed against production port 3000. Compose left running.
+- `git diff --check`: passed. Node 26.15.0 and pnpm 12.29.0 verified. Only test
+  tooling dependencies added; Vuex patch and existing runtime versions preserved.
+
+### Remaining boundaries
+
+- Stage 4 is not complete. Full authenticated layout/navigation, Products/Overview
+  pages and inventory SSR are Task 4.2; RU/EN/UK and preference/clock/shell polish
+  are Task 4.3. /orders currently proves session protection, not inventory display.
+- New login requires a secure context and Web Locks. Poll-based notification fallback
+  may be delayed by background-tab throttling; server revocation remains immediate.
+- Chromium-only local browser evidence; no Firefox/WebKit, deployed TLS or hosting
+  verification claimed. Login requires JavaScript for the JSON/header API protocol.
+- Normal DB migration/seed remains explicit and was not performed by tests. The
+  existing volume and inventory were not deleted or reset.
+- Existing css.devSourcemap warning and exact-value secret scan limits remain.
+
 ## Stage 3
 
 Status: Completed locally (2026-12-17). Stage 2 was committed/pushed as `e50a3ac`

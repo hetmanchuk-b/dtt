@@ -2,8 +2,10 @@
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
 Stages 1–3 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
-authentication and protected REST. The current screen is an SSR foundation proof,
-**not** the inventory UI. Login/application screens are Stage 4+ work.
+authentication and protected REST. Stage 4 is in progress: Task 4.1 adds login,
+session lifecycle and cross-tab coordination. `/orders` is only a minimal protected
+seam, **not** the inventory UI; full shell/inventory SSR and localization are next.
+The public `/` locale proof remains temporarily until Task 4.2.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -34,7 +36,10 @@ docker compose exec app node scripts/database.mjs migrate
 docker compose exec app node scripts/database.mjs seed
 ```
 
-Open <http://localhost:3000>. PostgreSQL uses a named volume. Ordinary
+Open <http://localhost:3000/login>. Login requires Web Locks in a secure context
+(HTTPS or trustworthy localhost); unavailable/denied locking fails closed with a
+message rather than risking parallel first logins. Existing sessions can still
+log out when the API is absent or explicitly denied. PostgreSQL uses a named volume. Ordinary
 `docker compose down` followed by `docker compose up -d` preserves mutations.
 **Do not add `-v`**: it deletes the database volume.
 
@@ -110,7 +115,23 @@ ephemeral loopback port, tests protected HTTP and authenticated WebSocket behavi
 then stops the process and removes only its schema. Checks include CSRF, deletion,
 reset rollback, browser-scoped logout, concurrent login/stale-cookie logout,
 expiry, persistent revocation after restart and HTTPS-origin cookie flags.
-Never point either integration check at the public demo database.
+Never point integration checks at the public demo database.
+
+For the Task 4.1 browser check, install Chromium once:
+
+```bash
+pnpm exec playwright install chromium
+# With the same explicitly supplied local TEST_DATABASE_URL and an existing build:
+pnpm test:session
+```
+
+This launches Chromium plus its own isolated schema/production process. It checks
+real simultaneous first logins, duplicate submission, protected SSR, cross-tab
+logout, expiry, service failures, conflict recovery, transport deadlines, denied
+Web Locks and storage/poll fallbacks. It does not use the normal app database or
+claim deployment verification. Only non-sensitive transient notices use storage;
+JWTs never enter Vuex, SSR payloads or Web Storage. See
+[ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
 
 `pnpm test:socket` checks that the production port upgrades to WebSocket but rejects
 missing authentication; positive authenticated upgrades are covered by `test:api`.
@@ -119,7 +140,8 @@ Test results are recorded in [acceptance evidence](docs/acceptance.md).
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 4 is the application shell,
-authenticated SSR, localization and browser preferences/cross-tab state. Active-tab
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Task 4.2: authenticated
+layout, remaining routes and inventory SSR; Task 4.3 adds localization/preferences.
+Stage 4 is not complete. Active-tab
 counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
 local build/container verification does not prove deployment.

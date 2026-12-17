@@ -7,26 +7,35 @@ declare module '#app' {
   }
 }
 
-export default defineNuxtPlugin((nuxtApp) => {
-  const store = createAppStore()
+export default defineNuxtPlugin({
+  name: 'vuex',
+  setup(nuxtApp) {
+    const store = createAppStore()
 
-  nuxtApp.vueApp.use(store)
+    nuxtApp.vueApp.use(store)
 
-  useHydration(
-    'vuex',
-    () => ({
-      preferences: {
-        ...store.state.preferences,
+    useHydration(
+      'vuex',
+      () => ({
+        preferences: {
+          ...store.state.preferences,
+        },
+        session: {
+          ...store.state.session,
+          user: store.state.session.user
+            ? { ...store.state.session.user }
+            : null,
+        },
+      }),
+      (state) => {
+        store.replaceState(state)
       },
-    }),
-    (state) => {
-      store.replaceState(state)
-    },
-  )
+    )
 
-  return {
-    provide: {
-      store,
-    },
-  }
+    return {
+      provide: {
+        store,
+      },
+    }
+  },
 })

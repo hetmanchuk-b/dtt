@@ -44,8 +44,10 @@ instant. JWT lifetime is eight hours, without refresh/automatic renewal. Login
 sets HttpOnly, SameSite=Lax, host-only Path=/ cookie `inventory_session`; HTTPS
 configuration adds Secure. Logout revokes the browser session in PostgreSQL and
 disconnects its sockets across tabs, leaving other browsers authenticated.
-Future UI must explicitly propagate logout navigation/state across tabs and
-serialize initial cookieless login. Rotation of an existing cookie is atomic:
+The Task 4.1 UI explicitly propagates logout and serializes initial cookieless
+login with Web Locks. New login fails closed if locking is unavailable; storage
+notices/polling provide logout-notification fallbacks (see ADR 0005).
+Rotation of an existing cookie is atomic:
 parallel login returns one success and one `409 LOGIN_SESSION_CHANGED` without
 changing the winner's cookie. On 409, refetch the current session; if none exists,
 logout to clear stale cookie context before an explicit new login attempt.

@@ -1,6 +1,7 @@
 # Implementation Plan
 
-Status: Stages 1-3 completed locally; Stages 4-10 pending.
+Status: Stages 1-3 completed locally; Stage 4 in progress (Task 4.1 completed;
+Tasks 4.2-4.3 pending); Stages 5-10 pending.
 
 ## Purpose and rules
 
@@ -175,14 +176,17 @@ cookieless login coordination remain Stage 4; active-tab counting remains Stage 
 
 ## Stage 4 — Application shell, SSR, localization and preferences
 
-Status: Not started. Split into three separately verifiable tasks below.
+Status: In progress. Task 4.1 is completed locally; Tasks 4.2–4.3 have not started.
+See [Task 4.1 evidence](acceptance.md#task-41). Three separately verifiable tasks follow.
 Execute in dependency order: **4.1 → 4.2 → 4.3**. Completing one task does not
 complete the stage. Record each task's actual checks in [acceptance.md](acceptance.md)
 and update [HANDOFF.md](../HANDOFF.md) with the next task.
 
 ### Task 4.1 — Login, session lifecycle and cross-tab coordination
 
-Status: Not started. Depends on completed Stage 3.
+Status: Completed locally (2026-12-18). Depends on completed Stage 3.
+See [acceptance evidence](acceptance.md#task-41) and
+[ADR 0005](adr/0005-client-session-coordination.md).
 
 #### Work
 
