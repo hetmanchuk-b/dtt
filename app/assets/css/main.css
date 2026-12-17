@@ -1,0 +1,10 @@
+:root {
+  --app-background: #f5f6f8;
+  --app-text: #212529;
+}
+
+body {
+  margin: 0;
+  background-color: var(--app-background);
+  color: var(--app-text);
+}

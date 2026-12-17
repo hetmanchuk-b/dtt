@@ -1,0 +1,15 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+deleted file mode 100644
+index 3d910f509a35236a445bc3eefc97cf0d7083001e..0000000000000000000000000000000000000000
+diff --git a/package.json b/package.json
+index 5b27bd8b239225d7002862ba74870b701759dd63..125beedfa5deba300a6c2fb1c75e77f81244004c 100644
+--- a/package.json
++++ b/package.json
+@@ -5,6 +5,7 @@
+   "main": "dist/vuex.cjs.js",
+   "exports": {
+     ".": {
++      "types": "./types/index.d.ts",
+       "module": "./dist/vuex.esm-bundler.js",
+       "require": "./dist/vuex.cjs.js",
+       "import": "./dist/vuex.mjs"

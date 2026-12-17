@@ -1,0 +1,49 @@
+{
+  "name": "dzencode-tt",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "node --env-file-if-exists=.env runtime/check-config.mjs && nuxt dev",
+    "start": "node --env-file-if-exists=.env runtime/server.mjs",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:socket": "node scripts/check-socket.mjs",
+    "test:ssr": "node scripts/check-ssr.mjs",
+    "test:secrets": "node --env-file=.env scripts/check-secrets.mjs"
+  },
+  "dependencies": {
+    "@nuxt/eslint": "1.17.0",
+    "bootstrap": "^5.3.9",
+    "eslint": "^10.17.0",
+    "nuxt": "^4.7.1",
+    "socket.io": "^4.8.4",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3",
+    "vuex": "^4.1.0"
+  },
+  "devDependencies": {
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "socket.io-client": "^4.8.4",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "module": "./dist/vuex.esm-bundler.js",
+      "require": "./dist/vuex.cjs.js",
+      "import": "./dist/vuex.mjs"
+    }
+  }
+}

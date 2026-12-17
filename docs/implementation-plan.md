@@ -1,0 +1,403 @@
+# Implementation Plan
+
+Status: Ready for implementation
+
+## Purpose and rules
+
+Deliver the confirmed scope in [scope.md](scope.md). This is a dependency-ordered
+implementation plan, not a schedule: it has no calendar dates, duration estimates,
+deadlines or time budgets. Session lifetime, monitoring intervals and other runtime
+behavior remain part of the product requirements, not planning constraints.
+
+All stages below are pending. Document creation does not mean implementation has
+started. Update stage status and validation evidence as work is completed.
+
+- Implement every mandatory requirement and every Junior+ addition.
+- Do not add Middle or Middle+ features to demonstrate extra technologies.
+- Use Vuex as required; do not substitute Pinia.
+- Keep one repository and one deployable application service. Avoid a monorepo
+  and an independently deployed API unless a demonstrated compatibility issue
+  requires reconsidering this decision.
+- Keep PostgreSQL as the shared source of truth. Vuex represents application
+  state; Web Storage holds preferences, not authentication credentials.
+- Keep the deployed application strictly within free plans.
+- Record domain terms in [GLOSSARY.md](../GLOSSARY.md) and meaningful trade-offs
+  in ADRs. Do not create an ADR for every ordinary implementation choice.
+- Preserve the agreed feature exclusions even where screenshots contain extra
+  controls.
+
+## Target architecture
+
+| Area            | Approach                                                                  |
+| --------------- | ------------------------------------------------------------------------- |
+| Application     | Vue 3, Nuxt SSR and TypeScript                                            |
+| Navigation      | Nuxt routes: login, orders, products and overview                         |
+| State           | Request-isolated Vuex store with explicit hydration                       |
+| HTTP API        | Same-origin REST handlers in the application server                       |
+| Database        | PostgreSQL, migrations, foreign keys and transactions                     |
+| Authentication  | Demo account, JWT in an HttpOnly cookie, server validation                |
+| Realtime        | Socket.io, authenticated active-tab count only                            |
+| Styling         | Bootstrap with scoped component styles and shared design tokens           |
+| Localization    | RU, EN and UK; Russian default; persisted language selection              |
+| Chart           | Product counts by type; Chart.js is the initial candidate                 |
+| Map             | One fictional warehouse; Leaflet with OSM tiles is the initial candidate  |
+| Tests           | Vitest and Vue Test Utils are initial candidates for unit/component tests |
+| Local execution | Docker Compose: application and PostgreSQL with a volume                  |
+| Deployment      | Render Free application, Neon Free PostgreSQL                             |
+| Monitoring      | UptimeRobot Free checking a lightweight public health endpoint            |
+
+Select compatible stable dependency versions during setup and commit the lockfile.
+Do not assume that the newest framework or mapping prerelease is appropriate.
+Library candidates may change for compatibility without changing product scope.
+
+## Stage 1 — Project foundation and runtime compatibility
+
+### Work
+
+- Check the repository, applicable instructions and installed Node/package-manager
+  tooling. Initialize Git if needed; do not invent a remote repository URL.
+- Scaffold Nuxt with TypeScript and SSR enabled.
+- Configure linting, formatting, type checking and a unit-test runner.
+- Add Bootstrap and the scoped-style convention.
+- Define scripts for development, build, production startup and quality checks.
+- Add environment validation and `.env.example` without working secrets. Keep
+  database credentials and JWT signing material on the server.
+- Prove that a Vuex store can be created per SSR request, serialized safely and
+  hydrated without leaking state between requests.
+- Prove Socket.io integration with the production Node HTTP server on the same
+  public port as Nuxt. Select and document a supported Nitro integration or a
+  small custom Node entry point after checking the installed version.
+- Verify both a direct HTTP request and an actual WebSocket upgrade. Development
+  success alone is insufficient; do not defer this compatibility check until UI
+  implementation is complete.
+- Establish `/api/health` without database access, authentication or sockets.
+- Add a production Dockerfile and an initial Compose configuration. Check that
+  the production build fits the selected hosting resources; adapt the build
+  procedure if necessary without adding a paid service.
+
+### Ready when
+
+- A production container serves an SSR page and accepts a Socket.io connection
+  through one port.
+- Separate SSR requests cannot observe each other's store state.
+- Missing required configuration fails clearly; no secret appears in browser
+  bundles or SSR payloads.
+- Initial lint, formatting, type checks and meaningful foundation tests pass.
+
+## Stage 2 — Database, domain model and demonstration dataset
+
+### Work
+
+- Model orders and products using the supplied `app.js` fields as a reference.
+  Correct its invalid syntax and all-products getters rather than copying them.
+- Represent product ownership with one required order foreign key and cascading
+  deletion. Keep database access in a small server-only module.
+- Store USD and UAH independently using exact values, such as integer minor
+  units, and define a JSON representation that does not lose precision.
+- Define date semantics explicitly: distinguish calendar dates from instants,
+  choose a consistent seed format and avoid parsing ambiguous date strings.
+- Add ordered migrations and explicit migration/seed commands.
+- Prepare six orders and twenty products across three types, including one empty
+  order, long titles, varied warranty dates and fractional prices.
+- Supply local demo images or safe placeholders with an image-error fallback.
+- Create one reusable seed dataset for initial setup and authenticated reset.
+  Seed fresh databases without restoring deleted data on every application start.
+- Define atomic reset behavior that cannot interleave partial seed changes with
+  order deletion. Use a transaction and suitable locking where necessary.
+- Configure PostgreSQL connection lifecycle and shutdown behavior.
+
+### Ready when
+
+- A fresh database migrates and seeds reproducibly; an already initialized
+  database is not overwritten by ordinary startup.
+- Each product belongs to exactly one order; an empty order has zero totals.
+- Independent currency totals are exact, and cascade/reset operations preserve
+  integrity.
+- Application restarts preserve database mutations through the Compose volume.
+
+## Stage 3 — Authentication and protected REST API
+
+### Work
+
+- Provide the configured demo account with a securely verified password. Document
+  the public demo credentials separately from server secrets.
+- Implement login, current-session lookup and logout.
+- Issue a signed JWT in an HttpOnly cookie with the agreed validity period.
+  Validate signature, expiration and expected claims on the server.
+- Configure cookie attributes for deployed HTTPS and local development; enforce
+  same-origin protection for mutations and validate socket origins.
+- Define a session identifier so logging out one browser disconnects its tabs
+  without terminating sessions in other browsers. Choose the minimum server-side
+  invalidation mechanism required to enforce this behavior.
+- Protect REST endpoints independently of frontend route guards.
+- Implement these API capabilities; final route spelling may follow Nuxt
+  conventions:
+
+| Capability                                | Proposed endpoint            |
+| ----------------------------------------- | ---------------------------- |
+| Login                                     | `POST /api/auth/login`       |
+| Current session                           | `GET /api/auth/session`      |
+| Logout                                    | `POST /api/auth/logout`      |
+| Orders with counts and independent totals | `GET /api/orders`            |
+| An order and its products                 | `GET /api/orders/:id`        |
+| Delete an order and its products          | `DELETE /api/orders/:id`     |
+| Products, optionally filtered by type     | `GET /api/products?type=...` |
+| Restore the shared demo dataset           | `POST /api/demo/reset`       |
+| Lightweight application health            | `GET /api/health`            |
+
+- Validate identifiers, filters and request bodies. Return consistent error codes
+  and HTTP statuses; let the frontend translate error codes into messages.
+- Derive chart counts from existing inventory data rather than adding an
+  unnecessary analytics subsystem.
+- Handle missing/already deleted orders and database errors without exposing
+  internal details.
+
+### Ready when
+
+- Unauthenticated requests cannot read inventory or perform mutations.
+- Successful deletion/reset is atomic; failed operations cannot leave a partial
+  result.
+- Expired or invalid JWTs are rejected and logout has the agreed browser scope.
+- A focused API smoke check covers authentication, list/detail, deletion and reset
+  against an isolated database, never the public demo database.
+
+## Stage 4 — Application shell, SSR, localization and preferences
+
+### Work
+
+- Build the login screen, authenticated layout, navigation and TopMenu.
+- Create routes for Orders, Products and Overview; redirect a successful login to
+  Orders. Exclude unused screenshot navigation entries and controls.
+- Add request-isolated Vuex modules for session, inventory, preferences and the
+  active-tab count as needed. Keep ordinary component state local.
+- Fetch and render initial protected inventory content on the server. Hydrate
+  the Vuex state explicitly without exposing JWTs or secrets.
+- Add RU/EN/UK translations for interface text, validation and API errors.
+  Preserve product and order titles as domain data.
+- Persist language and the product filter in localStorage with value validation
+  and graceful handling when storage is unavailable.
+- Use a validated non-sensitive locale cookie as an SSR mirror of the selected
+  language while still persisting it in Web Storage. Define precedence and
+  reconcile any difference after mount without a hydration mismatch.
+- Show browser-local time in a 24-hour clock. Render a stable SSR placeholder for
+  browser-specific clock/timezone content, then initialize it on the client.
+- Add route/component transitions, loading/empty/error states, logout and the
+  collapsed mobile navigation.
+- Honor reduced-motion preferences and provide usable keyboard focus behavior.
+
+### Ready when
+
+- Direct visits and reloads render protected page content through SSR.
+- No browser globals run on the server and hydration produces no warnings.
+- All three languages work, persisted preferences restore safely, and error
+  messages are localized.
+- Different SSR requests cannot share session, inventory or locale state.
+
+## Stage 5 — Orders and Products
+
+### Work
+
+- Implement desktop layouts following the supplied screenshots and the agreed
+  feature exclusions.
+- Display real order/product counts instead of screenshot placeholder values.
+- Show order titles, product counts, two creation-date formats, separate USD/UAH
+  totals and the delete action.
+- Open order details beside the list and allow closing them. Stack details below
+  the list on narrow screens.
+- Implement a keyboard-accessible confirmation dialog with product-count warning,
+  cancellation, submit progress and error handling. Prevent duplicate submission.
+- After deletion, clear stale selection and update related local inventory and
+  chart data. Preserve the list if the request fails.
+- Display required product fields, warranty date formats, independent prices and
+  the related order title. Filter by type and persist the selected filter.
+- Handle a persisted filter whose type no longer exists after deletion/reset.
+- Refetch relevant inventory on route entry and when a hidden tab becomes active.
+  Avoid duplicate requests/listeners and ignore outdated responses.
+- Handle deletion by another tab as a recoverable stale-data condition.
+- Provide horizontal product-table scrolling and responsive modal sizing.
+
+### Ready when
+
+- Selection, close, filtering, cancellation and confirmed deletion work end to end.
+- Empty orders, no matching products, long titles and failed requests are usable.
+- Navigation and returning to another tab show current server data.
+- Narrow layouts remain usable and excluded controls are absent.
+
+## Stage 6 — Authenticated active-tab counter
+
+### Work
+
+- Replace the initial socket proof with JWT/session-authenticated connections.
+- Connect once per authenticated tab, with explicit listener and connection cleanup.
+- Count authenticated connected tabs globally in the single application instance;
+  keep background tabs counted while connected and exclude the login screen.
+- Push authoritative counts on connect, disconnect and session invalidation.
+- Expire an already-connected session when its JWT expires; handshake validation
+  alone is insufficient.
+- Propagate logout to other tabs in the browser using BroadcastChannel or a
+  non-sensitive storage event. Clear their UI state and disconnect their sockets.
+- Distinguish an unknown/disconnected count from a real count of zero.
+- Handle reconnects and server restarts without accumulating handlers or counts.
+  A vanished connection may remain counted until heartbeat detection completes.
+- Do not broadcast inventory mutations; retain the agreed HTTP refetch behavior.
+
+### Ready when
+
+- Two authenticated tabs count as two; another browser adds a third.
+- Closing/logging out/expiration removes the corresponding connections.
+- Logout in one browser leaves another browser's session active.
+- Disconnect/reconnect and production WebSocket upgrade are checked with real
+  browser sessions; monitoring requests never affect the counter.
+
+## Stage 7 — Overview, chart, map and demo reset
+
+### Work
+
+- Add the protected Overview screen and a product-count chart grouped by type.
+- Load chart and map libraries dynamically only when their components are needed.
+  Keep browser-only rendering limited to those widgets; do not disable app SSR.
+- Display a chart empty state and a textual count summary.
+- Add a map with one fictional demonstration warehouse, a clear test-data label
+  and a text location fallback. Use a public demonstration point, not a private
+  address. Do not add geolocation, routing or additional warehouse management.
+- Verify the selected tile provider's free usage terms, attribution and request
+  requirements. If OSM tiles are selected, follow the tile usage policy and avoid
+  prefetching or offline downloading.
+- Handle map/library/network failures locally without breaking the page.
+- Add Restore demo data with confirmation explaining the shared database impact.
+- Refresh the initiating tab after reset and reconcile any invalid selection or
+  filter. Other tabs refresh according to the agreed behavior.
+
+### Ready when
+
+- Chart values match current inventory, including after deletion and reset.
+- Map and chart code are deferred from unrelated routes in the production build.
+- The map displays a marked demo location with required attribution.
+- Reset restores the exact baseline dataset and cannot leave partially seeded data.
+
+## Stage 8 — Quality checks and acceptance evidence
+
+Develop unit tests alongside the relevant stages; this stage consolidates checks
+and closes gaps rather than postponing all testing until the end.
+
+### Work
+
+- Unit-test exact currency aggregation, empty orders, product filtering, localized
+  error mapping and date/locale behavior with deterministic fixtures.
+- Test Vuex actions and selected components through meaningful observable behavior:
+  error recovery, deletion confirmation/cancellation and preference restoration.
+- Verify server authentication, JWT expiration, cascading deletion, atomic reset
+  and stale-order handling with focused checks against isolated test data.
+- Verify concurrent SSR requests for isolation and inspect initial HTML for real
+  inventory content. Do not treat an empty SSR shell as satisfying SSR.
+- Perform a focused browser smoke pass for login, locale switch, list/detail,
+  filtering, delete/cancel, reset, multi-tab count/logout and reconnect.
+- Inspect desktop and narrow layouts, long/empty data, keyboard interactions,
+  reduced motion, error states and browser console warnings.
+- Verify lazy chunks and absence of map/chart loading on unrelated routes.
+- Run lint, formatting checks, type checks, unit tests and the production build.
+- Record reproducible commands and acceptance results in `docs/acceptance.md`.
+  Avoid building a broad integration/functional testing framework outside the
+  agreed Junior+ scope; focused risk checks are still required.
+
+### Ready when
+
+- Required checks pass and every agreed behavior has concrete acceptance evidence.
+- There are no unresolved correctness or configuration failures hidden by disabled
+  checks or undocumented workarounds.
+- Remaining external-service limitations are documented accurately.
+
+## Stage 9 — Free deployment and monitoring
+
+### Work
+
+- Configure Neon Free PostgreSQL, migrations and initial seed using server-only
+  connection credentials. Use the provider's required TLS/pooling settings.
+- Configure one Render Free application service from the repository Dockerfile.
+  Serve Nuxt, REST and Socket.io under one origin and public port.
+- Set runtime secrets, public origin, host/port and proxy-aware cookie behavior.
+- Keep build configuration independent of database availability where feasible;
+  run migrations through a documented deployment/startup procedure that does not
+  rely on paid one-off jobs or reset data during redeploys.
+- Verify HTTPS, direct nested-route SSR, authentication cookies, REST mutations,
+  Socket.io upgrades and reconnection on the published application.
+- Configure UptimeRobot Free for the public health endpoint at the agreed check
+  interval. Do not query Neon from this endpoint or count monitoring as a tab.
+- Select free plans only. Use available spend controls and avoid enabling paid
+  upgrades or automatic overages. Record quotas and account setup requirements.
+- Confirm that a Render redeploy preserves PostgreSQL changes and that reset
+  remains available to the reviewer.
+- Record the public URL and monitoring setup outcome. If account access is needed,
+  complete the deployable configuration first, then request the specific missing
+  access; do not mark deployment complete before verification.
+
+### Ready when
+
+- The published URL works through the required workflows using persistent data.
+- HTTPS WebSocket connections work through the hosting proxy.
+- Monitoring is configured and observed; free-tier limitations are documented
+  without promising uninterrupted availability.
+
+## Stage 10 — README, repository handoff and clean-start verification
+
+### Work
+
+- Write a README describing the application, features, stack and repository layout.
+- Document prerequisites, environment variables, dependency installation, Docker
+  Compose startup, migrations/seed, production build and quality-check commands.
+- Include demo access, the deployed URL, reset behavior and shared-data warning.
+- Explain differences from the screenshots and the corrected `app.js` relationship.
+- Map every required technology to its implemented use. Include known free-hosting
+  limitations and clarify that local database volumes preserve local data.
+- Document safe stop/restart behavior separately from deliberate data reset.
+- Preserve meaningful Git history and describe a simple branch/commit workflow.
+  Obtain an actual remote URL before configuring or claiming a published repo.
+- Reproduce installation and startup from a clean checkout with fresh environment
+  configuration and an empty database, following only the README.
+- Recheck the submitted repository and deployed revision after final changes.
+
+### Ready when
+
+- Another developer can run the project using the README without undocumented steps.
+- The reviewer has a working application URL, repository URL and demo credentials.
+- The implementation, documentation and published version agree on feature scope.
+
+## Requirement coverage
+
+| Requirement                      | Implementation and proof                                   |
+| -------------------------------- | ---------------------------------------------------------- |
+| Vue 3, components, routing       | Stages 1, 4 and 5; routed component UI                     |
+| Vuex                             | Stages 1 and 4; request isolation and hydration checks     |
+| Bootstrap and CSS architecture   | Stages 1, 4 and 5; scoped responsive layouts               |
+| Modern JavaScript and TypeScript | Typed client/server implementation and type checks         |
+| REST                             | Stage 3; authenticated inventory endpoints                 |
+| Nuxt SSR                         | Stages 1, 4 and 8; initial HTML and isolation verification |
+| Animations                       | Stages 4 and 5; route/component transitions                |
+| Live clock                       | Stage 4; browser-local clock without hydration mismatch    |
+| Socket.io active tabs            | Stage 6; real multi-tab and cross-browser checks           |
+| Orders and Products behavior     | Stages 2, 3 and 5; acceptance scenarios                    |
+| i18n                             | Stage 4; RU/EN/UK UI, errors and date formats              |
+| JWT                              | Stage 3; cookie, expiration and protected API              |
+| Web Storage                      | Stage 4; language and filter persistence                   |
+| Lazy loading                     | Stage 7; deferred widget chunks verified in Stage 8        |
+| Charts and Maps                  | Stage 7; inventory chart and demonstration warehouse       |
+| Unit tests                       | Relevant implementation stages and Stage 8                 |
+| Linters and formatters           | Stages 1 and 8; executable checks                          |
+| Docker and persistent database   | Stages 1, 2, 9 and 10                                      |
+| Git and readable README          | Stages 1 and 10                                            |
+| Public deployment                | Stage 9; verified free-hosting URL                         |
+| Clean-start self-check           | Stage 10; README-only reproduction                         |
+
+## Technical references
+
+- [Nuxt deployment](https://nuxt.com/docs/4.x/getting-started/deployment)
+- [Vue SSR and request isolation](https://vuejs.org/guide/scaling-up/ssr.html)
+- [Vuex modules](https://vuex.vuejs.org/guide/modules.html)
+- [Socket.io server initialization](https://socket.io/docs/v4/server-initialization/)
+- [Render Docker](https://render.com/docs/docker)
+- [Render WebSockets](https://render.com/docs/websocket)
+- [Render Free limitations](https://render.com/docs/free)
+- [Neon plans](https://neon.com/docs/introduction/plans)
+- [UptimeRobot Free](https://uptimerobot.com/free-uptime-monitoring/)
+- [Leaflet](https://leafletjs.com/)
+- [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
