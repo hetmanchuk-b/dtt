@@ -2,7 +2,8 @@
 
 ## Current state
 
-Stages 1–3 are completed locally. Stage 4 has not started. Deployment is pending.
+Stages 1–3 are completed locally. Stage 4 is planned but not started; its three
+ordered tasks are recorded in `docs/implementation-plan.md`. Deployment is pending.
 Stage 2 and the repository instructions were committed and pushed to origin/main
 as `e50a3ac`. Stage 3 is recorded in a separate authentication/API commit.
 Check Git status and recent history before changing anything.
@@ -101,9 +102,19 @@ Documentation is English; communicate with the user in Russian.
 - Existing css.devSourcemap warning remains; builds succeed. Secret scanning checks
   exact configured values only. No real deployed TLS/browser-cookie verification
   or Render/Neon deployment is claimed.
-- Next: implement only Stage 4 application shell, authenticated SSR, RU/EN/UK,
-  preferences and explicit cross-tab logout/initial-login coordination. First read
-  that stage and scope, inspect current store/plugin/proof, reuse the API contract,
-  and load modern-web-guidance before client/UI work.
+- Next: implement only Task 4.1 (login, session lifecycle and cross-tab coordination)
+  from `docs/implementation-plan.md`. First inspect the existing store/plugin/proof,
+  authentication helpers and API contract; load modern-web-guidance before UI work.
+- Continue with Task 4.2 (authenticated layout/routes and inventory SSR), then 4.3
+  (localization, preferences and shell states). Each has its own completion checks.
+  Update task status and evidence separately; Stage 4 remains incomplete until all
+  three tasks and the stage completion gate pass.
 - Original source materials are locally available in Git-ignored `testtask-data/`;
   a clean clone needs them transferred separately. Use product.order for ownership.
+
+## Stage 4 planning-only update
+
+- Decomposed the existing scope into Tasks 4.1–4.3 with dependencies, boundaries and
+  verification criteria; no application code or stage completion status changed.
+- Formatting and diff checks passed for this documentation update. Stage 3 runtime
+  and test results above are historical and were not rerun for this planning task.
