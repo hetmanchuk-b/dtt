@@ -1,0 +1,82 @@
+# Agent instructions
+
+## Start here
+
+- Work from the repository root. Communicate with the user in Russian.
+- Read `HANDOFF.md` and inspect `git status --short` before changing files.
+  Preserve existing staged and unstaged work; do not reset or overwrite it.
+- Read `docs/scope.md` for agreed behavior and exclusions, then only the relevant
+  stage in `docs/implementation-plan.md`. Read source files before editing them.
+- Load other context on demand: `GLOSSARY.md` for domain terms,
+  `docs/adr/` for architectural decisions, `docs/acceptance.md` for past evidence.
+- Explicit current user instructions take precedence over these files. If code
+  and documentation disagree, inspect the evidence and report the discrepancy.
+  Past successful checks are not proof that the current working tree passes.
+
+## Scope and source material
+
+- Implement mandatory requirements and Junior+ additions only. Do not expand
+  into Middle/Middle+ features or excluded screenshot controls.
+- Original materials: `testtask-data/JavaScript _ VueJS.pdf`,
+  `testtask-data/app.js`, and `testtask-data/design/1.png` through `4.png`.
+  This directory is currently Git-ignored: a clean clone may not contain it.
+  Request missing source material when needed rather than inventing its contents.
+- Treat `app.js` as a domain reference, not executable application code: it has
+  syntax errors and incorrect all-products getters. Ownership is `product.order`.
+- Keep a dependency-ordered plan without duration estimates or time budgets.
+
+## Architecture and invariants
+
+- Nuxt 4, Vue 3, TypeScript, Vuex 4, Bootstrap, PostgreSQL and Socket.io.
+  Use pnpm and preserve its lockfile, workspace settings and Vuex patch.
+- One repository and one deployable application service. Production starts with
+  `pnpm start`: `runtime/server.mjs` attaches Nitro and Socket.io to one HTTP server.
+- Create Vuex state per SSR request and hydrate it explicitly. Never share user
+  state across requests. Keep browser globals out of server execution.
+- PostgreSQL is the source of truth. Use foreign keys and transactions; deleting
+  an order removes its products atomically. Store and calculate money exactly;
+  USD and UAH are independent prices, not exchange-rate conversions.
+- Target authentication: JWT in an HttpOnly cookie, validated server-side;
+  Web Storage is for preferences only. Follow scope for expiry and cross-tab logout.
+- Socket.io's product role is the authenticated active-tab counter only.
+  `/api/health` must not query the database or establish sockets.
+- Use Bootstrap with scoped component styles; follow repository formatting.
+- Hosting must remain strictly free. Do not introduce paid services.
+
+## Commands and verification
+
+- Inspect `package.json` for available commands. Tooling versions last recorded
+  in `HANDOFF.md` are historical; verify the actual environment when needed.
+- Install: `pnpm install --frozen-lockfile`.
+- Develop: `pnpm dev`. Required runtime configuration is described by
+  `.env.example` and `runtime/config.mjs`.
+- Local production stack: `docker compose up --build -d`.
+  Host database: `localhost:5433`; within Compose: `db:5432`.
+- Quality gates for implementation: `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- With production running on port 3000: `pnpm test:ssr`, `pnpm test:socket`,
+  `pnpm test:secrets`. The last check also needs `.output` and local `.env`.
+- Run relevant focused checks during work and required gates before declaring a
+  stage complete. For documentation-only edits, check formatting and diff.
+- Add meaningful tests for observable behavior and risks. Report commands,
+  outcomes and anything not verified; do not claim deployment from a local build.
+
+## Working safely
+
+- Do not print or commit `.env`, database credentials or JWT signing secrets.
+- Do not edit generated `.nuxt/`, `.output/` or `node_modules/` files.
+- Ordinary shutdown: `docker compose down`; do not add `-v` and delete the database.
+- Run destructive data checks against isolated test data, never the public demo.
+- Keep changes scoped to the requested task. Avoid unrelated dependency upgrades.
+
+## Session handoff
+
+- Work on one bounded task at a time; fetch supporting context when needed rather
+  than loading every document and source file into each conversation.
+- Before ending or compacting a substantial session, update `HANDOFF.md` with
+  implemented work, unfinished work, checks actually run, blockers and the next
+  concrete action. Keep it a current snapshot, not a conversation transcript.
+- Update stage status in the plan and evidence in `docs/acceptance.md` when a
+  stage changes. Record meaningful architectural decisions in an ADR.
+- Do not duplicate requirements across new memory files. See
+  `docs/agent-workflow.md` for the user's Pi session workflow.

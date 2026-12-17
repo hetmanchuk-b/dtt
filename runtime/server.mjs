@@ -26,3 +26,17 @@ httpServer.on('error', (error) => {
 httpServer.listen(config.port, config.host, () => {
   console.log(`Listening on ${config.appOrigin}!`)
 })
+
+let stopping = false
+function shutdown() {
+  if (stopping) return
+  stopping = true
+  // Nitro's database plugin drains its lazy pool on the same signal.
+  io.close()
+  httpServer.close()
+  httpServer.closeIdleConnections()
+  const deadline = setTimeout(() => process.exit(1), 10000)
+  deadline.unref()
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

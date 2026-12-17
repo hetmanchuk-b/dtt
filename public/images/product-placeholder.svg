@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Demonstration product placeholder">
+  <rect width="160" height="120" rx="8" fill="#e9ecef"/>
+  <rect x="35" y="22" width="90" height="60" rx="4" fill="#6c757d"/>
+  <rect x="41" y="28" width="78" height="48" fill="#f8f9fa"/>
+  <path d="M70 82h20v12h15v6H55v-6h15z" fill="#6c757d"/>
+</svg>

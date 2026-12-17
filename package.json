@@ -18,19 +18,24 @@
     "test:watch": "vitest",
     "test:socket": "node scripts/check-socket.mjs",
     "test:ssr": "node scripts/check-ssr.mjs",
-    "test:secrets": "node --env-file=.env scripts/check-secrets.mjs"
+    "test:secrets": "node --env-file=.env scripts/check-secrets.mjs",
+    "db:migrate": "node --env-file-if-exists=.env scripts/database.mjs migrate",
+    "db:seed": "node --env-file-if-exists=.env scripts/database.mjs seed",
+    "test:db": "node --env-file-if-exists=.env scripts/check-database.mjs"
   },
   "dependencies": {
     "@nuxt/eslint": "1.17.0",
     "bootstrap": "^5.3.9",
     "eslint": "^10.17.0",
     "nuxt": "^4.7.1",
+    "pg": "^8.23.1",
     "socket.io": "^4.8.4",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
     "vuex": "^4.1.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.3",
     "socket.io-client": "^4.8.4",

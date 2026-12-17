@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Ready for implementation
+Status: Stages 1-2 completed locally; Stages 3-10 pending.
 
 ## Purpose and rules
 
@@ -9,8 +9,9 @@ implementation plan, not a schedule: it has no calendar dates, duration estimate
 deadlines or time budgets. Session lifetime, monitoring intervals and other runtime
 behavior remain part of the product requirements, not planning constraints.
 
-Status: Completed locally. Evidence: [acceptance.md](acceptance.md). Document creation does not mean implementation has
-started. Update stage status and validation evidence as work is completed.
+Stage 1 evidence: [acceptance.md](acceptance.md). Document creation does not mean
+later stages have started. Update stage status and validation evidence as work
+is completed.
 
 - Implement every mandatory requirement and every Junior+ addition.
 - Do not add Middle or Middle+ features to demonstrate extra technologies.
@@ -52,6 +53,8 @@ Library candidates may change for compatibility without changing product scope.
 
 ## Stage 1 — Project foundation and runtime compatibility
 
+Status: Completed locally. See [acceptance.md](acceptance.md) for evidence.
+
 ### Work
 
 - Check the repository, applicable instructions and installed Node/package-manager
@@ -85,6 +88,10 @@ Library candidates may change for compatibility without changing product scope.
 - Initial lint, formatting, type checks and meaningful foundation tests pass.
 
 ## Stage 2 — Database, domain model and demonstration dataset
+
+Status: Completed locally. See [acceptance.md](acceptance.md#stage-2) and
+[ADR 0003](adr/0003-inventory-storage-and-reset.md). No inventory UI or API was
+added; the shared image fallback primitive will be wired during the UI stage.
 
 ### Work
 

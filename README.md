@@ -1,75 +1,110 @@
-# Nuxt Minimal Starter
+# Inventory demonstration
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
+Stages 1–2 are implemented locally: runtime foundation and database domain layer.
+The current screen is an SSR foundation proof, **not** the inventory application.
+Authentication, inventory REST routes and UI are not implemented yet.
 
-## Setup
+## Requirements and setup
 
-Make sure to install dependencies:
+Use Node.js 26.15.0, pnpm 12.29.0 and Docker Compose. Preserve the committed
+lockfile, workspace configuration and Vuex patch.
 
 ```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+pnpm install --frozen-lockfile
 ```
 
-## Development Server
+Copy `.env.example` to ignored `.env`. Set a local PostgreSQL password and matching
+`DATABASE_URL`, and a JWT signing secret with at least 32 non-padding characters.
+Never commit `.env` or print its contents. The JWT secret is required by foundation
+startup validation; authentication itself is a later stage.
 
-Start the development server on `http://localhost:3000`:
+- Host database: `localhost:5433/inventory` (user `inventory`).
+- Inside Compose: `db:5432`; Compose supplies the application database URL.
+- Local application origin: `http://localhost:3000`.
+
+### Local production stack
 
 ```bash
-# npm
-npm run dev
+docker compose up --build -d
+# Explicit first-time database preparation (not part of ordinary startup):
+docker compose exec app node scripts/database.mjs migrate
+docker compose exec app node scripts/database.mjs seed
+```
 
-# pnpm
+Open <http://localhost:3000>. PostgreSQL uses a named volume. Ordinary
+`docker compose down` followed by `docker compose up -d` preserves mutations.
+**Do not add `-v`**: it deletes the database volume.
+
+### Host development
+
+```bash
+docker compose up -d db
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+Use the host database URL in `.env`. Stop the Compose application first if it
+already occupies port 3000. Host production uses `pnpm build` then `pnpm start`.
+Build does not require a running database or JWT secret.
 
-Build the application for production:
+## Database operations
+
+`pnpm db:migrate` applies ordered SQL migrations transactionally. Applied files
+are immutable; add a new numbered file instead of changing one. Migration records
+include checksums. The command can be rerun safely.
+
+`pnpm db:seed` initializes **fresh** inventory only: six orders, twenty products,
+three types, one empty order. A durable marker makes subsequent runs no-ops,
+including after intentional deletion of every order. Nonempty unmarked inventory
+is refused, not overwritten. Neither dev nor production startup seeds/migrates.
+
+`server/database/baseline.mjs` is the single baseline for initial seeding and the
+future authenticated reset. A transactional reset primitive already exists but
+has no CLI or public endpoint. Do not invoke it against shared data casually.
+
+Prices are independent USD/UAH integer minor units in PostgreSQL; sums are exact.
+JSON uses fixed-two-decimal strings for monetary values, not JavaScript numbers.
+Creation dates are UTC instants; warranty boundaries are inclusive calendar dates.
+See [ADR 0003](docs/adr/0003-inventory-storage-and-reset.md) for the field mapping,
+locking, lifecycle and date/precision contracts. Local placeholder images and a
+fallback-source helper are provided; actual image components belong to Stage 5.
+
+## Verification
 
 ```bash
-# npm
-npm run build
-
-# pnpm
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
 pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+# With production running on port 3000:
+pnpm test:ssr
+pnpm test:socket
+pnpm test:secrets
 ```
 
-Locally preview production build:
+The secret check also requires `.output` and local `.env`.
+
+Database checks require explicitly setting `TEST_DATABASE_URL` to a **local or
+isolated PostgreSQL database**, never the public demo. For example, in a POSIX
+shell with a dedicated test database:
 
 ```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
+TEST_DATABASE_URL='postgresql://test_user:local_test_password@localhost:5433/inventory_test' pnpm test:db
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+The user needs permission to create/drop a schema. The script creates a randomly
+named schema, forces its search_path, tests migrations/seed, constraints, exact
+currency totals, cascade, rollback, reset/delete concurrency and reconnect
+persistence, then drops only that schema. It does not delete volumes or reset the
+normal application inventory. Test results are recorded in
+[acceptance evidence](docs/acceptance.md).
+
+## Scope and next work
+
+See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 3 is authentication and
+protected REST. Free-hosting deployment (Render + Neon) remains pending; local
+build/container verification does not prove deployment.
