@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Stages 1-2 completed locally; Stages 3-10 pending.
+Status: Stages 1-3 completed locally; Stages 4-10 pending.
 
 ## Purpose and rules
 
@@ -123,6 +123,11 @@ added; the shared image fallback primitive will be wired during the UI stage.
 - Application restarts preserve database mutations through the Compose volume.
 
 ## Stage 3 — Authentication and protected REST API
+
+Status: Completed locally. See [acceptance.md](acceptance.md#stage-3),
+[API contract](api.md) and [ADR 0004](adr/0004-cookie-jwt-and-session-revocation.md).
+Login UI, authenticated page SSR, explicit cross-tab UI propagation and initial
+cookieless login coordination remain Stage 4; active-tab counting remains Stage 6.
 
 ### Work
 

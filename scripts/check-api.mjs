@@ -1,0 +1,582 @@
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { once } from 'node:events'
+import pg from 'pg'
+import { io } from 'socket.io-client'
+import { migrate } from '../server/database/migrate.mjs'
+import { seedDemo } from '../server/database/demo.mjs'
+import {
+  signSessionToken,
+  sessionCookie,
+  sessionSeconds,
+} from '../server/auth/tokens.mjs'
+
+if (!process.env.TEST_DATABASE_URL) {
+  console.error(
+    'Set TEST_DATABASE_URL to local/isolated PostgreSQL, never the public demo. Build first.',
+  )
+  process.exit(1)
+}
+const schema = `stage3_${randomUUID().replaceAll('-', '')}`
+const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL })
+const url = new URL(process.env.TEST_DATABASE_URL)
+url.searchParams.set('options', `-c search_path=${schema}`)
+const database = new pg.Pool({ connectionString: url.href })
+const secret = randomBytes(48).toString('base64url')
+const sockets = []
+let child
+let step = 'setup'
+let origin
+
+async function check(label, operation) {
+  step = label
+  await operation()
+}
+
+async function request(
+  path,
+  { method = 'GET', cookie, body, headers = {}, status = 200, code } = {},
+) {
+  step = `${step.split(' :: ')[0]} :: ${method} ${path}`
+  const requestHeaders = new Headers()
+  if (method !== 'GET') {
+    requestHeaders.set('Origin', origin)
+    requestHeaders.set('X-Inventory-Request', '1')
+  }
+  if (cookie) requestHeaders.set('Cookie', cookie)
+  if (body !== undefined) requestHeaders.set('Content-Type', 'application/json')
+  for (const [key, value] of Object.entries(headers)) {
+    if (value === null) requestHeaders.delete(key)
+    else requestHeaders.set(key, value)
+  }
+  const response = await fetch(`${origin}${path}`, {
+    method,
+    headers: requestHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(5000),
+  })
+  const data = await response.json()
+  step += ` (HTTP ${response.status}, expected ${status}; code ${typeof data.data?.code === 'string' && /^[A-Z_]+$/.test(data.data.code) ? data.data.code : 'none'})`
+  assert.equal(response.status, status)
+  step += ` cache=${response.headers.get('cache-control')}`
+  if (path !== '/api/health')
+    assert.match(response.headers.get('cache-control'), /no-store/)
+  if (code) assert.equal(data.data?.code, code)
+  return {
+    response,
+    data,
+    cookie: response.headers.getSetCookie()[0]?.split(';')[0],
+  }
+}
+
+async function socketConnection(cookie, socketOrigin = origin, denied = false) {
+  const socket = io(origin, {
+    transports: ['websocket'],
+    reconnection: false,
+    timeout: 3000,
+    extraHeaders: {
+      Origin: socketOrigin,
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+  })
+  sockets.push(socket)
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('Socket check timed out')),
+      4000,
+    )
+    socket.once('foundation:ready', () => {
+      clearTimeout(timer)
+      if (denied) reject(new Error('Unexpected authorized socket'))
+      else resolve()
+    })
+    socket.once('connect_error', () => {
+      clearTimeout(timer)
+      if (denied) resolve()
+      else reject(new Error('Socket authorization failed'))
+    })
+  })
+  return socket
+}
+
+async function deadline(promise) {
+  let timer
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Deadline exceeded')), 5000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function startProduction(appOrigin = origin) {
+  child = spawn(process.execPath, ['runtime/server.mjs'], {
+    cwd: process.cwd(),
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: new URL(origin).port,
+      APP_ORIGIN: appOrigin,
+      DATABASE_URL: url.href,
+      JWT_SECRET: secret,
+      NODE_ENV: 'production',
+    },
+  })
+  let spawnFailed = false
+  child.on('error', () => {
+    spawnFailed = true
+  })
+  for (let i = 0; i < 100; i++) {
+    if (spawnFailed || child.exitCode !== null)
+      throw new Error('Production process failed')
+    try {
+      if (
+        (
+          await fetch(`${origin}/api/health`, {
+            signal: AbortSignal.timeout(500),
+          })
+        ).ok
+      )
+        return
+    } catch {
+      /* Startup race only. */
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw new Error('Production startup timed out')
+}
+
+async function stopProduction() {
+  if (child?.pid && child.exitCode === null) {
+    const exited = once(child, 'exit')
+    child.kill('SIGTERM')
+    try {
+      await deadline(exited)
+    } catch {
+      child.kill('SIGKILL')
+      await exited
+    }
+  }
+}
+
+try {
+  await admin.query(`CREATE SCHEMA ${schema}`)
+  assert.equal(
+    (await database.query('SELECT current_schema() AS schema')).rows[0].schema,
+    schema,
+  )
+  await migrate(database)
+  await seedDemo(database)
+  const reservation = createServer()
+  reservation.listen(0, '127.0.0.1')
+  await once(reservation, 'listening')
+  const port = reservation.address().port
+  await new Promise((resolve) => reservation.close(resolve))
+  origin = `http://127.0.0.1:${port}`
+  await check('production startup', () => startProduction())
+  await check('unauthenticated access and mutation origin', async () => {
+    for (const path of [
+      '/api/auth/session',
+      '/api/orders',
+      '/api/orders/1',
+      '/api/products',
+    ])
+      await request(path, { status: 401, code: 'UNAUTHENTICATED' })
+    await request('/api/orders/1', {
+      method: 'DELETE',
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+    await request('/api/demo/reset', {
+      method: 'POST',
+      body: { confirm: true },
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+    for (const headers of [
+      { Origin: 'https://attacker.invalid' },
+      { Origin: null },
+      { 'X-Inventory-Request': null },
+      { 'Sec-Fetch-Site': 'cross-site' },
+    ]) {
+      await request('/api/auth/login', {
+        method: 'POST',
+        body: { username: 'demo', password: 'demo-inventory-2026' },
+        headers,
+        status: 403,
+        code: 'ORIGIN_FORBIDDEN',
+      })
+    }
+    await request('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'demo', password: 'wrong' },
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+    })
+    await request('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'demo', password: {} },
+      status: 400,
+      code: 'INVALID_BODY',
+    })
+    await request('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'demo', password: 'x'.repeat(5000) },
+      status: 413,
+      code: 'BODY_TOO_LARGE',
+    })
+  })
+
+  let browserA, browserB
+  await check('public demo login and HttpOnly cookie contract', async () => {
+    const login = await request('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'demo', password: 'demo-inventory-2026' },
+    })
+    browserA = login.cookie
+    assert.ok(browserA.startsWith(`${sessionCookie}=`))
+    const header = login.response.headers.getSetCookie()[0]
+    assert.match(header, /HttpOnly/i)
+    assert.match(header, /SameSite=Lax/i)
+    assert.match(header, /Path=\//i)
+    assert.match(header, /Max-Age=28800/i)
+    assert.doesNotMatch(header, /Secure/i)
+    assert.equal(login.data.token, undefined)
+    assert.equal(login.data.user.username, 'demo')
+    assert.ok(
+      Date.parse(login.data.expiresAt) - Date.now() <= sessionSeconds * 1000,
+    )
+    browserB = (
+      await request('/api/auth/login', {
+        method: 'POST',
+        body: { username: 'demo', password: 'demo-inventory-2026' },
+      })
+    ).cookie
+    await request('/api/auth/session', { cookie: browserA })
+    await request('/api/auth/session', { cookie: browserB })
+    await request('/api/orders', {
+      cookie: `${sessionCookie}=invalid.jwt`,
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+  })
+  await check(
+    'concurrent login rotation cannot orphan an authorized session',
+    async () => {
+      const previous = browserA
+      const oldSocket = await socketConnection(previous)
+      const oldDisconnected = once(oldSocket, 'disconnect')
+      const responses = await Promise.all(
+        [0, 1].map(() =>
+          fetch(`${origin}/api/auth/login`, {
+            method: 'POST',
+            headers: {
+              Origin: origin,
+              'X-Inventory-Request': '1',
+              'Content-Type': 'application/json',
+              Cookie: previous,
+            },
+            body: JSON.stringify({
+              username: 'demo',
+              password: 'demo-inventory-2026',
+            }),
+            signal: AbortSignal.timeout(5000),
+          }),
+        ),
+      )
+      assert.deepEqual(
+        responses.map((response) => response.status).sort(),
+        [200, 409],
+      )
+      const winner = responses.find((response) => response.status === 200)
+      const loser = responses.find((response) => response.status === 409)
+      assert.equal((await loser.json()).data.code, 'LOGIN_SESSION_CHANGED')
+      assert.equal(loser.headers.getSetCookie().length, 0)
+      browserA = winner.headers.getSetCookie()[0].split(';')[0]
+      await deadline(oldDisconnected)
+      assert.equal(
+        (
+          await database.query(
+            'SELECT count(*)::integer AS count FROM auth_sessions WHERE NOT revoked',
+          )
+        ).rows[0].count,
+        2,
+      )
+      const winnerSocket = await socketConnection(browserA)
+      const winnerDisconnected = once(winnerSocket, 'disconnect')
+      // Stale-cookie logout must revoke the winning replacement as well.
+      await request('/api/auth/logout', { method: 'POST', cookie: previous })
+      await deadline(winnerDisconnected)
+      await request('/api/auth/session', {
+        cookie: previous,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      await request('/api/auth/session', {
+        cookie: browserA,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      await request('/api/auth/session', { cookie: browserB })
+      browserA = (
+        await request('/api/auth/login', {
+          method: 'POST',
+          body: { username: 'demo', password: 'demo-inventory-2026' },
+        })
+      ).cookie
+    },
+  )
+
+  let originalOrders, originalProducts
+  await check(
+    'lists, ownership, detail, filters, totals and validation',
+    async () => {
+      originalOrders = (await request('/api/orders', { cookie: browserA })).data
+        .orders
+      originalProducts = (await request('/api/products', { cookie: browserA }))
+        .data.products
+      assert.equal(originalOrders.length, 6)
+      assert.equal(originalProducts.length, 20)
+      assert.deepEqual(originalOrders[5].totals, { USD: '0.00', UAH: '0.00' })
+      const detail = (await request('/api/orders/1', { cookie: browserA })).data
+        .order
+      assert.equal(detail.products.length, detail.productCount)
+      assert.ok(
+        detail.products.every(
+          (p) => p.order === 1 && p.orderTitle === detail.title,
+        ),
+      )
+      assert.equal(typeof detail.totals.USD, 'string')
+      assert.equal(typeof detail.products[0].price[0].value, 'string')
+      assert.equal(detail.products[0].guarantee.start, '2024-01-01')
+      const filtered = (
+        await request('/api/products?type=Monitors', { cookie: browserA })
+      ).data
+      assert.ok(
+        filtered.products.length > 0 &&
+          filtered.products.every((p) => p.type === 'Monitors'),
+      )
+      assert.equal(
+        filtered.countsByType.reduce((sum, row) => sum + row.count, 0),
+        20,
+      )
+      for (const id of ['0', '-1', '1.2', '2147483648', '001'])
+        await request(`/api/orders/${id}`, {
+          cookie: browserA,
+          status: 400,
+          code: 'INVALID_ORDER_ID',
+        })
+      await request('/api/orders/999', {
+        cookie: browserA,
+        status: 404,
+        code: 'ORDER_NOT_FOUND',
+      })
+      for (const query of [
+        'type=invalid',
+        'type=Monitors&type=Laptops',
+        'type=',
+        'unknown=x',
+      ])
+        await request(`/api/products?${query}`, {
+          cookie: browserA,
+          status: 400,
+          code: 'INVALID_PRODUCT_TYPE',
+        })
+    },
+  )
+  await check('CSRF rejection preserves inventory', async () => {
+    await request('/api/orders/1', {
+      method: 'DELETE',
+      cookie: browserA,
+      headers: { Origin: 'https://attacker.invalid' },
+      status: 403,
+      code: 'ORIGIN_FORBIDDEN',
+    })
+    await request('/api/demo/reset', {
+      method: 'POST',
+      cookie: browserA,
+      body: { confirm: true },
+      headers: { 'X-Inventory-Request': null },
+      status: 403,
+      code: 'ORIGIN_FORBIDDEN',
+    })
+    assert.deepEqual(
+      (await request('/api/orders', { cookie: browserA })).data.orders,
+      originalOrders,
+    )
+  })
+  await check(
+    'delete cascade, stale deletion, reset confirmation and reproducibility',
+    async () => {
+      await request('/api/orders/1', { method: 'DELETE', cookie: browserA })
+      await request('/api/orders/1', {
+        method: 'DELETE',
+        cookie: browserA,
+        status: 404,
+        code: 'ORDER_NOT_FOUND',
+      })
+      assert.equal(
+        (await request('/api/orders', { cookie: browserB })).data.orders.length,
+        5,
+      )
+      assert.equal(
+        (await request('/api/products', { cookie: browserB })).data.products
+          .length,
+        16,
+      )
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: false },
+        status: 400,
+        code: 'RESET_CONFIRMATION_REQUIRED',
+      })
+      assert.equal(
+        (await request('/api/products', { cookie: browserB })).data.products
+          .length,
+        16,
+      )
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
+  await check(
+    'safe database error and reset rollback through HTTP',
+    async () => {
+      await database.query(`CREATE FUNCTION reject_reset() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-test-diagnostic'; END $$;
+      CREATE TRIGGER reject_reset BEFORE INSERT ON orders FOR EACH ROW EXECUTE FUNCTION reject_reset()`)
+      const failure = await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+      })
+      assert.doesNotMatch(
+        JSON.stringify(failure.data),
+        /private-test-diagnostic|postgresql:|reject_reset/,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      await database.query(
+        'DROP TRIGGER reject_reset ON orders; DROP FUNCTION reject_reset()',
+      )
+    },
+  )
+  await check('socket authentication and browser-scoped logout', async () => {
+    await socketConnection(undefined, origin, true)
+    await socketConnection(browserA, 'https://attacker.invalid', true)
+    const a1 = await socketConnection(browserA)
+    const a2 = await socketConnection(browserA)
+    const b = await socketConnection(browserB)
+    const disconnected = Promise.all([
+      once(a1, 'disconnect'),
+      once(a2, 'disconnect'),
+    ])
+    const logout = await request('/api/auth/logout', {
+      method: 'POST',
+      cookie: browserA,
+    })
+    assert.match(logout.response.headers.getSetCookie()[0], /Max-Age=0/i)
+    await deadline(disconnected)
+    assert.equal(b.connected, true)
+    await request('/api/auth/session', {
+      cookie: browserA,
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+    await request('/api/auth/session', { cookie: browserB })
+    await socketConnection(browserA, origin, true)
+    await request('/api/auth/logout', { method: 'POST', cookie: browserA })
+  })
+  await check(
+    'JWT expiry rejects HTTP and disconnects an established socket',
+    async () => {
+      const id = randomUUID()
+      const issuedAt = Math.floor(Date.now() / 1000) - sessionSeconds + 3
+      const token = await signSessionToken(secret, id, issuedAt)
+      const exp = issuedAt + sessionSeconds
+      await database.query(
+        'INSERT INTO auth_sessions(id, family_id, expires_at) VALUES ($1, $1, to_timestamp($2))',
+        [id, exp],
+      )
+      const cookie = `${sessionCookie}=${token}`
+      const socket = await socketConnection(cookie)
+      await deadline(once(socket, 'disconnect'))
+      await request('/api/orders', {
+        cookie,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      await socketConnection(cookie, origin, true)
+      await request('/api/auth/session', { cookie: browserB })
+    },
+  )
+  await check(
+    'persistent authorization and revocation after process restart',
+    async () => {
+      await stopProduction()
+      await startProduction()
+      await request('/api/auth/session', {
+        cookie: browserA,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      await request('/api/auth/session', { cookie: browserB })
+      await socketConnection(browserA, origin, true)
+      await socketConnection(browserB)
+    },
+  )
+  await check('Secure cookie attributes behind an HTTPS origin', async () => {
+    await stopProduction()
+    const httpsOrigin = origin.replace('http:', 'https:')
+    await startProduction(httpsOrigin)
+    // Model TLS termination: HTTPS Origin reaches the application's internal HTTP listener.
+    const login = await request('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'demo', password: 'demo-inventory-2026' },
+      headers: { Origin: httpsOrigin },
+    })
+    assert.match(login.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
+    const logout = await request('/api/auth/logout', {
+      method: 'POST',
+      cookie: login.cookie,
+      headers: { Origin: httpsOrigin },
+    })
+    assert.match(logout.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
+  })
+  console.log(
+    'PASS: isolated production API smoke (auth, CSRF, lists/detail/filter, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
+  )
+} catch {
+  console.error(
+    `API smoke failed during: ${step} (details suppressed to protect credentials)`,
+  )
+  process.exitCode = 1
+} finally {
+  for (const socket of sockets) socket.disconnect()
+  await stopProduction()
+  await database.end()
+  await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
+  await admin.end()
+}

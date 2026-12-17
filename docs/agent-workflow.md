@@ -18,8 +18,7 @@ This guide is intended for the Pi coding agent from the pi-mono / Pi project.
 
 Separate `MEMORY.md`, `CONTEXT.md` and a second task list containing the same
 information are unnecessary: they would create diverging versions of the current
-state. `README.md` is intended to help people run the project; it is still a
-template.
+state. `README.md` documents the current setup and verification commands.
 
 ## Starting the next task
 

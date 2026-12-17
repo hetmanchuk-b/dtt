@@ -1,5 +1,88 @@
 # Acceptance evidence
 
+## Stage 3
+
+Status: Completed locally (2026-12-17). Stage 2 was committed/pushed as `e50a3ac`
+before this work. Stage 3 results below were newly verified; no deployment claim.
+
+### Implemented and verified
+
+- Public demo credentials documented separately in `docs/api.md`; salted scrypt
+  verification with timing-safe comparison. Input sizes, concurrent hashes and
+  demo-wide login attempts are bounded. Unit checks cover credentials and limits.
+- JOSE HS256 JWT in a host-only HttpOnly cookie, exactly eight hours without renewal.
+  Required issuer/audience/subject/type/session UUID/timestamps are validated.
+  Unit checks reject bad signature/algorithm/type/claims and the exact expiry boundary.
+- Cookie Path=/, SameSite=Lax, matching expiry/Max-Age; Secure for HTTPS APP_ORIGIN,
+  omitted on local HTTP. API success JSON never returns a JWT. HTTPS-origin flags
+  were tested through the internal HTTP listener, modelling TLS termination;
+  this is not a real deployed browser/TLS test.
+- Migration 002 adds persistent session families. Every protected API/socket
+  authentication requires a non-retired unexpired PostgreSQL session row as well
+  as a valid JWT. Reset never modifies authentication sessions.
+- Concurrent rotation of the same cookie yields one 200 and one 409 without
+  Set-Cookie on the loser. An independent review identified the original orphan
+  session risk; atomic consumption and family locking fixed it. Retaining retired
+  IDs also lets logout already carrying the old cookie revoke its replacement.
+  Regression verifies no orphan active session, old/replacement token rejection,
+  both old/new socket disconnection and continued access for browser B. Follow-up
+  review found no remaining issue in the corrected family revocation path.
+- Strict exact Origin/custom-header checks for login/logout/deletion/reset, plus
+  cross-site Fetch Metadata rejection. Bounded JSON body parser checks chunked
+  bytes too. Missing/foreign Origin or missing custom header is rejected without
+  mutation; no permissive CORS is enabled.
+- Protected order list/detail/delete, product list/type filter/current counts,
+  confirmed reset and current-session/logout routes. Invalid IDs/filters/bodies
+  yield explicit safe codes; stale deletion returns ORDER_NOT_FOUND/404.
+- Order detail has a repeatable-read snapshot. Responses retain exact monetary
+  strings, calendar warranties, ownership and related order titles. Type counts
+  come from current inventory, not static fixtures.
+- API errors are safe status/code JSON envelopes without raw driver/token details.
+  Forced database failure during reset returns redacted 503 and preserves the
+  previous complete inventory. Direct safe error responses retain private/no-store
+  on 404 too (Nuxt's thrown-404 renderer otherwise overwrote the cache header).
+- Socket handshake validates Origin and cookie. Two sockets from browser A
+  disconnect on logout while browser B remains authorized. An already-connected
+  short-remaining-lifetime token disconnects at expiry and then fails HTTP/socket
+  authorization. Restart preserves browser B authorization and A revocation.
+- Runtime and Nitro share one lazy infrastructure pool (not user state). Final
+  Docker image built and packaged migration/seed commands ran against a separate
+  temporary database. Authenticated Docker HTTP/WebSocket, cascade/delete, reset
+  and logout passed. Container graceful stop after pool use exited 0.
+- Temporary test schemas/databases/Compose override were removed. Standard Compose
+  was restored and left running; normal inventory DB and existing volume were not
+  mutated/deleted. Explicit normal-database setup remains an operator command.
+
+### Commands and outcomes
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (19 tests in four
+  files), `pnpm build`: passed after implementation.
+- `pnpm test:db`: Stage 2 domain integrity/money/rollback/concurrency checks pass
+  with both migrations present. A hostile URL search_path=public is overridden.
+- `pnpm test:api`: complete isolated production smoke passed, including concurrency,
+  reset rollback, safe errors, cookies, logout, expiry and restart checks above.
+  Uses explicit local TEST_DATABASE_URL, random forced schema, schema assertion,
+  generated ephemeral JWT secret and loopback port; never the public demo.
+- `docker compose up --build -d`: final image build/start passed; frozen-lockfile
+  production/build installs passed. Packaged migrate/seed and actual authenticated
+  requests verified with a temporary database override, then normal config restored.
+- `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets`: passed on production port 3000. Socket command now proves WebSocket upgrade followed by rejection of missing
+  credentials; positive auth/expiry/logout are in test:api and Docker verification.
+- `git diff --check`: passed. No secrets printed or committed, no volume deletion.
+
+### Remaining boundaries
+
+- Login/application UI, authenticated page SSR, explicit cross-tab UI propagation
+  and initial cookieless-login coordination are Stage 4. Server cannot identify
+  a shared browser before it has cookies. Initial login must be serialized by
+  the future UI; cookie-context rotation/logout is already server-serialized.
+- Active-tab counting remains Stage 6; sockets emit authenticated foundation:ready.
+- Ordinary startup never migrates/seeds. Normal local DB was not initialized by
+  tests. Follow explicit README setup before using local inventory API.
+- Real browser/deployed HTTPS cookie behavior and Neon/Render deployment remain
+  unverified. Existing css.devSourcemap warning and exact-value secret-scan limits
+  remain. Current public proof screen exposes no inventory/session data.
+
 ## Stage 2
 
 Status: Completed locally (2026-12-17). This is new verification, not inherited

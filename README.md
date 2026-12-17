@@ -1,9 +1,11 @@
 # Inventory demonstration
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
-Stages 1–2 are implemented locally: runtime foundation and database domain layer.
-The current screen is an SSR foundation proof, **not** the inventory application.
-Authentication, inventory REST routes and UI are not implemented yet.
+Stages 1–3 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
+authentication and protected REST. The current screen is an SSR foundation proof,
+**not** the inventory UI. Login/application screens are Stage 4+ work.
+
+Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
 ## Requirements and setup
 
@@ -16,8 +18,8 @@ pnpm install --frozen-lockfile
 
 Copy `.env.example` to ignored `.env`. Set a local PostgreSQL password and matching
 `DATABASE_URL`, and a JWT signing secret with at least 32 non-padding characters.
-Never commit `.env` or print its contents. The JWT secret is required by foundation
-startup validation; authentication itself is a later stage.
+Never commit `.env` or print its contents. JWT_SECRET signs the eight-hour session
+cookies; it is distinct from the intentionally public demonstration password.
 
 - Host database: `localhost:5433/inventory` (user `inventory`).
 - Inside Compose: `db:5432`; Compose supplies the application database URL.
@@ -61,8 +63,9 @@ including after intentional deletion of every order. Nonempty unmarked inventory
 is refused, not overwritten. Neither dev nor production startup seeds/migrates.
 
 `server/database/baseline.mjs` is the single baseline for initial seeding and the
-future authenticated reset. A transactional reset primitive already exists but
-has no CLI or public endpoint. Do not invoke it against shared data casually.
+authenticated `POST /api/demo/reset`. It requires the session cookie, same-origin
+mutation headers and `{ "confirm": true }`; it resets inventory for every user.
+There is no reset CLI. Do not invoke reset against shared data casually.
 
 Prices are independent USD/UAH integer minor units in PostgreSQL; sums are exact.
 JSON uses fixed-two-decimal strings for monetary values, not JavaScript numbers.
@@ -99,12 +102,24 @@ The user needs permission to create/drop a schema. The script creates a randomly
 named schema, forces its search_path, tests migrations/seed, constraints, exact
 currency totals, cascade, rollback, reset/delete concurrency and reconnect
 persistence, then drops only that schema. It does not delete volumes or reset the
-normal application inventory. Test results are recorded in
-[acceptance evidence](docs/acceptance.md).
+normal application inventory.
+
+With the same explicit test URL and a completed local `pnpm build`, run
+`pnpm test:api`. It creates its own random schema and production process on an
+ephemeral loopback port, tests protected HTTP and authenticated WebSocket behavior,
+then stops the process and removes only its schema. Checks include CSRF, deletion,
+reset rollback, browser-scoped logout, concurrent login/stale-cookie logout,
+expiry, persistent revocation after restart and HTTPS-origin cookie flags.
+Never point either integration check at the public demo database.
+
+`pnpm test:socket` checks that the production port upgrades to WebSocket but rejects
+missing authentication; positive authenticated upgrades are covered by `test:api`.
+Test results are recorded in [acceptance evidence](docs/acceptance.md).
 
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 3 is authentication and
-protected REST. Free-hosting deployment (Render + Neon) remains pending; local
-build/container verification does not prove deployment.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 4 is the application shell,
+authenticated SSR, localization and browser preferences/cross-tab state. Active-tab
+counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
+local build/container verification does not prove deployment.

@@ -42,14 +42,22 @@ try {
   db = new pg.Pool(options)
   await assertIsolation(db)
   const migrationRuns = await Promise.all([migrate(db), migrate(db)])
-  assert.deepEqual(migrationRuns.flat(), ['001_inventory.sql'])
+  assert.deepEqual(migrationRuns.flat(), [
+    '001_inventory.sql',
+    '002_auth_sessions.sql',
+  ])
   assert.deepEqual(await migrate(db), [])
-  const migrationRecord = (await db.query('SELECT * FROM schema_migrations'))
-    .rows[0]
-  await db.query("UPDATE schema_migrations SET checksum = 'tampered'")
+  const migrationRecord = (
+    await db.query('SELECT * FROM schema_migrations ORDER BY name')
+  ).rows[0]
+  await db.query(
+    "UPDATE schema_migrations SET checksum = 'tampered' WHERE name = $1",
+    [migrationRecord.name],
+  )
   await assert.rejects(migrate(db))
-  await db.query('UPDATE schema_migrations SET checksum = $1', [
+  await db.query('UPDATE schema_migrations SET checksum = $1 WHERE name = $2', [
     migrationRecord.checksum,
+    migrationRecord.name,
   ])
   const seedRuns = await Promise.all([seedDemo(db), seedDemo(db)])
   assert.deepEqual(seedRuns.sort(), [false, true])

@@ -2,138 +2,108 @@
 
 ## Current state
 
-Stages 1 and 2 are completed locally. Stage 3 has not started.
-Stage 2 evidence is in `docs/acceptance.md`; deployment remains unverified.
+Stages 1–3 are completed locally. Stage 4 has not started. Deployment is pending.
+Stage 2 and the repository instructions were committed and pushed to origin/main
+as `e50a3ac`. Stage 3 is recorded in a separate authentication/API commit.
+Check Git status and recent history before changing anything.
 
-Read `AGENTS.md` first for repository rules and context-loading guidance.
-For the next stage, read the relevant sections of:
+Read `AGENTS.md`, the relevant stage, scope, and current acceptance evidence first.
+Documentation is English; communicate with the user in Russian.
 
-- docs/scope.md
-- docs/implementation-plan.md
-- docs/acceptance.md
-- docs/adr/
-- GLOSSARY.md
-- package.json
-- compose.yaml
-- runtime/server.mjs
-- runtime/config.mjs
+## Architecture and important paths
 
-## Tooling and compatibility
+- Nuxt SSR, Vue 3/TypeScript, request-isolated Vuex with explicit hydration,
+  Bootstrap, one production HTTP server with Socket.io (`runtime/server.mjs`).
+- `server/database/`: lazy PostgreSQL pool, ordered transactional SQL migrations,
+  exact currency serialization, ownership/FK cascade, repeatable-read order detail,
+  atomic baseline seed/reset. Startup never migrates or seeds.
+- `server/auth/`: public demo account scrypt verification, JOSE JWT, bounded login
+  hashing/attempts, persistent browser-session families and revocation.
+- `server/utils/api.ts`: safe error/status envelope, authentication helper,
+  HttpOnly cookie attributes, strict Origin/custom-header checks and bounded JSON.
+- `server/api/`: protected auth/session/logout, order list/detail/delete,
+  products/type/counts, confirmed demo reset. Health remains public and DB-free.
+- `runtime/socket.mjs`: authenticated/origin-checked transport; session-room logout
+  and expiry disconnection. No active-tab counting yet.
+- Nitro-bundled and runtime-imported modules share only the lazy infrastructure
+  pool through a process-global Symbol (maximum five connections), not user state.
+- Contracts and decisions: `docs/api.md`, ADRs 0003 and 0004.
 
-- Node.js 26.15.0.
-- pnpm 12.29.0.
-- TypeScript is pinned to a compatible 5.9 version.
-- Vuex 4.1.0 uses a committed pnpm patch exposing type declarations.
-- Preserve patches/, pnpm-lock.yaml and pnpm-workspace.yaml.
+## Authentication contract
 
-## Architecture
+- Public demonstration credentials are documented in `docs/api.md`, separate from
+  server secrets. JWT is only in the HttpOnly host-only cookie; never Web Storage.
+- JWT lifetime is exactly eight hours with no refresh/automatic renewal. Validate
+  signature, issuer/audience/subject/header type/timestamps/UUID and PostgreSQL row.
+- All mutations require exact Origin=APP_ORIGIN and `X-Inventory-Request: 1`.
+  Login/reset require bounded application/json objects. Reset body is exactly
+  `{ "confirm": true }`; its future dialog must explicitly warn about all users.
+- Session rotation consumes the old identifier once. Parallel login using one
+  cookie produces 200/409; loser does not change cookies. On LOGIN_SESSION_CHANGED,
+  refetch session; if absent, explicitly logout to clear stale context before login.
+- Retired identifiers remain until expiry to link old-cookie logout to their whole
+  family. Family transaction locks serialize rotation/logout. Logging out an old
+  rotated cookie also disconnects its replacement; another browser is unaffected.
+- Initial cookieless logins cannot be identified as one browser by the server.
+  Stage 4 must coordinate initial login across tabs and explicitly propagate
+  logout to UI/route state. Shared cookie + durable server revocation already
+  protect subsequent API/socket access in all tabs.
 
-- Nuxt SSR with request-isolated Vuex stores.
-- Vuex hydration uses Nuxt useHydration.
-- Nitro node preset with serveStatic enabled.
-- runtime/server.mjs attaches Nitro and Socket.io to one HTTP server.
-- Production starts through pnpm start or Docker.
-- Environment validation runs before dev and production startup.
-- Build does not require a JWT secret or an available database.
-- Server-only lazy PostgreSQL pool, schema, ordered migrations, exact currency
-  serialization, transactional deletion/reset and reproducible baseline exist.
-- Read `docs/adr/0003-inventory-storage-and-reset.md` before using the data layer.
-- Startup never migrates/seeds. Use `pnpm db:migrate` then `pnpm db:seed`, or the
-  documented container commands. Reset is only a server primitive, not an endpoint.
-- Socket authentication and the active-tab counter are not implemented yet.
+## Local infrastructure and tooling
 
-## Local infrastructure
+- Verified Node 26.15.0 / pnpm 12.29.0; TypeScript 5.9; committed Vuex patch.
+  Preserve lockfile/workspace settings/patch. Only required backend dependencies
+  were added (pg previously; jose, cookie and compatible h3 in Stage 3).
+- Compose runs locally: app http://localhost:3000, PostgreSQL host localhost:5433,
+  container db:5432, existing named volume and 512 MiB app memory limit.
+- `docker compose down` preserves data; never add `-v` for ordinary shutdown.
+- Normal application database was deliberately not migrated/seeded in verification.
+  Before using local API inventory, explicitly run:
+  `docker compose exec app node scripts/database.mjs migrate` then `seed`.
+  Host equivalents: `pnpm db:migrate`, `pnpm db:seed` with correct host URL.
+- Secrets remain in ignored `.env`; never print or commit them.
 
-- docker compose up --build -d
-- Application: http://localhost:3000
-- Host database address: localhost:5433
-- Database address inside Compose: db:5432
-- PostgreSQL data persists in a named volume.
-- docker compose down preserves data; do not add -v for ordinary shutdown.
-- Application container has a 512 MiB memory limit.
-- Secrets are in ignored .env; never print or commit them.
+## Verification actually performed during Stage 3
 
-## Verification
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`
+  (19 tests / four files), `pnpm build` passed. Unit checks include exact JWT expiry,
+  wrong claims/algorithm/type/signature, scrypt credentials and login limits.
+- `pnpm test:db` passed against random isolated schemas after migration 002:
+  prior Stage 2 integrity, money, seed/reset/cascade/rollback/concurrency checks.
+- `pnpm test:api` passed against a random schema and its own production process:
+  authentication, body/ID/filter validation, CSRF, no-store including 404, exact
+  domain data, cascade, stale404, reset confirmation/reproducibility, forced reset
+  rollback with redacted 503, authenticated sockets, browser-scoped logout,
+  concurrent rotation/stale-cookie logout, JWT expiry on existing sockets, durable
+  sessions/revocation after process restart and Secure flags for HTTPS APP_ORIGIN.
+- Integration URLs force their random search_path even if URL options conflict;
+  schema is asserted before migrations. Checks also passed with hostile public
+  search_path options. Temporary schemas/databases were cleaned up.
+- Final Docker build and frozen-lockfile installs succeeded. On a separate temporary
+  database, packaged migrations/seed and authenticated HTTP/WebSocket worked;
+  deletion/reset/logout passed. Graceful container stop with a used pool exited 0.
+  The temporary override/database were removed; normal Compose configuration was
+  restored and left running. No original inventory or volume was deleted.
+- `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets` passed on production
+  port 3000. Socket smoke now expects unauthenticated rejection after WebSocket
+  upgrade; positive authentication is checked by test:api and Docker proof.
+- Independent security review found concurrent-login orphan-session risk; fixed
+  with atomic consumption and family revocation, regression passed and review closed.
+- `git diff --check` passed. Full evidence is in `docs/acceptance.md`.
 
-Quality checks:
+## Known limits and next action
 
-- pnpm lint
-- pnpm format:check
-- pnpm typecheck
-- pnpm test
-- pnpm build
-
-With the production application running on port 3000:
-
-- pnpm test:ssr
-- pnpm test:socket
-- pnpm test:secrets
-
-The secret check also requires a local .output build and .env.
-Stage 1 handoff evidence is historical. During Stage 2, all checks above were
-rerun and passed; Vitest now has 15 tests in three files. Foundation SSR, socket
-and secret checks also passed with the Compose database stopped.
-
-Stage 2 checks actually performed:
-
-- PostgreSQL 17.12 integration against random isolated schemas: concurrent ordered
-  migrations, checksum rejection, concurrent seed/no-op and nonempty refusal,
-  6 orders/20 products/3 types/one empty order, ownership and FK constraints,
-  warranty semantics across a non-UTC database timezone, independent exact sums
-  (including values beyond bigint totals), cascade, rollback, atomic reset failure,
-  reset/delete serialization, reconnect and repeated-reset reproducibility.
-- Adversarial URL `options` attempting search_path=public: the test forced its own
-  schema; a public sentinel was unchanged and no test schemas remained.
-- Final Docker image rebuilt successfully; packaged migration/seed commands ran
-  against a separate temporary database. After deletion and Compose down/up,
-  5 orders/16 products remained; seed did not restore them. Temporary databases
-  were removed, not the application database or volume.
-- Graceful app container stop exited 0. Independent review found a test-isolation
-  defect, then confirmed its fix. `git diff --check` and formatting passed.
-
-The normal application database was deliberately not migrated/seeded during
-verification; use the explicit setup commands when preparing local inventory.
-
-## Temporary proof and known limitations
-
-- app/app.vue is a foundation proof screen.
-- ssrLocale query handling and the artificial SSR delay are temporary.
-- Replace the proof and adapt its test when implementing the application shell.
-- Socket.io currently emits foundation:ready without authentication.
-- css.devSourcemap deprecation warning remains unresolved.
-  Dev and build complete successfully.
-- Secret scanning checks exact configured values only.
-- Memory observation covers the foundation, not the finished application.
-- Deployment and actual Render build verification remain pending.
-
-## Next work
-
-Implement Stage 3 authentication and protected REST according to
-`docs/implementation-plan.md`. Do not expose existing read/delete/reset primitives
-without server-side authentication and mutation protection.
-The supplied reference is `testtask-data/app.js`; screenshots are in
-`testtask-data/design/` and the original PDF is `testtask-data/JavaScript _ VueJS.pdf`.
-These files are available locally but `testtask-data/` is Git-ignored and will not
-be included in a clean clone. Preserve the originals; request them if absent.
-The reference has missing commas and incorrect all-products getters; use
-`product.order` for ownership as agreed in scope.
-
-First read the Stage 3 section, scope authentication contract and ADR 0003.
-Reuse the existing server-only inventory functions and the single baseline.
-Prices in JSON are exact decimal strings; warranty boundaries are calendar dates,
-not JavaScript Date instants. Wire the shared photo error helper when building
-image components in the later UI stage. The SSR proof screen is still unchanged.
-
-## Pi context preparation (2026-12-17)
-
-- Added root `AGENTS.md` with permanent rules and on-demand context navigation.
-- Added `docs/agent-workflow.md` with session-start and handoff prompts.
-- Clarified plan status: Stage 1 completed locally; Stages 2-10 pending.
-- No application code changed as part of this preparation.
-- Documentation formatted with Prettier; `git diff --check` passed.
-- Existing working-tree edits to `.gitignore` and `HANDOFF.md` were present
-  before this preparation; preserve them and inspect Git status before continuing.
-
-Keep the agreed mandatory and Junior+ scope.
-Use Vuex, PostgreSQL and one deployable application service.
-Do not introduce Middle/Middle+ features or paid services.
+- `app/app.vue` remains the temporary public SSR locale proof. It exposes no
+  inventory/session data. Login UI and protected page SSR are not implemented.
+- Temporary ssrLocale query/artificial delay should be replaced in Stage 4 and
+  the SSR proof test adapted without losing request-isolation coverage.
+- Socket.io emits authenticated `foundation:ready`, not an active-tab counter.
+- Existing css.devSourcemap warning remains; builds succeed. Secret scanning checks
+  exact configured values only. No real deployed TLS/browser-cookie verification
+  or Render/Neon deployment is claimed.
+- Next: implement only Stage 4 application shell, authenticated SSR, RU/EN/UK,
+  preferences and explicit cross-tab logout/initial-login coordination. First read
+  that stage and scope, inspect current store/plugin/proof, reuse the API contract,
+  and load modern-web-guidance before client/UI work.
+- Original source materials are locally available in Git-ignored `testtask-data/`;
+  a clean clone needs them transferred separately. Use product.order for ownership.

@@ -1,36 +1,37 @@
 import assert from 'node:assert/strict'
 import { io } from 'socket.io-client'
 
+// Negative production-port check needs no demo data or credentials. Positive
+// authenticated upgrades/logout/expiry are verified by the isolated test:api run.
 const socket = io('http://localhost:3000', {
   transports: ['websocket'],
-  reconnect: false,
+  reconnection: false,
   timeout: 5000,
+  extraHeaders: { Origin: 'http://localhost:3000' },
 })
-
 const timer = setTimeout(() => {
-  console.error('Fail: Socket.io response timed out')
+  console.error('FAIL: Socket.io rejection timed out')
   socket.disconnect()
   process.exitCode = 1
 }, 7000)
-
-socket.on('foundation:ready', (data) => {
-  try {
-    assert.equal(socket.io.engine.transport.name, 'websocket')
-    assert.equal(data.message, 'Socket.io connection established')
-
-    console.log('PASS: Socket.io connected using WebSocket on port 3000')
-  } catch (error) {
-    console.error(error)
-    process.exitCode = 1
-  } finally {
-    clearTimeout(timer)
-    socket.disconnect()
-  }
-})
-
-socket.on('connect_error', (error) => {
+socket.once('connect', () => {
   clearTimeout(timer)
-  console.error(error)
+  console.error('FAIL: Socket.io accepted an unauthenticated connection')
   socket.disconnect()
   process.exitCode = 1
+})
+socket.once('connect_error', (error) => {
+  clearTimeout(timer)
+  try {
+    assert.equal(error.message, 'UNAUTHENTICATED')
+    assert.equal(socket.io.engine.transport.name, 'websocket')
+    console.log(
+      'PASS: production WebSocket upgraded and rejected missing authentication',
+    )
+  } catch {
+    console.error('FAIL: unexpected Socket.io transport/authentication result')
+    process.exitCode = 1
+  } finally {
+    socket.disconnect()
+  }
 })

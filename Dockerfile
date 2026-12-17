@@ -32,6 +32,7 @@ COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_m
 COPY --from=build --chown=node:node /app/.output ./.output
 COPY --from=build --chown=node:node /app/runtime ./runtime
 COPY --from=build --chown=node:node /app/server/database ./server/database
+COPY --from=build --chown=node:node /app/server/auth ./server/auth
 COPY --from=build --chown=node:node /app/shared ./shared
 COPY --from=build --chown=node:node /app/scripts/database.mjs ./scripts/database.mjs
 

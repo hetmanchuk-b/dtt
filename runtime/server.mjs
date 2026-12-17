@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
-import { Server } from 'socket.io'
 import { readConfig } from './config.mjs'
+import { attachSockets } from './socket.mjs'
+import { closeDatabase } from '../server/database/client.mjs'
 
 const config = readConfig(process.env)
 
@@ -8,15 +9,7 @@ const { listener } = await import('../.output/server/index.mjs')
 
 const httpServer = createServer(listener)
 
-const io = new Server(httpServer, {
-  serveClient: false,
-})
-
-io.on('connection', (socket) => {
-  socket.emit('foundation:ready', {
-    message: 'Socket.io connection established',
-  })
-})
+const sockets = attachSockets(httpServer, config)
 
 httpServer.on('error', (error) => {
   console.error(error)
@@ -31,8 +24,10 @@ let stopping = false
 function shutdown() {
   if (stopping) return
   stopping = true
-  // Nitro's database plugin drains its lazy pool on the same signal.
-  io.close()
+  sockets.close()
+  void closeDatabase().catch(() => {
+    process.exitCode = 1
+  })
   httpServer.close()
   httpServer.closeIdleConnections()
   const deadline = setTimeout(() => process.exit(1), 10000)

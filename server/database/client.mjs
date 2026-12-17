@@ -1,13 +1,17 @@
 import pg from 'pg'
 
-let pool
+// Nitro bundles this module, while runtime imports it directly. Share only the
+// infrastructure pool (never request/user state) across both module instances.
+const poolKey = Symbol.for('inventory.postgresql.pool')
 
-/** Lazy: importing this module never connects, including health/build requests. */
+/** Lazy: importing this module never connects, including health/build requests.
+ * @returns {import('pg').Pool}
+ */
 export function getDatabase() {
-  if (!pool) {
+  if (!globalThis[poolKey]) {
     const connectionString = process.env.DATABASE_URL
     if (!connectionString) throw new Error('DATABASE_URL is required')
-    pool = new pg.Pool({
+    const pool = new pg.Pool({
       connectionString,
       max: 5,
       connectionTimeoutMillis: 5000,
@@ -15,13 +19,14 @@ export function getDatabase() {
     })
     // Do not log pg errors: they can contain connection details or domain data.
     pool.on('error', () => console.error('Idle database connection failed'))
+    globalThis[poolKey] = pool
   }
-  return pool
+  return globalThis[poolKey]
 }
 
 export async function closeDatabase() {
-  const current = pool
-  pool = undefined
+  const current = globalThis[poolKey]
+  delete globalThis[poolKey]
   await current?.end()
 }
 
