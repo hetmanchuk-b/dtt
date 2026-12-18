@@ -1,0 +1,120 @@
+import {
+  parseInventory,
+  type OrderSummary,
+  type InventoryProduct,
+} from './state'
+
+export interface OrderDetail extends OrderSummary {
+  products: (InventoryProduct & { serialNumber: number })[]
+}
+export interface OrderDetailState {
+  id: number | null
+  status: 'idle' | 'pending' | 'ready' | 'error'
+  order: OrderDetail | null
+}
+export const createOrderDetailState = (): OrderDetailState => ({
+  id: null,
+  status: 'idle',
+  order: null,
+})
+
+export function parseOrderDetail(
+  body: unknown,
+  expectedId: number,
+): OrderDetail {
+  const raw = (body as { order?: Record<string, unknown> } | null)?.order
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.products))
+    throw new Error('Invalid order detail')
+  const rawProducts = raw.products
+  const order = parseInventory('orders', { orders: [raw] }).orders[0]!
+  const products = parseInventory('products', {
+    products: raw.products,
+  }).products
+  if (
+    order.id !== expectedId ||
+    order.productCount !== products.length ||
+    products.some((product) => product.order !== expectedId) ||
+    new Set(products.map((product) => product.id)).size !== products.length
+  )
+    throw new Error('Invalid order membership')
+  return {
+    ...order,
+    products: products.map((product, index) => {
+      const serialNumber = rawProducts[index].serialNumber
+      if (!Number.isSafeInteger(serialNumber) || serialNumber < 0)
+        throw new Error('Invalid serial number')
+      return { ...product, serialNumber }
+    }),
+  }
+}
+
+export function createOrderDetailController(options: {
+  authenticated: () => boolean
+  replace: (state: OrderDetailState) => void
+  unauthenticated: () => void
+  missing: () => void
+  send: (
+    id: number,
+    signal: AbortSignal,
+  ) => Promise<{ status: number; body: unknown }>
+}) {
+  let revision = 0
+  let active: AbortController | undefined
+  let selected: number | null = null
+  let disposed = false
+  function cancel() {
+    revision++
+    active?.abort()
+    active = undefined
+  }
+  function clear() {
+    cancel()
+    selected = null
+    options.replace(createOrderDetailState())
+  }
+  return {
+    clear,
+    // List refresh clears old render data, but retains intent until its result.
+    pause() {
+      cancel()
+      options.replace({ id: selected, status: 'idle', order: null })
+    },
+    async load(id: number) {
+      if (disposed) return
+      cancel()
+      if (!options.authenticated()) {
+        clear()
+        return
+      }
+      selected = id
+      const version = revision
+      const request = new AbortController()
+      active = request
+      options.replace({ id, status: 'pending', order: null })
+      try {
+        const response = await options.send(id, request.signal)
+        if (disposed || version !== revision || !options.authenticated()) return
+        if (response.status === 401) {
+          clear()
+          options.unauthenticated()
+        } else if (response.status === 404) {
+          clear()
+          options.missing()
+        } else {
+          if (response.status !== 200) throw new Error('Detail unavailable')
+          const order = parseOrderDetail(response.body, id)
+          options.replace({ id, status: 'ready', order })
+        }
+      } catch {
+        if (disposed || version !== revision || !options.authenticated()) return
+        options.replace({ id, status: 'error', order: null })
+      } finally {
+        if (active === request) active = undefined
+      }
+    },
+    dispose() {
+      disposed = true
+      clear()
+    },
+  }
+}

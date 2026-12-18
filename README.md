@@ -7,7 +7,10 @@ RU/EN/UK shell. Orders/Products render real read-only inventory through SSR and
 isolated Vuex hydration; Overview currently shows a product count. The shell has
 language persistence, a browser-local 24-hour clock, responsive keyboard navigation
 and reduced-motion-aware transitions. `/` redirects to Orders or Login.
-Final inventory interactions belong to Stage 5; deployment remains pending.
+Task 5.1 adds the Orders desktop layout, two UTC creation-date formats and
+keyboard-accessible selected-order details (beside the list, below it on narrow
+screens), with independent loading/retry and stale-request cancellation.
+Products/filter and confirmed deletion remain Tasks 5.2–5.3; deployment is pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -78,8 +81,8 @@ Prices are independent USD/UAH integer minor units in PostgreSQL; sums are exact
 JSON uses fixed-two-decimal strings for monetary values, not JavaScript numbers.
 Creation dates are UTC instants; warranty boundaries are inclusive calendar dates.
 See [ADR 0003](docs/adr/0003-inventory-storage-and-reset.md) for the field mapping,
-locking, lifecycle and date/precision contracts. Local placeholder images and a
-fallback-source helper are provided; actual image components belong to Stage 5.
+locking, lifecycle and date/precision contracts. Order details use the bundled
+local product placeholder; no remote product-image requests are needed.
 
 ## Verification
 
@@ -141,7 +144,11 @@ failed reads, protected API 401, logout during a pending read, focus/navigation
 races and trailing-slash/mixed-case URLs. Localization checks cover 24 additional
 mixed locale/session SSR requests, cookie/storage reconciliation, invalid/missing/
 denied storage, translated form/state errors, local timezone/clock initialization,
-keyboard menu/Escape/focus and reduced/full motion. It does not use the normal app
+keyboard menu/Escape/focus and reduced/full motion. Orders checks additionally
+cover selected/empty order details and ownership, two UTC date formats, narrow
+stacking, selection/close/retry focus, 404 recovery, wake revalidation and delayed
+responses after switching selection, closing, leaving the route or logging out.
+It does not use the normal app
 database or claim deployment verification. Only non-sensitive transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
@@ -172,7 +179,14 @@ See [ADR 0006](docs/adr/0006-locale-preferences-and-browser-clock.md).
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Stage 5:
-final Orders/Products layouts, details, type filtering and order deletion.
-Active-tab counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Task 5.1 is complete locally;
+next is Task 5.2 (Products layout and persisted type filtering), followed by 5.3
+(confirmed order deletion and refresh consistency). Active-tab counting remains Stage 6.
+
+Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
+Groups/Users/Settings or individual product-delete controls; order-delete actions
+arrive only with their working confirmation in 5.3. Counts are real. The reduced
+list keeps readable titles and totals rather than hiding them; details show the
+actual product type, not an invented availability status. Domain images use a
+local placeholder. Existing locale/logout controls remain available. Free-hosting deployment (Render + Neon) remains pending;
 local build/container verification does not prove deployment.

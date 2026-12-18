@@ -1,0 +1,162 @@
+<script setup lang="ts">
+import { useTemplateRef, watch } from 'vue'
+import { placeholderPhoto } from '../../shared/product-photo.mjs'
+import type { OrderDetailState } from '~/inventory/order-detail'
+import { useAppI18n } from '~/composables/useAppI18n'
+import OrderDates from './OrderDates.vue'
+const props = defineProps<{
+  state: OrderDetailState
+  title: string
+  panelId: string
+}>()
+const emit = defineEmits<{ close: []; retry: [] }>()
+const { message } = useAppI18n()
+const panel = useTemplateRef('panel')
+const heading = useTemplateRef('heading')
+const retry = useTemplateRef('retry')
+watch(
+  () => props.state.status,
+  () => {
+    // Retry disappears on both explicit retry and background revalidation.
+    if (retry.value && retry.value === document.activeElement)
+      heading.value?.focus()
+  },
+)
+defineExpose({
+  focus: () => heading.value?.focus(),
+  containsFocus: () => Boolean(panel.value?.contains(document.activeElement)),
+})
+</script>
+
+<template>
+  <section
+    :id="panelId"
+    ref="panel"
+    class="order-details border rounded bg-white"
+    :aria-labelledby="`${panelId}-title`"
+    :aria-busy="state.status === 'pending' || state.status === 'idle'"
+    data-testid="order-details"
+    @keydown.esc.stop.prevent="emit('close')"
+  >
+    <header class="details-header">
+      <h2 :id="`${panelId}-title`" ref="heading" class="h5 mb-0" tabindex="-1">
+        {{ state.order?.title ?? title }}
+      </h2>
+      <button
+        type="button"
+        class="close-details btn btn-outline-secondary"
+        :aria-label="message('CLOSE_ORDER_DETAILS')"
+        @click="emit('close')"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+    <div v-if="state.status === 'error'" class="p-4">
+      <p role="alert">{{ message('ORDER_DETAILS_UNAVAILABLE') }}</p>
+      <button
+        ref="retry"
+        type="button"
+        class="btn btn-outline-secondary"
+        @click="emit('retry')"
+      >
+        {{ message('RETRY_INVENTORY') }}
+      </button>
+    </div>
+    <template v-else-if="state.order">
+      <div class="detail-summary px-4 pb-3">
+        <span
+          >{{ message('PRODUCT_COUNT_LABEL') }}:
+          {{ state.order.productCount }}</span
+        >
+        <OrderDates :date="state.order.date" />
+        <span
+          >{{ state.order.totals.USD }} USD ·
+          {{ state.order.totals.UAH }} UAH</span
+        >
+      </div>
+      <p
+        v-if="state.order.products.length === 0"
+        class="px-4 pb-3"
+        role="status"
+      >
+        {{ message('EMPTY_ORDER_PRODUCTS') }}
+      </p>
+      <ul v-else class="detail-products list-unstyled mb-0" role="list">
+        <li
+          v-for="product in state.order.products"
+          :key="product.id"
+          class="detail-product"
+          :data-detail-product-id="product.id"
+        >
+          <img :src="placeholderPhoto" width="48" height="40" alt="" />
+          <div>
+            <h3 class="h6 mb-1">{{ product.title }}</h3>
+            <span class="serial-number">SN-{{ product.serialNumber }}</span>
+          </div>
+          <span class="product-type">{{ product.type }}</span>
+        </li>
+      </ul>
+    </template>
+    <p v-else class="p-4" role="status">{{ message('LOADING_INVENTORY') }}</p>
+  </section>
+</template>
+
+<style scoped>
+.order-details {
+  min-inline-size: 0;
+  align-self: start;
+  color: #34454e;
+}
+.details-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.details-header h2 {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.close-details {
+  flex-shrink: 0;
+  display: grid;
+  place-content: center;
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.detail-summary {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.detail-product {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-block-start: 1px solid #e1e7ea;
+}
+.detail-product h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.serial-number,
+.product-type {
+  font-size: 0.875rem;
+  color: #617783;
+}
+@media (max-width: 39.99rem) {
+  .detail-product {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .product-type {
+    grid-column: 2;
+  }
+}
+</style>
