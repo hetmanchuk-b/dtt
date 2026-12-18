@@ -1,12 +1,13 @@
 # Inventory demonstration
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
-Stages 1–3 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
-authentication and protected REST. Stage 4 is in progress: Tasks 4.1–4.2 add login,
-cross-tab session lifecycle, an authenticated shell and protected Orders, Products
-and Overview routes. Orders/Products render real read-only inventory through SSR
-and isolated Vuex hydration; final inventory interactions belong to Stage 5.
-`/` redirects to Orders or Login. Task 4.3 localization/preferences remain next.
+Stages 1–4 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
+authentication, protected REST, cross-tab session lifecycle and an authenticated
+RU/EN/UK shell. Orders/Products render real read-only inventory through SSR and
+isolated Vuex hydration; Overview currently shows a product count. The shell has
+language persistence, a browser-local 24-hour clock, responsive keyboard navigation
+and reduced-motion-aware transitions. `/` redirects to Orders or Login.
+Final inventory interactions belong to Stage 5; deployment remains pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -95,9 +96,10 @@ pnpm test:secrets
 ```
 
 The SSR check needs an explicitly migrated/seeded local database. It logs in with
-a separate demo session, compares API inventory with 30 concurrent authenticated/
-anonymous SSR responses, then logs out only its own session. It does not mutate
-inventory. `TEST_APP_ORIGIN` optionally changes the default localhost origin.
+a separate demo session, compares API inventory and RU/EN/UK locales with 30 concurrent
+authenticated/anonymous SSR responses, checks the stable clock placeholder, then
+logs out only its own session. It does not mutate inventory. `TEST_APP_ORIGIN`
+optionally changes the default localhost origin.
 The secret check also requires `.output` and local `.env`.
 
 Database checks require explicitly setting `TEST_DATABASE_URL` to a **local or
@@ -136,8 +138,11 @@ logout, expiry, service failures, conflict recovery, transport deadlines, denied
 Web Locks and storage/poll fallbacks. Inventory checks include all protected routes,
 SSR/hydration, exact prices/ownership/calendar dates, narrow navigation, empty and
 failed reads, protected API 401, logout during a pending read, focus/navigation
-races and trailing-slash/mixed-case URLs. It does not use the normal app database or
-claim deployment verification. Only non-sensitive transient notices use storage;
+races and trailing-slash/mixed-case URLs. Localization checks cover 24 additional
+mixed locale/session SSR requests, cookie/storage reconciliation, invalid/missing/
+denied storage, translated form/state errors, local timezone/clock initialization,
+keyboard menu/Escape/focus and reduced/full motion. It does not use the normal app
+database or claim deployment verification. Only non-sensitive transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
 
@@ -145,11 +150,29 @@ JWTs never enter Vuex, SSR payloads or Web Storage. See
 missing authentication; positive authenticated upgrades are covered by `test:api`.
 Test results are recorded in [acceptance evidence](docs/acceptance.md).
 
+## Language, dates and saved preferences
+
+The first visit is Russian. Choose Russian, English or Ukrainian on Login or in
+the top menu. SSR accepts a validated `inventory_locale` cookie, falling back to
+Russian. After hydration, a valid `inventory:locale` localStorage value wins and
+repairs that cookie mirror. Missing/invalid/unavailable storage retains the SSR
+language; blocked writes do not prevent changing the in-memory language.
+
+`inventory:product-type` stores only a validated future filter preference; its
+control and inventory filtering are Stage 5 work. Logout preserves preferences.
+Neither storage nor the locale cookie contains authentication data. Open tabs do
+not live-synchronize preference changes.
+
+Warranty dates retain their calendar day regardless of timezone. Creation dates
+are localized in UTC (labeled UTC); the live top-menu date/time uses the browser's
+local timezone, with 00–23 hours and a stable SSR placeholder. Product/order titles,
+product-type domain values and exact decimal money strings remain unchanged.
+See [ADR 0006](docs/adr/0006-locale-preferences-and-browser-clock.md).
+
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Task 4.3:
-localization, preferences, browser-local clock and full shell interaction states.
-Stage 4 is not complete. Active-tab
-counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Stage 5:
+final Orders/Products layouts, details, type filtering and order deletion.
+Active-tab counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
 local build/container verification does not prove deployment.

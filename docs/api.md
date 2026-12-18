@@ -102,7 +102,8 @@ Responses use the correct HTTP status and a stable code, without internal detail
 | 429  | LOGIN_RATE_LIMITED          | Demo-wide login limit; Retry-After: 60                       |
 | 503  | SERVICE_UNAVAILABLE         | Database/internal failure, details hidden                    |
 
-Interface translations of codes belong to Stage 4+. Socket.io currently emits
+The UI translates codes into RU/EN/UK; API status/code contracts remain unchanged.
+Locale preference/SSR precedence is documented in ADR 0006. Socket.io currently emits
 `foundation:ready` only after authenticated connection. It rejects missing/foreign
 Origin, invalid/revoked/expired cookies and disconnects established sockets at
 expiry or logout. The active-tab counter is still deferred to Stage 6.

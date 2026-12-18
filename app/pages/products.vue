@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useAppI18n } from '~/composables/useAppI18n'
+const { message, calendarDate } = useAppI18n()
 definePageMeta({
   layout: 'authenticated',
   middleware: ['session', 'inventory'],
   requiresAuth: true,
 })
-useHead({ title: 'Продукты' })
+useHead(() => ({ title: message('PRODUCTS_TITLE') }))
 const { $store } = useNuxtApp()
 const products = computed(() => $store.state.inventory.products)
 </script>
@@ -12,13 +14,15 @@ const products = computed(() => $store.state.inventory.products)
 <template>
   <section data-testid="protected-products">
     <h1 class="h3 mb-4">
-      Продукты
+      {{ message('PRODUCTS_TITLE') }}
       <span v-if="$store.state.inventory.status === 'ready'"
         >/ {{ products.length }}</span
       >
     </h1>
     <InventoryContent resource="products">
-      <p v-if="products.length === 0" role="status">Продуктов пока нет.</p>
+      <p v-if="products.length === 0" role="status">
+        {{ message('EMPTY_PRODUCTS') }}
+      </p>
       <ul v-else class="list-unstyled d-grid gap-3">
         <li
           v-for="product in products"
@@ -29,16 +33,17 @@ const products = computed(() => $store.state.inventory.products)
         >
           <h2 class="h6">{{ product.title }}</h2>
           <p class="mb-2">
-            Тип: {{ product.type }} · Приход: {{ product.orderTitle }}
+            {{ message('TYPE_LABEL') }}: {{ product.type }} ·
+            {{ message('ORDER_LABEL') }}: {{ product.orderTitle }}
           </p>
           <p class="mb-2">
-            Гарантия:
+            {{ message('WARRANTY_LABEL') }}:
             <time :datetime="product.guarantee.start">{{
-              product.guarantee.start
+              calendarDate(product.guarantee.start)
             }}</time>
             —
             <time :datetime="product.guarantee.end">{{
-              product.guarantee.end
+              calendarDate(product.guarantee.end)
             }}</time>
           </p>
           <ul class="list-inline mb-0">

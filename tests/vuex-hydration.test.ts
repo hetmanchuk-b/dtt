@@ -19,6 +19,7 @@ describe('explicit Vuex SSR hydration', () => {
     const { default: plugin } = await import('../app/plugins/vuex')
     const app = { vueApp: { use: vi.fn() } }
     const server = plugin.setup(app as never)!.provide.store
+    server.commit('patchPreferences', { locale: 'uk', productType: 'Monitors' })
     server.commit('patchSession', {
       status: 'authenticated',
       user: { id: 'demo', username: 'demo' },
@@ -43,12 +44,20 @@ describe('explicit Vuex SSR hydration', () => {
     expect(client.state.session.status).toBe('unknown')
     expect(client.state.inventory.orders).toEqual([])
     hydrate!(payload)
+    expect(client.state.preferences).toEqual({
+      locale: 'uk',
+      productType: 'Monitors',
+    })
     expect(client.state.session.user?.username).toBe('demo')
     expect(client.state.inventory.orders[0]?.title).toBe('SSR inventory')
     client.commit('clearProtectedState', 'SIGNED_OUT')
     expect(server.state.inventory.orders).toHaveLength(1)
     expect(client.state.inventory.orders).toHaveLength(0)
     const anonymous = plugin.setup(app as never)!.provide.store
+    expect(anonymous.state.preferences).toEqual({
+      locale: 'ru',
+      productType: 'all',
+    })
     expect(anonymous.state.session.user).toBeNull()
     expect(anonymous.state.inventory.orders).toEqual([])
   })

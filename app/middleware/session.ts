@@ -15,7 +15,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const state = nuxtApp.$store.state.session
   if (to.meta.requiresAuth === true && state.status === 'anonymous')
     return navigateTo('/login', { replace: true })
-  if (to.path === '/login' && state.status === 'authenticated')
+  if (to.name === 'login' && state.status === 'authenticated')
     return navigateTo('/orders', { replace: true })
   if (import.meta.server && state.status === 'unknown' && state.errorCode) {
     const event = useRequestEvent()

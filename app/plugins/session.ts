@@ -46,7 +46,7 @@ export default defineNuxtPlugin({
               void navigateTo('/login', { replace: true })
             if (
               store.state.session.status === 'authenticated' &&
-              route.path === '/login'
+              route.name === 'login'
             )
               void navigateTo('/orders', { replace: true })
           },

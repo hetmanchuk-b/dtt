@@ -2,98 +2,109 @@
 
 ## Current state
 
-Stages 1–3 are completed locally. Stage 4 is in progress: **Tasks 4.1–4.2 are
-complete locally; Task 4.3 has not started**. Deployment remains pending.
+**Stages 1–4 are complete locally**, including Tasks 4.1–4.3 and the Stage 4 gate.
+Stage 5 and deployment have not started.
 
-Latest existing commit: Task 4.1 `a79d9c0`. Task 4.2 changes are currently
-uncommitted. Inspect Git status/history before editing and preserve user work.
-Read `AGENTS.md`, scope and only the relevant plan task. Communicate in Russian;
-docs are English. Do not start Task 4.3 without a new user request.
+Task 4.1 commit: `a79d9c0`. Task 4.2 commit: `13cb295`, pushed to origin/main at
+user request before starting Task 4.3. Task 4.3 is recorded in the subsequent
+localization/preferences commit. Inspect Git status/history before editing;
+preserve user work. Communicate in
+Russian; docs are English. Do not start Stage 5 without a new user request.
 
-## Implemented Task 4.2 and important paths
+## Task 4.3 implementation and paths
 
-- `app/layouts/authenticated.vue`, `TopMenu.vue`, `AppNavigation.vue`: authenticated
-  shell, logout, only Orders/Products/Overview links, current-page indication,
-  skip link and a narrow-screen disclosure. Bootstrap plus scoped styles; no
-  excluded search/settings/groups/users/create/delete-product controls.
-- All three protected pages use session then inventory middleware. Orders and
-  Products render real read-only inventory in SSR HTML. Overview shows a product
-  count only. Root redirects to Orders/Login; old locale proof/delay are removed.
-- `app/inventory/state.ts`: public render-field types, allowlisted parsing, exact
-  decimal money strings and unchanged warranty calendar dates. `product.order`
-  remains authoritative. No raw API envelope or error diagnostics enter state.
-- `app/inventory/controller.ts`: request abort/revisions, clearing before loads and
-  on failures, empty results, session invalidation, safe retry and disposal. A data
-  API 401 invalidates session via `$session.unauthenticated()`; 503 retains session
-  but clears inventory. Old responses cannot restore data after logout/navigation.
-- `app/plugins/inventory.ts`, `app/middleware/inventory.ts`: request-aware SSR API
-  forwarding, eight-second deadline reused from session, no duplicate initial
-  hydration load, navigation/wake refetch, browser-only listeners with cleanup.
-  Wake prefers the already-loading destination resource, not the old router path.
-  Resource lookup mirrors case-insensitive/trailing-slash router matching.
-- `app/store/index.ts` / `app/plugins/vuex.ts`: fresh inventory per SSR request,
-  explicit detached snapshot hydration, protected-state clearing alongside session.
-- `scripts/check-ssr.mjs`: replaces locale smoke with 30 concurrent authenticated/
-  anonymous real-inventory SSR requests. Standalone uses its own demo login/logout,
-  API comparisons and no inventory mutations. Optional TEST_APP_ORIGIN override.
-- Tests: new inventory lifecycle and actual Vuex plugin hydration tests; extended
-  `scripts/check-session.mjs` covers SSR, navigation/reload, responsive disclosure,
-  empty/error/retry/401, held-request logout and focus/navigation/URL regressions.
+- `app/i18n/messages.ts`, `app/composables/useAppI18n.ts`: typed RU/EN/UK dictionary
+  and reactive request-local UI messages. Includes login/shell, validation, API and
+  pending/empty/error text, safe unknown/prototype-key fallback. Domain titles,
+  product-type data and exact decimal money strings remain unchanged.
+- `app/preferences/state.ts`, `controller.ts`, `app/plugins/preferences.ts`: strict
+  locale/product-type validation and best-effort persistence. SSR uses validated
+  inventory_locale cookie, otherwise Russian. Client hydrates unchanged; after
+  mount valid inventory:locale localStorage wins, otherwise retains SSR locale.
+  The result repairs the cookie/storage mirror. inventory:product-type stores only
+  all/Monitors/Laptops/Keyboards; filter UI remains Stage 5. Logout keeps preferences.
+  Missing/invalid/denied storage/cookies cannot break in-memory choices. Open tabs
+  do not live-synchronize preference changes. See ADR 0006 for the full decision.
+- `LanguageSelect.vue`: native labelled selector on Login and TopMenu; html lang,
+  titles, accessibility labels, existing native field errors and messages react.
+- `app/i18n/dates.ts`: calendar strings stay calendar strings, rendered through an
+  explicit UTC presentation adapter; order creation dates are localized UTC and
+  labeled UTC. Do not coerce money or convert warranty dates to local instants.
+- `LocalClock.vue`: stable translated SSR placeholder, browser-local h23 date/time
+  only after mount, one-second ticks, wake repair, interval/listener cleanup and no
+  per-second live region. It never serializes the browser's timezone or current time.
+- `AppNavigation.vue`: keyboard disclosure, Escape returns focus, route close,
+  resize focus repair and media-listener cleanup. Queued entering-narrow events
+  must not undo a user opening the menu after CSS already changed.
+- `app/app.vue`, main.css, InventoryContent.vue: route focus to main, short
+  opacity/transform route/component-entry effects only without reduced motion.
+  Unsupported entry effects have an immediate static fallback. Sensitive old
+  inventory still clears immediately rather than waiting for a leave animation.
+- Login noscript must stay text-only: dynamic nested markup is raw text to browsers
+  with scripting enabled and caused real hydration warnings. SSR/browser regression
+  now covers the fix. Login redirect checks use route names for URL variants.
+- New tests cover preferences, messages/dates, clock lifecycle, navigation cleanup,
+  native validation locale changes and hydrated preferences. Browser extensions
+  live in scripts/check-preferences.mjs, called by the existing test:session script.
 
-## Existing session/backend contracts
+## Existing session/inventory/backend contracts
 
-- Task 4.1 login and cross-tab controller/browser coordination are retained.
-  New login uses Web Locks plus a session check inside the lock. No/denied locking
-  fails closed for login; logout can work without that API but never bypasses an
-  occupied-lock timeout. BroadcastChannel/storage notices revalidate authority;
-  polling/focus/visibility/bfcache cover misses. Storage has no authentication data.
-- Session SSR uses existing API validation and private/no-store responses. Unknown
-  SSR session failure is safe 503; transient client 503 retains known public state.
-  Revisions, invalidation hooks, timers and explicit request deadlines remain.
-- Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io. One
-  production HTTP server (`runtime/server.mjs`), PostgreSQL source of truth,
-  transactions/FKs, exact prices and persistent JWT session families unchanged.
-- JWT stays in an HttpOnly cookie with eight-hour lifetime, no renewal. Mutations
-  require trusted Origin and X-Inventory-Request. Public demo credentials/contracts:
-  `docs/api.md`. Architectural decisions: ADRs 0003–0005.
-- No counter/socket client, final inventory interactions, i18n persistence, clock,
-  charts/map/reset UI or unrelated dependency changes were added in Task 4.2.
+- Authenticated shell routes Orders, Products and Overview use session then
+  inventory middleware. Orders/Products render actual read-only inventory in SSR;
+  Overview shows product count only. Root redirects to Orders/Login.
+- Request-isolated Vuex session/inventory/preferences with explicit hydration.
+  Public render fields only; no JWT/credentials/raw API envelopes in state/storage.
+  Inventory abort/revision guards discard stale navigation/logout responses. API
+  401 invalidates session; 503 clears inventory but retains the known session.
+  Focus refetch respects a pending destination rather than the old router path.
+- Login uses Web Locks and rechecks session inside the lock. Missing/denied locking
+  blocks new login; logout can still work if the API is absent/denied, but never
+  bypasses occupied-lock timeouts. BroadcastChannel/storage notices and poll/wake
+  repair propagate session changes. Eight-second request deadlines remain explicit.
+- Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io, with one
+  production HTTP server (runtime/server.mjs). PostgreSQL is authoritative; FKs,
+  transactions, independent exact prices and persistent JWT families remain.
+- HttpOnly JWT cookie, eight hours, no renewal. Mutations require trusted Origin
+  and X-Inventory-Request. Credentials/contracts: docs/api.md. Decisions: ADRs 0003–0006.
+- No counter/socket client, final inventory interactions, chart/map/reset UI or
+  excluded screenshot controls were added. No runtime dependency/lockfile changes.
 
-## Checks actually run for Task 4.2 (2026-12-18)
+## Checks actually run for Task 4.3 (2026-12-18)
 
-- Node 26.15.0 / pnpm 12.29.0 verified. Lint, format:check, typecheck, 47 tests in
-  ten files and production build passed. No dependency/lockfile changes.
-- Expanded Chromium session/inventory script passed with a local explicit test URL,
-  random schema/current_schema assertion and ephemeral production server. Includes
-  original Task 4.1 scenarios plus 30 mixed auth/anon SSR requests, actual hydrated
-  inventory, all routes/reloads, 390px navigation, empty/error/retry/401, held-request
-  logout, focus during destination loading and trailing-slash/mixed-case URLs.
-  No browser runtime/hydration errors. Isolated processes/schemas were cleaned up.
-- Independent review found focus/navigation and trailing-slash defects; fixed and
-  reviewed again. Follow-up case-normalization finding was also fixed and covered
-  by the final successful Chromium run.
-- Docker Desktop was initially stopped, then started. Frozen-lockfile Docker build
-  and `docker compose up --build -d` passed. `test:ssr`, `test:socket` and
-  `test:secrets` passed against local production. `git diff --check` passed.
-- Normal local volume initially had no inventory/auth tables. Explicit container
-  migrate applied two migrations and seed initialized six orders/twenty products.
-  No normal-data reset/deletion and no volume deletion. Destructive browser checks
-  used only their random isolated schema. Compose is left running on port 3000.
-- `test:db`/`test:api` were not rerun; backend domain/API behavior is unchanged.
-  Full current evidence and limits: `docs/acceptance.md#task-42`.
+- Frozen-lockfile install, lint, format:check, typecheck, **60 tests / fifteen files**
+  and production build passed. Versions unchanged: Node 26.15.0 / pnpm 12.29.0.
+- Full isolated Chromium session/inventory/localization script passed. Original
+  login/logout/expiry/fallback/race/SSR checks plus 24 mixed locale/session SSR
+  requests, cookie/storage disagreement, invalid/missing/denied storage, all three
+  language validation/errors and inventory states, persisted reload/login, local
+  timezone/clock, keyboard/Escape/route focus, resize and full/reduced motion.
+  No browser runtime/hydration errors. Random schemas/processes were cleaned up.
+- Isolated test:db and test:api scripts passed again, including transactions,
+  exact totals, auth/CSRF/expiry/restart/socket contracts. No destructive test used
+  normal application inventory or public hosting.
+- Independent review/follow-up found no remaining concrete defects. The noted
+  navigation-listener coverage gap was filled. Browser-detected resize/noscript
+  defects were fixed and covered before the final successful run.
+- Docker rebuilt successfully with frozen installs. Production test:ssr (30 mixed
+  locale/auth/anon requests), test:socket and test:secrets passed. Diff check passed.
+  Full evidence/limitations: docs/acceptance.md#task-43.
 
-## Next action and remaining limits
+## Local setup and next action
 
-Wait for a new user request before Task 4.3. Its scope: RU/EN/UK, SSR locale and
-cookie/Web Storage reconciliation, preference persistence, browser-local clock,
-full shell interaction/transition states. Current shell text is Russian and dates
-use stable raw calendar/UTC representations; localize in 4.3 without money coercion.
-Stage 5 owns final inventory tables/details/filter/deletion. Later stages own
-Overview widgets/reset UI and active-tab counting. Stage 4 is **not complete**.
+Compose remains running at http://localhost:3000/login; host PG localhost:5433,
+internal db:5432. Normal DB was explicitly migrated/seeded during Task 4.2 (six
+orders/twenty products); Task 4.3 did not reset/delete it. Existing volume preserved.
+Startup never migrates/seeds or overwrites data. Normal shutdown:
+`docker compose down` (without `-v`). Secrets remain only in ignored `.env`;
+never print/commit them.
 
-- Browser evidence is Chromium-only/local, not deployed HTTPS or Firefox/WebKit.
-- Existing css.devSourcemap deprecation remains; secret scan checks configured exact
+Wait for a new request before Stage 5: final Orders/Products layouts, details,
+product-type filter UI and order deletion. Reuse current state/session/preferences
+rather than rebuilding authentication or adding socket domain updates. Later
+stages own Overview chart/map/reset UI and active-tab counting.
+
+- Chromium-only local evidence, not Firefox/WebKit, deployed HTTPS or public hosting.
+- Existing css.devSourcemap deprecation remains; secret scan checks exact configured
   values only. Local build/container success is not Render/Neon deployment evidence.
-- Hosting must remain free. Original sources remain ignored in testtask-data/;
-  transfer separately for a clean clone. Never print/commit .env or signing secrets.
-- Ordinary shutdown is `docker compose down`, never `down -v`.
+- Hosting must stay free. Original materials remain ignored in testtask-data/;
+  transfer separately for clean clones. Ownership remains product.order.

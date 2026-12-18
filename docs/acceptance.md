@@ -1,9 +1,87 @@
 # Acceptance evidence
 
+## Task 4.3
+
+Status: Completed locally (2026-12-18). **Stage 4 is complete locally**: all three
+bounded tasks and the stage gate passed. Stage 5 and deployment have not started.
+Task 4.2 was committed/pushed as `13cb295` before this work. Task 4.3 is recorded
+in the subsequent localization/preferences commit; no deployment is claimed.
+
+### Implemented and verified
+
+- Request-local typed RU/EN/UK dictionaries cover login, shell, field validation,
+  session/API errors and loading/empty/error states. Language is selectable on
+  login and TopMenu; headings, document title/lang and accessibility labels update.
+  Unknown/prototype message keys receive a safe translated fallback. Domain titles,
+  product-type values and exact decimal money strings remain unchanged.
+- Validated preferences are created per Vuex request and explicitly hydrated.
+  SSR accepts the locale cookie or defaults to Russian. Only after mount does valid
+  localStorage override it; missing/invalid/blocked storage retains the SSR locale.
+  Locale is mirrored back to storage/cookie with best-effort writes. Product-type
+  preference validation/persistence is provided without the Stage 5 filter control.
+  Logout preserves non-sensitive preferences. Contracts: ADR 0006.
+- Localized warranty dates retain calendar semantics; order creation dates use a
+  stable localized UTC representation. TopMenu's translated SSR clock placeholder
+  becomes browser-local date/time after mount, using 00–23 hours. Timer/wake
+  listeners are removed on unmount, with no per-second live announcements.
+- Narrow navigation supports keyboard activation/Escape, route close and focus
+  recovery. Main content receives focus after route transitions. Opacity/transform
+  route and component-entry effects run only without reduced-motion preference;
+  static fallback remains usable. Modern Web Guidance informed motion, focus and
+  timezone-safe presentation choices; no new runtime/polyfill dependencies added.
+- Unit/component tests cover all dictionary keys/fallbacks, valid and invalid
+  preference reconciliation, unavailable storage/cookies, per-request state,
+  hydrated locale/filter values, calendar/UTC/local-clock semantics, native
+  validation language updates, clock timer/listener and navigation listener cleanup.
+- Expanded isolated Chromium checks pass 24 additional concurrent locale/session
+  SSR requests; Russian first visit; cookie/localStorage disagreement without
+  hydration mismatch; invalid/missing/blocked storage; all three form languages,
+  native validation and login errors; persisted language across reload/login;
+  translated inventory pending/empty/error states; unchanged domain titles;
+  local timezone/24-hour clock initialization and ticking; keyboard menu/Escape,
+  route focus and full/reduced motion. Original session/inventory scenarios remain.
+- Browser checks caught a queued resize undoing keyboard menu expansion and a
+  localized nested noscript hydration mismatch. Fixed both and added component/SSR
+  regressions; final full Chromium run has no runtime/hydration errors. Login
+  redirect checks now use route names, covering mixed-case/trailing-slash Login too.
+- Independent review and follow-up found no remaining concrete defects; the noted
+  navigation-listener coverage gap was filled before final gates.
+
+### Commands and outcomes
+
+- `pnpm install --frozen-lockfile`: passed; lockfile/workspace/Vuex patch preserved.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (60 tests / fifteen
+  files), `pnpm build`: passed on the final implementation. Existing css.devSourcemap
+  deprecation remains. Intermediate test-only fixes adjusted the SSR clock check
+  to watch intervals rather than happy-dom internal timers and allowed scoped
+  attributes in the noscript regression; final tests pass.
+- Expanded `test:session` script: passed with an explicit local TEST_DATABASE_URL
+  supplied in child env, random forced schema/current_schema assertion and
+  ephemeral production server. Test schemas/processes were removed. Browser-only
+  test locator correction avoided querying a hidden desktop navigation toggle.
+- `test:db` and `test:api` scripts: passed again on their isolated schemas, including
+  original transactions/currency, auth/CSRF, expiry, restart and socket contracts.
+  No destructive check touched normal application inventory or public/demo hosting.
+- `docker compose up --build --quiet-build -d`: passed with frozen installs.
+  Production `pnpm test:ssr` (30 mixed auth/anon/locale requests), `pnpm test:socket`
+  and `pnpm test:secrets`: passed. Compose remains running on localhost:3000.
+- `git diff --check`: passed. No dependency/lockfile upgrades. Normal local inventory
+  was not reset or deleted in Task 4.3; its existing volume remains intact.
+
+### Remaining boundaries
+
+- Evidence is local Chromium, not Firefox/WebKit, deployed TLS, public hosting or
+  screenshot-perfect final inventory layouts. Secret checks scan configured values.
+- Cookie/storage disagreement can deliberately change language after mount; this
+  is the documented precedence, not a hydration mismatch. Open tabs do not live-
+  synchronize preference changes. Blocked storage uses memory/cookie where possible.
+- Stage 5 still owns tables/details/filter UI/order deletion; later stages own
+  chart/map/reset UI and active-tab counting. No excluded controls were introduced.
+
 ## Task 4.2
 
-Status: Completed locally (2026-12-18). Stage 4 remains in progress; Task 4.3 has
-not started. The evidence below was collected for this working tree, not inferred
+Status: Completed locally (2026-12-18). At this completion point, Task 4.3 had
+not started. The evidence below was collected for that working tree, not inferred
 from Task 4.1.
 
 ### Implemented and verified

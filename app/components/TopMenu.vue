@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { sessionMessage as message } from '~/session/messages'
+import { useAppI18n } from '~/composables/useAppI18n'
+const { message } = useAppI18n()
 const { $store, $session } = useNuxtApp()
 const session = computed(() => $store.state.session)
 </script>
@@ -10,6 +11,8 @@ const session = computed(() => $store.state.session)
       <span class="brand-mark" aria-hidden="true">I</span>
       INVENTORY
     </NuxtLink>
+    <LocalClock />
+    <LanguageSelect />
     <div v-if="session.status === 'authenticated'" class="account">
       <span data-testid="session-user">{{ session.user?.username }}</span>
       <button

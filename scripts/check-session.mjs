@@ -8,6 +8,7 @@ import pg from 'pg'
 import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import { checkInventorySsr } from './check-ssr.mjs'
+import { checkPreferences } from './check-preferences.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -765,15 +766,32 @@ try {
     await expect(tab.getByTestId('login-error')).toContainText('Web Locks')
     await context.close()
   })
+  await checkPreferences({
+    browser,
+    origin,
+    cookie: `${sessionCookie}=${(await b.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
+  if (clientErrors.length)
+    console.error(
+      'Browser diagnostic categories:',
+      JSON.stringify(clientErrors),
+    )
   assert.deepEqual(
     clientErrors,
     [],
     'No browser runtime/hydration errors expected',
   )
   console.log(
-    'PASS: isolated Chromium session checks (SSR, login coordination, logout, fallback channels, conflicts, service failure, expiry and no token exposure)',
+    'PASS: isolated Chromium session/inventory/localization checks (SSR isolation, login/logout, failures, expiry, RU/EN/UK, preference fallbacks, local clock, keyboard navigation, motion and no token exposure)',
   )
 } catch (error) {
+  if (clientErrors.length)
+    console.error(
+      'Browser diagnostic categories:',
+      JSON.stringify(clientErrors),
+    )
   console.error(
     `Session browser checks failed during: ${phase} (credential details suppressed)`,
   )

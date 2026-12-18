@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { sessionMessage as message } from '~/session/messages'
+import { useAppI18n } from '~/composables/useAppI18n'
+const { message } = useAppI18n()
 
 definePageMeta({ middleware: 'session' })
-useHead({ title: message('LOGIN_TITLE') })
+useHead(() => ({ title: message('LOGIN_TITLE') }))
 const { $store, $session } = useNuxtApp()
 const session = computed(() => $store.state.session)
 </script>
 
 <template>
-  <main class="container py-4">
+  <main id="main-content" class="container py-4" tabindex="-1">
     <section class="login-panel mx-auto border rounded p-4">
+      <LanguageSelect class="mb-4" />
       <p v-if="session.notice" role="status" class="alert alert-info">
         {{ message(session.notice) }}
       </p>
@@ -27,7 +29,7 @@ const session = computed(() => $store.state.session)
       >
         {{ message('RETRY') }}
       </button>
-      <aside class="mt-4 border-top pt-3" aria-label="Демонстрационный аккаунт">
+      <aside class="mt-4 border-top pt-3" :aria-label="message('DEMO_ACCOUNT')">
         <p class="mb-1">{{ message('DEMO_ACCOUNT') }}:</p>
         <p class="mb-0"><code>demo</code> / <code>demo-inventory-2026</code></p>
       </aside>

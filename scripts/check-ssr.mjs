@@ -17,7 +17,9 @@ export async function checkInventorySsr(origin, cookie) {
       ['orders', 'products', 'overview'].flatMap((route) =>
         [false, true].map(async (authenticated) => {
           const response = await fetch(`${origin}/${route}`, {
-            headers: authenticated ? headers : {},
+            headers: {
+              Cookie: `${authenticated ? `${cookie}; ` : ''}inventory_locale=${['ru', 'en', 'uk'][round % 3]}`,
+            },
             redirect: 'manual',
             signal: AbortSignal.timeout(10000),
           })
@@ -36,6 +38,9 @@ export async function checkInventorySsr(origin, cookie) {
             assert.ok(!html.includes('data-product-id='))
             return
           }
+          assert.ok(html.includes(`lang="${['ru', 'en', 'uk'][round % 3]}"`))
+          assert.ok(html.includes('data-testid="clock-placeholder"'))
+          assert.ok(!html.includes('data-testid="clock-time"'))
           const rows =
             route === 'orders' ? orders : route === 'products' ? products : []
           for (const row of rows) {
@@ -57,7 +62,7 @@ export async function checkInventorySsr(origin, cookie) {
     )
   }
   console.log(
-    'PASS: 30 concurrent authenticated/anonymous inventory SSR requests; ownership, decimal strings and calendar dates preserved',
+    'PASS: 30 concurrent authenticated/anonymous inventory SSR requests; locale isolation, ownership, decimal strings, calendar dates and stable clock SSR preserved',
   )
 }
 

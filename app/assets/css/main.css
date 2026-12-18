@@ -8,3 +8,19 @@ body {
   background-color: var(--app-background);
   color: var(--app-text);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter-active,
+  .page-leave-active {
+    transition:
+      opacity 140ms ease-out,
+      transform 140ms ease-out;
+  }
+  .page-enter-from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  .page-leave-to {
+    opacity: 0;
+  }
+}

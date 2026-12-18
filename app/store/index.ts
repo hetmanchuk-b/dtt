@@ -1,13 +1,17 @@
 import { createStore } from 'vuex'
 import { createSessionState, type SessionState } from '../session/state'
 import { createInventoryState, type InventoryState } from '../inventory/state'
+import {
+  createPreferencesState,
+  parseLocale,
+  parseProductType,
+  type PreferencesState,
+} from '../preferences/state'
 
 export interface RootState {
   session: SessionState
   inventory: InventoryState
-  preferences: {
-    locale: 'ru' | 'en' | 'uk'
-  }
+  preferences: PreferencesState
 }
 
 export function createAppStore() {
@@ -17,9 +21,7 @@ export function createAppStore() {
     state: () => ({
       session: createSessionState(),
       inventory: createInventoryState(),
-      preferences: {
-        locale: 'ru',
-      },
+      preferences: createPreferencesState(),
     }),
 
     mutations: {
@@ -39,8 +41,15 @@ export function createAppStore() {
       replaceInventory(state: RootState, inventory: InventoryState) {
         state.inventory = inventory
       },
-      setLocale(state: RootState, locale: RootState['preferences']['locale']) {
-        state.preferences.locale = locale
+      setLocale(state: RootState, value: unknown) {
+        const locale = parseLocale(value)
+        if (locale) state.preferences.locale = locale
+      },
+      patchPreferences(state: RootState, patch: Partial<PreferencesState>) {
+        const locale = parseLocale(patch.locale)
+        const productType = parseProductType(patch.productType)
+        if (locale) state.preferences.locale = locale
+        if (productType) state.preferences.productType = productType
       },
     },
   })

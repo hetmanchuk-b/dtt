@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { sessionMessage as message } from '~/session/messages'
+import { useAppI18n } from '~/composables/useAppI18n'
+const { message, locale } = useAppI18n()
 
 const props = defineProps<{ pending: boolean; errorCode: string | null }>()
 const emit = defineEmits<{
@@ -13,6 +14,14 @@ const showPassword = ref(false)
 const usernameInvalid = ref(false)
 const passwordInvalid = ref(false)
 const summary = useTemplateRef('summary')
+const usernameInput = useTemplateRef('usernameInput')
+const passwordInput = useTemplateRef('passwordInput')
+watch(locale, () => {
+  if (usernameInvalid.value)
+    usernameInput.value?.setCustomValidity(message('REQUIRED_FIELD'))
+  if (passwordInvalid.value)
+    passwordInput.value?.setCustomValidity(message('REQUIRED_FIELD'))
+})
 
 function submit() {
   if (!props.pending)
@@ -76,6 +85,7 @@ onBeforeUnmount(() => {
       >
       <input
         id="username"
+        ref="usernameInput"
         v-model="username"
         class="form-control"
         name="username"
@@ -101,6 +111,7 @@ onBeforeUnmount(() => {
       >
       <input
         id="password"
+        ref="passwordInput"
         v-model="password"
         class="form-control"
         name="password"
@@ -128,11 +139,7 @@ onBeforeUnmount(() => {
     <button type="submit" class="btn btn-primary w-100" :disabled="pending">
       {{ message(pending ? 'SIGNING_IN' : 'SIGN_IN') }}
     </button>
-    <noscript
-      ><p class="mt-3">
-        Для входа в приложение необходим JavaScript.
-      </p></noscript
-    >
+    <noscript>{{ message('NO_JAVASCRIPT') }}</noscript>
   </form>
 </template>
 

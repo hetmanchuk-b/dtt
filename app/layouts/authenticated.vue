@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { sessionMessage as message } from '~/session/messages'
+import { useAppI18n } from '~/composables/useAppI18n'
+const { message } = useAppI18n()
 const { $store, $session } = useNuxtApp()
 const session = computed(() => $store.state.session)
 </script>
@@ -7,7 +8,7 @@ const session = computed(() => $store.state.session)
 <template>
   <div class="application-shell">
     <a class="visually-hidden-focusable skip-link" href="#main-content">
-      К содержимому
+      {{ message('SKIP_CONTENT') }}
     </a>
     <TopMenu class="shell-header" />
     <AppNavigation
