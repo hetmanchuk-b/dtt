@@ -12,11 +12,16 @@ import {
   createOrderDetailController,
   createOrderDetailState,
 } from '~/inventory/order-detail'
+import {
+  createOrderDeletionController,
+  createOrderDeletionState,
+} from '~/inventory/order-deletion'
 import { withSessionDeadline } from '~/session/deadline'
 import { useAppI18n } from '~/composables/useAppI18n'
 import InventoryContent from './InventoryContent.vue'
 import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
+import OrderDeleteDialog from './OrderDeleteDialog.vue'
 
 const { $store, $inventory, $session } = useNuxtApp()
 const { message } = useAppI18n()
@@ -24,20 +29,50 @@ const request = useRequestFetch()
 const inventory = computed(() => $store.state.inventory)
 const orders = computed(() => inventory.value.orders)
 const detail = ref(createOrderDetailState())
+const deletion = ref(createOrderDeletionState())
 const selectedTitle = ref('')
-const notice = ref(false)
+const notice = ref<string | null>(null)
+const refreshError = ref(false)
+const refreshing = ref(false)
 const heading = useTemplateRef('heading')
 const list = useTemplateRef('list')
 const panel = useTemplateRef('panel')
+const refreshRetry = useTemplateRef('refreshRetry')
 const panelId = `order-details-${useId()}`
 let alive = true
-function clear() {
+let reconcileVersion = 0
+let restoreFocus = false
+let opener: HTMLElement | null = null
+let returnId: number | null = null
+async function send(id: number, method: 'GET' | 'DELETE', signal: AbortSignal) {
+  const response = await withSessionDeadline(signal, (signal) =>
+    request.raw<unknown>(`/api/orders/${id}`, {
+      method,
+      signal,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: method === 'DELETE' ? { 'X-Inventory-Request': '1' } : undefined,
+      ignoreResponseError: true,
+      retry: 0,
+    }),
+  )
+  return { status: response.status, body: response._data }
+}
+function clearDetails() {
   controller.clear()
   selectedTitle.value = ''
 }
+function clear() {
+  restoreFocus = false
+  reconcileVersion++
+  refreshing.value = false
+  refreshError.value = false
+  clearDetails()
+  removal.clear()
+}
 async function close() {
   const id = detail.value.id
-  clear()
+  clearDetails()
   await nextTick()
   if (alive && (id === null || !list.value?.focusOrder(id)))
     heading.value?.focus()
@@ -49,32 +84,88 @@ const controller = createOrderDetailController({
   },
   unauthenticated: () => $session.unauthenticated(),
   missing: () => {
-    notice.value = true
+    notice.value = 'ORDER_REMOVED'
     if (panel.value?.containsFocus()) heading.value?.focus()
     void $inventory.load('orders')
   },
-  send: async (id, signal) => {
-    const response = await withSessionDeadline(signal, (signal) =>
-      request.raw<unknown>(`/api/orders/${id}`, {
-        signal,
-        credentials: 'same-origin',
-        cache: 'no-store',
-        ignoreResponseError: true,
-        retry: 0,
-      }),
-    )
-    return { status: response.status, body: response._data }
+  send: (id, signal) => send(id, 'GET', signal),
+})
+async function reconcile() {
+  if (refreshRetry.value && refreshRetry.value === document.activeElement)
+    heading.value?.focus()
+  const version = ++reconcileVersion
+  refreshing.value = true
+  refreshError.value = false
+  const success = await $inventory.load('orders', { preserve: true })
+  if (
+    alive &&
+    version === reconcileVersion &&
+    $store.state.session.status === 'authenticated'
+  ) {
+    refreshing.value = false
+    refreshError.value = !success
+  }
+  return success
+}
+const removal = createOrderDeletionController({
+  authenticated: () => $store.state.session.status === 'authenticated',
+  context: () => $session.contextVersion(),
+  replace: (state) => {
+    deletion.value = state
   },
+  unauthenticated: () => $session.unauthenticated(),
+  reconcile,
+  removed: (id, outcome) => {
+    notice.value = outcome === 'deleted' ? 'ORDER_DELETED' : 'ORDER_REMOVED'
+    if (detail.value.id === id) clearDetails()
+    $inventory.removeOrder(id)
+    void reconcile()
+  },
+  send,
 })
 async function select(id: number) {
-  notice.value = false
+  notice.value = null
   selectedTitle.value =
     orders.value.find((order) => order.id === id)?.title ?? ''
   void controller.load(id)
   await nextTick()
   if (alive && detail.value.id === id) panel.value?.focus()
 }
+function openDelete(id: number, event: MouseEvent) {
+  notice.value = null
+  restoreFocus = true
+  returnId = id
+  opener = event.currentTarget as HTMLElement
+  opener.focus()
+  void removal.open(
+    id,
+    orders.value.find((order) => order.id === id)?.title ?? '',
+  )
+}
+function cancelDelete() {
+  if (deletion.value.status !== 'submitting') removal.clear()
+}
+async function dialogClosed() {
+  await nextTick()
+  // Native dialog restores its invoker. Repair only if refresh/deletion removed it.
+  if (
+    alive &&
+    restoreFocus &&
+    !opener?.isConnected &&
+    $store.state.session.status === 'authenticated'
+  ) {
+    if (returnId === null || !list.value?.focusDelete(returnId))
+      heading.value?.focus()
+  }
+}
 const stopInvalidation = $session.onInvalidated(clear)
+watch(
+  () => $store.state.session.expiresAt,
+  (value, previous) => {
+    if (previous && value !== previous) clear()
+  },
+  { flush: 'sync' },
+)
 watch(
   inventory,
   (value) => {
@@ -84,16 +175,23 @@ watch(
     }
     if (value.status !== 'ready') {
       if (list.value?.containsFocus()) heading.value?.focus()
-      controller.pause()
+      controller.pause(value.status === 'error')
+      if (value.status === 'error') removal.unavailable()
+      else removal.pause()
       return
     }
+    if (!refreshing.value) refreshError.value = false
+    if (deletion.value.id !== null)
+      removal.revalidate(
+        value.orders.some((order) => order.id === deletion.value.id),
+      )
     const id = detail.value.id
     if (id === null) return
     const selected = value.orders.find((order) => order.id === id)
     if (!selected) {
       if (panel.value?.containsFocus()) heading.value?.focus()
-      clear()
-      notice.value = true
+      clearDetails()
+      notice.value = 'ORDER_REMOVED'
     } else {
       selectedTitle.value = selected.title
       void controller.load(id)
@@ -103,8 +201,11 @@ watch(
 )
 onBeforeUnmount(() => {
   alive = false
+  restoreFocus = false
+  reconcileVersion++
   stopInvalidation()
   controller.dispose()
+  removal.dispose()
 })
 defineExpose({ clear })
 </script>
@@ -119,8 +220,19 @@ defineExpose({ clear })
       >
     </h1>
     <p v-if="notice" class="alert alert-info" role="status">
-      {{ message('ORDER_REMOVED') }}
+      {{ message(notice) }}
     </p>
+    <div v-if="refreshError" class="alert alert-warning">
+      <p role="alert">{{ message('DELETE_RECONCILE_FAILED') }}</p>
+      <button
+        ref="refreshRetry"
+        type="button"
+        class="btn btn-outline-secondary"
+        @click="reconcile"
+      >
+        {{ message('RETRY_INVENTORY') }}
+      </button>
+    </div>
     <div
       class="orders-workspace"
       :class="{ 'has-selection': detail.id !== null }"
@@ -136,6 +248,7 @@ defineExpose({ clear })
           :selected-id="detail.id"
           :panel-id="panelId"
           @select="select"
+          @remove="openDelete"
         />
       </InventoryContent>
       <OrderDetails
@@ -148,6 +261,13 @@ defineExpose({ clear })
         @retry="detail.id !== null && controller.load(detail.id)"
       />
     </div>
+    <OrderDeleteDialog
+      :state="deletion"
+      @cancel="cancelDelete"
+      @confirm="removal.submit"
+      @retry="removal.retry"
+      @closed="dialogClosed"
+    />
   </section>
 </template>
 

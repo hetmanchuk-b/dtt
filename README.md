@@ -3,7 +3,7 @@
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
 Stages 1–4 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
 authentication, protected REST, cross-tab session lifecycle and an authenticated
-RU/EN/UK shell. Orders/Products render real read-only inventory through SSR and
+RU/EN/UK shell. Orders/Products render real inventory through SSR and
 isolated Vuex hydration; Overview currently shows a product count. The shell has
 language persistence, a browser-local 24-hour clock, responsive keyboard navigation
 and reduced-motion-aware transitions. `/` redirects to Orders or Login.
@@ -11,8 +11,10 @@ Task 5.1 adds the Orders desktop layout, two UTC creation-date formats and
 keyboard-accessible selected-order details (beside the list, below it on narrow
 screens), with independent loading/retry and stale-request cancellation.
 Task 5.2 adds the semantic Products table with a persisted local type filter,
-explicit total/filtered counts and keyboard-usable scrolling. Confirmed deletion
-and refresh consistency remain Task 5.3; deployment is pending.
+explicit total/filtered counts and keyboard-usable scrolling. Task 5.3 adds
+confirmed order deletion with product cascade, uncertain-outcome recovery and
+revision-guarded inventory reconciliation. **Stage 5 is complete locally**;
+deployment is pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -154,8 +156,13 @@ Products checks cover SSR `all` followed by the saved post-hydration filter,
 local filtering without additional requests, counts/ownership/exact prices,
 RU/EN/UK warranty dates, keyboard scrolling on narrow screens, reload/logout/login
 persistence, invalid/missing/denied storage, pending/error preservation and
-successful missing-type/empty-inventory repair. The harness does not use the normal
-app database or claim deployment verification. Only preferences and non-sensitive
+successful missing-type/empty-inventory repair. Deletion checks actually delete and
+restore only the random test schema: native modal keyboard/cancel/pending behavior,
+RU/EN/UK and narrow sizing, duplicate submissions, two-tab 404, exact remaining
+currency totals and cascade, failed/uncertain outcomes, late GET and DELETE races,
+failed reconciliation, hidden→visible refresh generations, Products filter repair
+and Overview count. The helper refuses non-test schemas. The harness does not use
+the normal app database or claim deployment verification. Only preferences and non-sensitive
 transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
@@ -190,19 +197,41 @@ local timezone, with 00–23 hours and a stable SSR placeholder. Product/order t
 product-type domain values and exact decimal money strings remain unchanged.
 See [ADR 0006](docs/adr/0006-locale-preferences-and-browser-clock.md).
 
+## Order deletion and refresh
+
+Use the delete action on an Orders row. Confirmation checks the current order
+contents and explicitly warns how many owned products will also be deleted.
+Cancel/Escape leaves data unchanged before submission. While DELETE is pending,
+repeat submission and user dismissal are disabled; wait for the bounded result.
+
+A successful deletion removes the order and all its products transactionally and
+updates the current list immediately. A failed follow-up refresh keeps that known
+removal, warns that other rows may be stale, and offers retry. If the response is
+lost, **Check outcome** revalidates existence/data before another explicit delete
+attempt; aborting a request is never presented as server rollback. An already
+deleted order is recoverable, not a fatal page error. Logout/expiry/navigation
+clear pending protected UI and ignore stale completions.
+
+Other tabs refetch on navigation or return to visibility; overlapping wake events
+share work, while a new hidden→visible cycle starts fresh rather than accepting a
+pre-hide response. Products and Overview derive from freshly loaded product data,
+not domain Socket.io broadcasts. Details: [ADR 0007](docs/adr/0007-client-mutations-and-inventory-reconciliation.md).
+
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Tasks 5.1–5.2 are complete locally;
-next is Task 5.3 (confirmed order deletion and refresh consistency).
-Active-tab counting remains Stage 6.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 5 is complete locally;
+next is Stage 6 (authenticated active-tab counting). Overview chart/map/reset UI
+and free-hosting deployment remain later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
-Groups/Users/Settings or individual product-delete controls; order-delete actions
-arrive only with their working confirmation in 5.3. Counts are real. The reduced
+Groups/Users/Settings or individual product-delete controls. Order-delete actions
+have working confirmation. Counts are real. The reduced
 list keeps readable titles and totals rather than hiding them; details show the
 actual product type, not an invented availability status. Domain images use a
-local placeholder. Existing locale/logout controls remain available.
+local placeholder. Confirmation follows screenshot 4's modal/footer structure,
+with the actual order title and explicit product-count warning rather than the
+ambiguous sample product row. Existing locale/logout controls remain available.
 
 Products follows screenshot 3's row/column structure, type selector and scrolling,
 with visible semantic column headers and full wrapping titles instead of inert

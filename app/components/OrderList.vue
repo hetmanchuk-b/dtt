@@ -8,11 +8,21 @@ defineProps<{
   selectedId: number | null
   panelId: string
 }>()
-const emit = defineEmits<{ select: [id: number] }>()
+const emit = defineEmits<{
+  select: [id: number]
+  remove: [id: number, event: MouseEvent]
+}>()
 const { message } = useAppI18n()
 const list = useTemplateRef('list')
 defineExpose({
   containsFocus: () => Boolean(list.value?.contains(document.activeElement)),
+  focusDelete(id: number) {
+    const button = list.value?.querySelector<HTMLButtonElement>(
+      `[data-order-id="${id}"] .order-delete`,
+    )
+    button?.focus()
+    return Boolean(button)
+  },
   focusOrder(id: number) {
     const button = list.value?.querySelector<HTMLButtonElement>(
       `[data-order-id="${id}"] button`,
@@ -60,6 +70,17 @@ defineExpose({
         <span>{{ order.totals.USD }} USD</span>
         <span>{{ order.totals.UAH }} UAH</span>
       </div>
+      <button
+        type="button"
+        class="order-delete btn btn-outline-secondary"
+        :aria-label="`${message('DELETE_ORDER')}: ${order.title}`"
+        :data-delete-order-id="order.id"
+        @click="emit('remove', order.id, $event)"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" />
+        </svg>
+      </button>
       <span
         v-if="order.id === selectedId"
         class="selected-mark"
@@ -80,7 +101,7 @@ defineExpose({
   display: grid;
   grid-template-columns:
     minmax(0, 2fr) minmax(5rem, 0.5fr) minmax(9rem, 0.8fr)
-    minmax(8rem, 0.7fr);
+    minmax(8rem, 0.7fr) auto;
   align-items: center;
   gap: 1.25rem;
   padding: 1rem 2rem;
@@ -125,6 +146,16 @@ defineExpose({
   stroke: currentColor;
   stroke-width: 2;
 }
+.order-delete {
+  justify-self: end;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+.order-delete svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
 .order-count,
 .order-prices {
   display: grid;
@@ -159,17 +190,26 @@ defineExpose({
     grid-column: 1 / -1;
   }
   .order-prices {
-    grid-column: 1 / -1;
+    grid-column: 1;
+  }
+  .order-delete {
+    grid-column: 2;
   }
 }
 @media (min-width: 64rem) {
   .order-list:has(.selected) .order-row {
-    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.9fr);
+    grid-template-columns:
+      minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.9fr)
+      auto;
     padding: 0.75rem 1.5rem;
     gap: 0.625rem;
   }
   .order-list:has(.selected) .order-heading {
-    grid-column: 1 / -1;
+    grid-column: 1 / 4;
+  }
+  .order-list:has(.selected) .order-delete {
+    grid-column: 4;
+    grid-row: 1 / 3;
   }
   .order-list:has(.selected) .order-prices {
     grid-column: auto;

@@ -1,4 +1,5 @@
 import { createInventoryController } from '~/inventory/controller'
+import { createInventoryWake } from '~/inventory/wake'
 import { inventoryResource } from '~/inventory/state'
 import { withSessionDeadline } from '~/session/deadline'
 
@@ -9,6 +10,7 @@ export default defineNuxtPlugin({
     const store = nuxtApp.$store
     const request = useRequestFetch()
     const inventory = createInventoryController({
+      state: () => store.state.inventory,
       authenticated: () => store.state.session.status === 'authenticated',
       replace: (state) => store.commit('replaceInventory', state),
       unauthenticated: () => nuxtApp.$session.unauthenticated(),
@@ -30,19 +32,22 @@ export default defineNuxtPlugin({
     if (import.meta.client) {
       nuxtApp.hook('app:mounted', () => {
         const router = useRouter()
-        const reload = async () => {
-          if (document.visibilityState === 'hidden') return
-          await nuxtApp.$session.refresh()
-          // Middleware may already be loading the destination while the router
-          // still exposes the old page. A wake must not replace it with old data.
-          const current = inventoryResource(router.currentRoute.value.path)
-          const resource = current
-            ? (store.state.inventory.resource ?? current)
-            : null
-          if (resource) await inventory.load(resource)
-        }
+        const reload = createInventoryWake({
+          visible: () => document.visibilityState !== 'hidden',
+          refreshSession: () => nuxtApp.$session.refresh(),
+          resource: () => {
+            // Middleware may be loading a destination while the router still
+            // exposes the old page. Never replace it with the old resource.
+            const current = inventoryResource(router.currentRoute.value.path)
+            return current ? (store.state.inventory.resource ?? current) : null
+          },
+          invalidate: () => inventory.invalidate(),
+          load: (resource) => inventory.load(resource),
+        })
         const wake = () => {
-          void reload()
+          void reload.run().catch(() => {
+            /* Controllers report recoverable failures. */
+          })
         }
         window.addEventListener('focus', wake)
         window.addEventListener('pageshow', wake)
@@ -58,6 +63,7 @@ export default defineNuxtPlugin({
           },
         )
         stopBrowser = () => {
+          reload.dispose()
           stopWatch()
           window.removeEventListener('focus', wake)
           window.removeEventListener('pageshow', wake)

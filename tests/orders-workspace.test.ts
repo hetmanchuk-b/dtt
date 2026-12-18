@@ -30,6 +30,15 @@ function setup() {
   )
   const invalidated = new Set<() => void>()
   const load = vi.fn()
+  const removeOrder = vi.fn((id: number) =>
+    store.commit('replaceInventory', {
+      ...store.state.inventory,
+      orders: store.state.inventory.orders.filter((order) => order.id !== id),
+      products: store.state.inventory.products.filter(
+        (product) => product.order !== id,
+      ),
+    }),
+  )
   const unauthenticated = vi.fn(() => {
     store.commit('clearProtectedState', null)
     invalidated.forEach((callback) => callback())
@@ -43,9 +52,10 @@ function setup() {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useNuxtApp', () => ({
     $store: store,
-    $inventory: { load },
+    $inventory: { load, removeOrder },
     $session: {
       unauthenticated,
+      contextVersion: () => 0,
       onInvalidated: (callback: () => void) => {
         invalidated.add(callback)
         return () => invalidated.delete(callback)
@@ -55,7 +65,15 @@ function setup() {
   vi.stubGlobal('useRequestFetch', () => ({ raw }))
   const wrapper = mount(OrdersWorkspace, { attachTo: document.body })
   wrappers.push(wrapper)
-  return { wrapper, store, raw, load, unauthenticated, invalidated }
+  return {
+    wrapper,
+    store,
+    raw,
+    load,
+    removeOrder,
+    unauthenticated,
+    invalidated,
+  }
 }
 describe('Orders workspace', () => {
   it('opens details independently, returns focus on close and translates reactively', async () => {
@@ -157,6 +175,63 @@ describe('Orders workspace', () => {
     expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Приход больше недоступен.')
     expect(document.activeElement).toBe(wrapper.find('h1').element)
+  })
+  it('clears selected deleted content and retains local removal when reconciliation fails', async () => {
+    const { wrapper, raw, load, removeOrder, store } = setup()
+    await wrapper.find('[data-order-id="1"] .order-select').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-delete-order-id="1"]').trigger('click')
+    await flushPromises()
+    load.mockResolvedValue(false)
+    raw.mockResolvedValueOnce({
+      status: 200,
+      _data: { deleted: true },
+    } as never)
+    await wrapper.find('[data-testid="confirm-order-delete"]').trigger('click')
+    await flushPromises()
+    expect(removeOrder).toHaveBeenCalledExactlyOnceWith(1)
+    expect(store.state.inventory.orders.map((order) => order.id)).toEqual([2])
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Подтверждённые удаления сохранены')
+    expect(load).toHaveBeenCalledWith('orders', { preserve: true })
+    const retry = wrapper.find<HTMLButtonElement>('.alert-warning button')
+    retry.element.focus()
+    load.mockResolvedValue(true)
+    await retry.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.find('h1').element)
+  })
+  it('offers modal retry when a background list failure interrupts confirmation loading', async () => {
+    const { wrapper, store } = setup()
+    await wrapper.find('[data-delete-order-id="1"]').trigger('click')
+    await flushPromises()
+    store.commit('replaceInventory', {
+      resource: 'orders',
+      status: 'pending',
+      orders: [],
+      products: [],
+    })
+    store.commit('replaceInventory', {
+      resource: 'orders',
+      status: 'error',
+      orders: [],
+      products: [],
+    })
+    await nextTick()
+    const dialog = wrapper.find('dialog')
+    expect(dialog.find('[role="alert"]').text()).toContain(
+      'Не удалось загрузить состав',
+    )
+    expect(dialog.find('.dialog-content button').text()).toBe(
+      'Повторить загрузку',
+    )
+    await dialog.find('.dialog-content button').trigger('click')
+    await flushPromises()
+    expect(
+      dialog
+        .find('[data-testid="confirm-order-delete"]')
+        .attributes('disabled'),
+    ).toBeUndefined()
   })
   it('recovers from detail 404, invalidates 401 and cleans up subscriptions', async () => {
     const { wrapper, raw, load, unauthenticated, invalidated } = setup()

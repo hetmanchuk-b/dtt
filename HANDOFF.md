@@ -2,121 +2,132 @@
 
 ## Current state
 
-**Stages 1–4 and Tasks 5.1–5.2 are complete locally. Stage 5 is not complete.**
-Task 5.3 and deployment have not started. Communicate in Russian; docs are English.
-Do not start Task 5.3 without a new user request.
+**Stages 1–5 are complete locally**, including Tasks 5.1–5.3 and the Stage 5 gate.
+Stage 6 and deployment have not started. Communicate in Russian; docs are English.
+Do not start Stage 6 without a new user request.
 
-Task 5.1 is confirmed merged into main as `c75b6ff` (PR #2); its task branches were
-removed after merge. Task 5.2 implementation is commit `ddb6810` on
-`codex/feat-products-filter`, based on that updated main. The user authorized its
-merge into main; this handoff update prepares that PR merge. Confirm the outcome
-from Git/main history before starting the next task. Inspect `git status --short`
-and preserve existing work. Task scope/status:
-`docs/implementation-plan.md`; evidence: `docs/acceptance.md#task-52`.
+Tasks 5.1–5.2 are confirmed merged into main as `c75b6ff` (PR #2) and `83eaf99`
+(PR #3); their task branches were removed after merge. Task 5.3 implementation:
+`ecd56c1` on `codex/feat-order-deletion`, based on updated main. The user authorized
+its merge; this handoff update prepares that PR merge. Confirm its outcome from
+Git/main history before the next task. Inspect `git status --short` and preserve
+existing work before editing.
+Scope/status: `docs/implementation-plan.md`; current evidence:
+`docs/acceptance.md#task-53-and-stage-5-gate`.
 
-## Task 5.2 implementation and paths
+## Task 5.3 implementation and paths
 
-- `app/pages/products.vue` now hosts `ProductsWorkspace.vue` and `ProductTable.vue`.
-  The table has a caption, visible column headers, product-title row headers,
-  type, warranty boundaries, independent exact USD/UAH price strings and related
-  order title. Domain titles/types remain unchanged; local decorative placeholder
-  images have fixed dimensions. Warranty formatting retains calendar semantics.
-- The table's labelled/described focusable region uses native horizontal/vertical
-  scrolling with sticky column headers, no whole-page overflow and no separate
-  mobile card design. Long titles wrap. If refresh removes the focused scroll
-  region, focus moves to the stable filter selector before DOM removal.
-- `app/inventory/product-filter.ts` derives available types from the full successful
-  inventory and filters locally without mutating Vuex data or sending API requests.
-  The native selector uses `$preferences.setProductType`; total/shown counts are
-  labelled and empty/no-matching messages are distinct. No direct storage access.
-- An absent validated saved type falls back to `all` and persists best-effort only
-  after a successful full product load. Null/pending/error/non-product resources
-  never prove absence. A cleared store during wake/logout must not reset a saved
-  preference. Restored data regenerates options from its full contents.
-- SSR always shows `all`. `app/plugins/preferences.ts` needed a lifecycle fix:
-  root `app:mounted` can precede a suspended page's hydration. It now restores
-  preferences at mount only if hydration is finished; otherwise it registers one
-  `app:suspense:resolve` callback. This prevents saved filters changing SSR rows
-  mid-hydration. ADR 0006 and direct-Products browser regressions record the fix.
-- No specification filter, product deletion, create/edit controls, sorting,
-  group/user/status fields, chart/map/reset/counter or domain sockets were added.
-  No backend/API/dependency/lockfile changes. README documents screenshot exclusions.
+- `OrderList.vue` now has per-order delete buttons. `OrderDeleteDialog.vue` uses
+  native `showModal()` with labelled warning, current order title/product count,
+  safe Cancel autofocus and bounded viewport scrolling. Native modal semantics/
+  focus containment, no custom trap/inert tree. Closed dialog has no confirmation
+  content. Pending DELETE disables repeat actions/user dismissal, with closedby
+  plus a cancel-event guard; navigation/auth invalidation still clear protected UI.
+- `app/inventory/order-deletion.ts`: injected local controller/state separate from
+  inventory reads. Existing detail parser verifies ownership/count before enabling
+  DELETE; background ready data revalidates confirmation. Failed background list
+  loads produce recoverable modal error/Retry instead of permanent loading.
+- Transport reuses the eight-second deadline, cookies and X-Inventory-Request;
+  never auto-retries DELETE. 401 invalidates auth, 404 is recoverable absence,
+  rejection preserves the list and requires re-reading details. Lost/malformed
+  responses are uncertain: Check outcome reads/reconciles before another explicit
+  delete attempt. Abort is never proof of rollback. A server commit can precede
+  client timeout/navigation/logout.
+- `OrdersWorkspace.vue` integrates completion notices, local removal, reconciliation
+  warning/retry and detail/confirmation lifecycle. Known successful deletion clears
+  stale selected details immediately. Stable dialog status receives focus before
+  submitting/Retry/Check controls disappear; native close restores a surviving
+  invoker, otherwise the refreshed row or Orders heading is the fallback.
+- `app/inventory/controller.ts` now receives a state getter, shares same-resource
+  pending loads and returns boolean success. `removeOrder` cancels older GETs and
+  removes owned rows from the public snapshot. One controller-local last-ready
+  snapshot handles a temporarily cleared wake; preserve-mode reconciliation keeps
+  known deletions if refetch fails. Ordinary load/error behavior is unchanged.
+  Clear/dispose forgets the snapshot. Later fresh reset data may restore IDs.
+- `app/inventory/wake.ts` coalesces one overlapping focus/pageshow/visibility burst.
+  A new hidden→visible generation invalidates pre-hide requests, not shares an old
+  snapshot. `app/plugins/inventory.ts` reuses the existing three listeners and
+  destination-aware lookup and disposes the coordinator with those listeners.
+- `app/session/controller.ts` exposes its existing local revision via contextVersion:
+  a non-credential epoch for ignoring stale mutation completions/new confirmations.
+  No new serialized session/storage state or authentication mechanism.
+- No backend/API/dependency/lockfile changes. Existing transactional PostgreSQL FK
+  cascade remains authoritative. No chart/map/reset/counter UI, creation/editing,
+  product deletion or domain socket events were added. Decisions: ADR 0007.
 
-## Checks actually run for Task 5.2 (2026-12-18)
+## Checks actually run for Task 5.3 / Stage 5 gate (2026-12-18)
 
-- Frozen-lockfile install, lint (no warnings), format:check, typecheck,
-  **84 tests / eighteen files** and production build passed.
-  Node 26.15.0 / pnpm 12.29.0.
-- New pure/component tests cover filtering, counts/options, unchanged inventory,
-  exact prices/calendar dates, semantic table labels, fallback timing, initial
-  saved-but-absent type, storage failures, logout retention and focus repair.
-  Independent review/follow-up found no concrete defects; its coverage note was
-  addressed with the initial-absent-type regression.
-- Full isolated Chromium session/inventory/Orders/preferences suite passed with
-  `scripts/check-products.mjs` included: initial SSR `all` then saved filter,
-  all types/counts/ownership/prices without filter-only requests, RU/EN/UK dates
-  west of UTC, narrow native keyboard scrolling/focus/reduced motion, error/retry,
-  pending preference retention, successful missing-type/empty repair, restored
-  options, reload/logout/login and invalid/missing/denied storage. Final run has
-  no runtime/hydration errors. Updated the old title-invariance test to semantic
-  title spans so it no longer silently tests an empty h2 selection.
-- Initial browser runs exposed the real hydration ordering bug and two harness
-  issues (route-announcer status selector, interacting before handlers mounted).
-  Fixed those and reran successfully. Desktop/narrow screenshots were inspected
-  against reference 3; generated PNGs live in OS temp, not Git.
-- The local ignored environment was loaded without printing credentials; integration
-  scripts set TEST_DATABASE_URL from the local DATABASE_URL in memory via Node.
-  Isolated database/API scripts also passed; random schemas/processes cleaned up.
-  No destructive checks used normal inventory or a public demo.
-- Docker rebuilt/restarted with frozen installs and its volume preserved.
-  Production test:ssr (30 mixed locale/auth/anonymous requests), test:socket and
-  test:secrets passed. Documentation formatting/diff checks passed. No deployment
-  is claimed. Full commands/limits: acceptance evidence linked above.
+- Frozen install, lint (no warnings), format:check, typecheck,
+  **114 tests / twenty-one files**, production build passed.
+  Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
+- Controller/component tests cover cancellation, counts/ownership, pending/repeat
+  submits, 403/404/401/503, uncertainty/reconciliation, session epochs, stale/aborted
+  responses, failed refresh without resurrection, wake generations/coalescing,
+  focused Retry/Check removal and background-list failure recovery.
+- Full isolated Chromium session/Orders/Products/preferences suite passed with
+  `scripts/check-deletion.mjs`: actual populated/empty cascade/exact totals,
+  two-tab DELETE 404, native keyboard/cancel/pending Escape, RU/EN/UK and narrow
+  sizing, failed and uncertain outcomes (before send/after commit), failed
+  reconciliation + late pre-delete GET, new visibility cycle/external deletion,
+  Products vanished-type repair/Overview count, late DELETE after navigation and
+  real logout in an independent session. No browser runtime/hydration errors.
+- Reviewed desktop confirmation against reference 4, plus refreshed Orders and
+  Products artifacts against references 1–3. Narrow viewport and reduced motion
+  remain covered. Generated screenshots are in OS temp, not Git.
+- Independent review found wake-generation, permanent modal-loading and Retry-focus
+  defects; fixed and covered. Read-only follow-up found no new concrete defects.
+  Browser assertions now allow native browser-chrome Tab stops and fallback focus
+  after refresh removed an invoker. Navigation/wake regression correctly expects
+  one shared destination GET, not the previous duplicate request.
+- Isolated DB/API checks passed. Integration scripts load the ignored local env,
+  set TEST_DATABASE_URL from local DATABASE_URL in memory, and never print secrets.
+  The destructive browser helper additionally checks the random session schema
+  name before deleting/resetting anything. Schemas/processes were cleaned up;
+  normal/public inventory was not destructively tested or reset.
+- Docker rebuilt/restarted with frozen installs, volume preserved. Production
+  test:ssr (30 mixed locale/auth/anonymous requests), test:socket and test:secrets
+  passed. Formatting/diff checks passed. Acceptance evidence has commands/limits.
 
 ## Existing contracts to preserve
 
-- Request-local Vuex session/inventory/preferences and explicit SSR hydration;
-  Orders/Products render actual inventory; Overview currently shows count only.
-  The store holds one list resource at a time. Inventory abort/revision guards
-  discard stale results; wake refresh respects the pending route destination.
-- Task 5.1: OrdersWorkspace/OrderList/OrderDates/OrderDetails, local selected-detail
-  controller/parser in `app/inventory/order-detail.ts`. It validates target/count/
-  uniqueness/ownership, aborts stale work, handles 404 by closing/refetching and
-  401 by session invalidation. Detail failure preserves the list. Retain selected
-  intent through the list loader's temporary null/idle state; revalidate on ready.
-  Native selection/close/Escape and Retry focus repair remain covered.
-- JWT stays HttpOnly, validated server-side, eight hours/no renewal. Storage stores
-  preferences/non-sensitive notices only. Web Locks coordinate cookieless login;
-  denied/missing locking blocks new login, not logout, while occupied-lock timeouts
-  are not bypassed. Broadcast/storage/poll/wake propagate session changes. Existing
-  request deadlines remain explicit. Session decisions: ADRs 0004–0006.
-- SSR locale uses validated cookie or Russian. Only after root mount AND route
-  hydration can localStorage locale win and repair cookie/storage mirrors.
-  Preferences allow ru/en/uk and all/Monitors/Laptops/Keyboards; unavailable storage
-  is safe, logout preserves preferences, no live cross-tab preference sync.
-  Login noscript stays text-only.
-- PostgreSQL authoritative; exact independent money, ownership `product.order`,
-  transactional cascade/reset and durable JWT families. Mutations require trusted
-  Origin and X-Inventory-Request; contracts: `docs/api.md`.
-- Single production HTTP server: `runtime/server.mjs` attaches Nitro/Socket.io.
-  Socket role is active tabs only; health does not access DB or establish sockets.
+- Vuex state is request-local and explicitly hydrated. One list resource at a time;
+  Orders details/confirmation state stays local. Route/wake refetches Products and
+  the current Overview count. Future chart derives from that same product data.
+- Orders: selection/details, two UTC creation-date formats, exact independent
+  USD/UAH totals, native close/Escape/Retry focus, stale response guards. Keep
+  selection intent through temporary null/idle list state; revalidate on ready.
+- Products: semantic scrollable table and locally filtered full inventory, validated
+  preferences only. Repair absent saved type only on successful full product data,
+  not null/pending/error/non-product resources. Titles/types/money unchanged.
+- SSR locale uses validated cookie or Russian; SSR product filter is all. Restore
+  preferences only after root mount AND initial route hydration (ADR 0006), or
+  saved filters can mutate SSR rows mid-hydration. No filter cookie/live preference
+  synchronization. Missing/denied storage is safe; logout preserves preferences.
+- JWT remains HttpOnly, server-validated, eight hours/no renewal. Web Locks serialize
+  initial cookieless login; unavailable locking blocks new login, not logout, but
+  occupied-lock timeouts are not bypassed. Broadcast/storage/poll/wake propagate
+  session changes. Login noscript stays text-only. Auth decisions: ADRs 0004–0006.
+- PostgreSQL authoritative, exact independent prices, product.order ownership,
+  atomic cascade/reset, durable browser-scoped JWT families. Mutation/CSRF/API
+  contracts: docs/api.md. Single Nitro/Socket.io HTTP server: runtime/server.mjs.
+  Socket role is active tabs only; health never accesses DB or establishes sockets.
 
 ## Local setup, limits and next action
 
 Compose is running at http://localhost:3000/login; host PG localhost:5433,
-internal db:5432. Normal six-order/twenty-product data and volume preserved.
-Startup never migrates/seeds or overwrites data. Ordinary shutdown:
-`docker compose down` without `-v`. Secrets stay only in ignored `.env`.
+internal db:5432. Normal volume preserved. Startup never migrates/seeds or
+rewrites data. Ordinary shutdown: docker compose down without -v.
+Secrets stay only in ignored .env; never print/commit them.
 
-Task 5.2 is verified locally, not deployed. Publishing/merging this task is
-user-authorized; start the next task from updated main after confirmed merge.
-Next implementation task is **5.3: order deletion with confirmation and refresh
-consistency**, then the Stage 5 gate. Later stages own active tabs and Overview
-chart/map/reset UI. Do not add domain-data Socket.io updates.
+Stage 5 is verified locally and deployment is pending. Publishing/merging Task 5.3
+is user-authorized; start the next independent task from updated main after the
+confirmed merge.
+Next is **Stage 6: authenticated active-tab counter**, after a new implementation
+request. Later stages own Overview chart/map/reset UI and free deployment.
 
-- Chromium/local HTTP evidence only: no Firefox/WebKit, real screen-reader tests,
-  public HTTPS or hosting checks. Existing css.devSourcemap deprecation remains;
-  secret scan checks exact configured values only. Hosting must stay strictly free.
-- Assignment transcription, reference app.js and screenshots are versioned. PDF
-  removed after transcription. Submission also requires a short video demonstrating
-  the deployed app (original assignment page 3); retain this final deliverable.
+- Chromium/local HTTP evidence only: no Firefox/WebKit, real assistive-technology,
+  public HTTPS or hosting checks. Native closedby/non-scrollable overscroll support
+  varies; see ADR 0007. Secret scan checks exact configured values only.
+- Hosting stays strictly free. Assignment transcription, reference app.js and all
+  screenshots are versioned; PDF removed after transcription. Submission also
+  needs a short deployed-app demonstration video (original assignment page 3).

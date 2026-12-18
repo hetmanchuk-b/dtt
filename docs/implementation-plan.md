@@ -294,8 +294,10 @@ Status: Completed locally (2026-12-18). See [evidence](acceptance.md#task-43).
 
 ## Stage 5 — Orders and Products
 
-Status: In progress. Tasks 5.1–5.2 are complete locally; Task 5.3 is pending.
-The Stage 5 completion gate has not been run as a completed-stage gate.
+Status: Completed locally (2026-12-18). Tasks 5.1–5.3 and the Stage 5 gate passed.
+See [Task 5.3 and stage-gate evidence](acceptance.md#task-53-and-stage-5-gate).
+Tasks 5.1–5.2 are merged (`c75b6ff`, `83eaf99`); Task 5.3 merge status is separate
+from local acceptance. Stage 6 and public deployment have not started.
 
 ### Dependencies, boundaries and existing foundation
 
@@ -403,7 +405,9 @@ local acceptance.
 
 ### Task 5.3 — Confirmed deletion, refresh consistency and stage gate
 
-Status: Pending. Depends on Tasks 5.1 and 5.2.
+Status: Completed locally (2026-12-18), including the Stage 5 completion gate.
+Depends on Tasks 5.1 and 5.2. See [evidence](acceptance.md#task-53-and-stage-5-gate)
+and [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md).
 
 #### Work
 
