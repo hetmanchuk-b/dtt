@@ -39,7 +39,9 @@ describe('explicit Vuex SSR hydration', () => {
         ],
       }),
     )
+    server.commit('replaceTabCounter', { status: 'live', count: 99 })
     const payload = JSON.parse(JSON.stringify(snapshot!())) as RootState
+    expect(payload.tabCounter).toEqual({ status: 'idle', count: null })
     const client = plugin.setup(app as never)!.provide.store
     expect(client.state.session.status).toBe('unknown')
     expect(client.state.inventory.orders).toEqual([])
@@ -49,10 +51,14 @@ describe('explicit Vuex SSR hydration', () => {
       productType: 'Monitors',
     })
     expect(client.state.session.user?.username).toBe('demo')
+    expect(client.state.tabCounter).toEqual({ status: 'idle', count: null })
+    client.commit('replaceTabCounter', { status: 'live', count: 3 })
+    expect(server.state.tabCounter.count).toBe(99)
     expect(client.state.inventory.orders[0]?.title).toBe('SSR inventory')
     client.commit('clearProtectedState', 'SIGNED_OUT')
     expect(server.state.inventory.orders).toHaveLength(1)
     expect(client.state.inventory.orders).toHaveLength(0)
+    expect(client.state.tabCounter).toEqual({ status: 'idle', count: null })
     const anonymous = plugin.setup(app as never)!.provide.store
     expect(anonymous.state.preferences).toEqual({
       locale: 'ru',
@@ -60,5 +66,6 @@ describe('explicit Vuex SSR hydration', () => {
     })
     expect(anonymous.state.session.user).toBeNull()
     expect(anonymous.state.inventory.orders).toEqual([])
+    expect(anonymous.state.tabCounter).toEqual({ status: 'idle', count: null })
   })
 })

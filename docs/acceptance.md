@@ -1,5 +1,94 @@
 # Acceptance evidence
 
+## Task 6.2
+
+Status: Completed locally (2026-12-19), not yet merged. Task 6.1 is confirmed
+merged as `d283dd4` (PR #6). **Stage 6 remains in progress**: Task 6.3 and the
+stage gate have not started. Implementation branch:
+`codex/feat-active-tab-counter-client`. The older sections below record their
+own historical verification state, not current merge status.
+
+### Implemented and verified
+
+- `app/plugins/tab-counter.client.ts` owns one same-origin Socket.io connection
+  for an authenticated tab on a protected route. It starts only after root mount
+  and initial suspended-route hydration. Login/anonymous/unknown routes do not
+  connect. Protected-route navigation and hiding/showing a tab retain the socket;
+  no additional browser wake listeners or cross-tab channels are introduced.
+- The WebSocket-only factory relies on implicit Origin/HttpOnly cookies, not
+  JavaScript-accessible credentials. This preserves the server's exact Origin
+  policy; same-origin polling GETs can omit Origin. The existing socket.io-client
+  version was moved from devDependencies to dependencies; lockfile changes are
+  limited to moving that importer entry, with no version upgrades/new packages.
+- `app/tab-counter/controller.ts` binds event handlers once per owned socket,
+  validates the public count, clears stale totals on disconnect/error, waits for
+  a fresh authoritative event on reconnect and ignores old-connection callbacks.
+  Socket.io handles transport retries. Terminal denial/server disconnect uses one
+  cancellable exponentially backed-off recheck (one to thirty seconds), sharing
+  the existing session controller's refresh. Failed validation/service errors do
+  not bypass authentication or invent a new logout policy. Late validation cannot
+  reconnect a disposed/replaced connection.
+- Request-local Vuex counter state contains only status/count. The explicit SSR
+  snapshot always serializes idle/null, not a live process total. Existing
+  clearProtectedState and session invalidation disconnect/clear timers/listeners;
+  app/HMR disposal is idempotent. No inventory/session API or backend changes.
+- `TabCounter.vue` is shown only in the authenticated TopMenu. RU/EN/UK labels
+  distinguish unknown/connecting/unavailable from live zero. Passive text adds
+  neither a focus stop nor live-region chatter, following Modern Web Guidance.
+  The existing flex header wraps on narrow screens without page overflow.
+- Sixteen new controller/plugin/component tests plus extended explicit hydration
+  tests cover count parsing/zero, duplicate prevention, reconnect, unknown states,
+  bounded retries, rejected revalidation, stale events/completion, logout/route
+  eligibility, changed sessions, delayed hydration, cleanup and request isolation.
+- `scripts/check-tabs.mjs`, wired into the isolated session browser suite, verifies
+  exact count three across two tabs sharing a cookie and another browser context,
+  an SSR placeholder, one retained WebSocket across protected navigation, no
+  anonymous-login socket, RU/EN/UK, narrow layout, same-browser logout leaving the
+  other browser at one, and re-login restoring three. Headless visibility is
+  explicitly simulated for a hidden/visible lifecycle cycle while retaining the
+  socket; this is not a claim about browser suspension/heartbeat behavior.
+- Independent read-only Sol review found no concrete defects. The reviewer did
+  not rerun tests; the command evidence below is from the parent. A separate
+  worker authored the isolated browser helper; the parent reviewed and ran it.
+
+### Checks actually run
+
+- `pnpm add --save-prod 'socket.io-client@^4.8.4'`, then
+  `pnpm install --frozen-lockfile`: passed without version changes.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`
+  (**140 tests / 25 files**) and `pnpm build` passed. Focused counter/hydration
+  run: **17 tests / four files**. Node 26.15.0 / pnpm 12.29.0.
+- Initial formatting check detected CRLF from Git checkout in ten unchanged
+  Task 6.1 files. Prettier normalized them to LF; the check then passed and no
+  unrelated content changes were introduced. Existing css.devSourcemap build
+  deprecation remains; builds succeed.
+- Full isolated `scripts/check-session.mjs` Chromium suite passed with the new
+  counter helper and existing session/SSR/preferences/Orders/Products/deletion
+  checks, including browser expiry and logout fallbacks. No browser runtime or
+  hydration warnings. Reviewed refreshed desktop/narrow visual artifacts against
+  the existing shell/reference layout; screenshots remain in OS temp, not Git.
+- Isolated `scripts/check-api.mjs` production suite also passed. Both integration
+  scripts were launched through a wrapper loading ignored `.env` and assigning
+  local DATABASE_URL to TEST_DATABASE_URL only in memory. Each uses its own random
+  schema and production child process/ephemeral port, then cleans up. No secrets
+  printed, normal/public inventory not destructively tested or reset.
+- `docker compose up --build -d` passed with frozen installs and the existing
+  database volume preserved. Against rebuilt production port 3000,
+  `pnpm test:ssr` (30 mixed locale/auth/anonymous requests), `pnpm test:socket`
+  and `pnpm test:secrets` passed. Compose is left running.
+- Formatting, local documentation-link targets and `git diff --check` passed.
+
+### Remaining boundaries
+
+- Task 6.3 still owns the complete integrated browser stage gate: sustained
+  network loss/heartbeat timeout, restoration/server restart convergence and
+  additional integrated expiry/count evidence. Controller retries and production
+  socket/session contracts are covered here; those broader browser failure
+  scenarios are not newly claimed as verified.
+- Public HTTPS/proxy/free-hosting checks remain Stage 9. No deployment,
+  Firefox/WebKit or real assistive-technology testing is claimed. Secret scanning
+  still checks exact configured local values only.
+
 ## Task 6.1
 
 Status: Completed locally (2026-12-18), not yet merged. **Stage 6 remains in

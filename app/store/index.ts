@@ -2,6 +2,10 @@ import { createStore } from 'vuex'
 import { createSessionState, type SessionState } from '../session/state'
 import { createInventoryState, type InventoryState } from '../inventory/state'
 import {
+  createTabCounterState,
+  type TabCounterState,
+} from '../tab-counter/state'
+import {
   createPreferencesState,
   parseLocale,
   parseProductType,
@@ -12,6 +16,7 @@ export interface RootState {
   session: SessionState
   inventory: InventoryState
   preferences: PreferencesState
+  tabCounter: TabCounterState
 }
 
 export function createAppStore() {
@@ -22,6 +27,7 @@ export function createAppStore() {
       session: createSessionState(),
       inventory: createInventoryState(),
       preferences: createPreferencesState(),
+      tabCounter: createTabCounterState(),
     }),
 
     mutations: {
@@ -37,6 +43,10 @@ export function createAppStore() {
           pending,
         }
         state.inventory = createInventoryState()
+        state.tabCounter = createTabCounterState()
+      },
+      replaceTabCounter(state: RootState, counter: TabCounterState) {
+        state.tabCounter = counter
       },
       replaceInventory(state: RootState, inventory: InventoryState) {
         state.inventory = inventory

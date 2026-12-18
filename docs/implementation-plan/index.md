@@ -1,7 +1,7 @@
 # Implementation Plan
 
-Status: Stages 1–5 completed locally; Stage 6 in progress (Task 6.1 completed
-locally); Stages 7–10 not started. Deployment remains
+Status: Stages 1–5 completed locally; Stage 6 in progress (Tasks 6.1–6.2 completed
+locally; Task 6.3 not started); Stages 7–10 not started. Deployment remains
 pending. Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 

@@ -1,6 +1,7 @@
 import { createAppStore } from '~/store'
 import type { RootState } from '~/store'
 import { inventorySnapshot } from '~/inventory/state'
+import { createTabCounterState } from '~/tab-counter/state'
 
 declare module '#app' {
   interface NuxtPayload {
@@ -19,6 +20,7 @@ export default defineNuxtPlugin({
       'vuex',
       () => ({
         inventory: inventorySnapshot(store.state.inventory),
+        tabCounter: createTabCounterState(),
         preferences: {
           ...store.state.preferences,
         },

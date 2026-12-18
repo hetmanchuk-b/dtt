@@ -161,7 +161,11 @@ restore only the random test schema: native modal keyboard/cancel/pending behavi
 RU/EN/UK and narrow sizing, duplicate submissions, two-tab 404, exact remaining
 currency totals and cascade, failed/uncertain outcomes, late GET and DELETE races,
 failed reconciliation, hidden→visible refresh generations, Products filter repair
-and Overview count. The helper refuses non-test schemas. The harness does not use
+and Overview count. The helper refuses non-test schemas. Tab-counter checks cover three authenticated
+tabs across two browser sessions, SSR placeholders, no socket on login, the same
+WebSocket across protected navigation and hidden/visible lifecycle events, RU/EN/UK,
+narrow layout, same-browser logout and re-login while another browser stays counted.
+The harness does not use
 the normal app database or claim deployment verification. Only preferences and non-sensitive
 transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
@@ -222,13 +226,26 @@ share work, while a new hidden→visible cycle starts fresh rather than acceptin
 pre-hide response. Products and Overview derive from freshly loaded product data,
 not domain Socket.io broadcasts. Details: [ADR 0007](docs/adr/0007-client-mutations-and-inventory-reconciliation.md).
 
+## Active tab counter
+
+The authenticated header shows the server's global count of connected tabs. Each
+tab counts separately, including background tabs while connected; the login page
+and health requests do not count. Protected navigation keeps the same connection.
+Connecting and disconnected states show text, not a fabricated zero or stale total.
+Logout/expiry clears the counter and disconnects the tab through the existing
+session lifecycle. Lost connections may remain counted until heartbeat detection.
+Socket.io retries transport failures; terminal denials revalidate the existing
+session before a bounded reconnect attempt. Inventory still refreshes via HTTP,
+not socket broadcasts. See the [contract](docs/api.md#socketio-active-tab-contract).
+
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 5 is complete locally;
-Task 6.1 implements the authenticated server counter; next is Task 6.2 (tab
-connection lifecycle and counter UI). Stage 6 is not yet complete. Overview chart/map/reset UI
-and free-hosting deployment remain later-stage work.
+Tasks 6.1–6.2 implement the authenticated server counter, tab connection lifecycle
+and counter UI; next is Task 6.3 (integrated browser checks and stage gate).
+Stage 6 is not yet complete. Overview chart/map/reset UI and free-hosting
+deployment remain later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions

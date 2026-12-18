@@ -135,7 +135,35 @@ The server emits **`tabs:count`** with the sole payload `{ "count": number }`:
 - A disconnected/connecting client has an **unknown** count, not an authoritative
   zero. Counter state is ephemeral, not a persistent database or SSR inventory value.
 
-Task 6.1 implements this server contract. Authenticated-page client connection,
-cleanup and shell presentation belong to Task 6.2: the login page must not connect,
-protected-route navigation must not add sockets, and SSR must not open them.
-No domain-data broadcasts or inventory refresh changes are introduced.
+### Client lifecycle and presentation
+
+Task 6.2 implements one client-only, same-origin WebSocket connection per
+authenticated tab on a protected route. WebSocket handshakes send Origin and the
+HttpOnly cookie implicitly; no token or session ID is read by browser JavaScript.
+There is no polling fallback: same-origin polling GETs can omit Origin, which
+this server deliberately rejects. Client handlers are installed once, not on
+every reconnect. Protected-route navigation and hiding a tab retain the socket;
+login/anonymous/unknown sessions never open one.
+
+A request-local Vuex `tabCounter` holds only status and a validated public count.
+SSR and its explicit hydration snapshot always use `{ status: "idle", count: null }`.
+The client starts only after root mount and suspended-route hydration finish.
+Only a validated `tabs:count` on the current connected socket makes the count
+live. Connect/reconnect waits for that event; disconnect/error clears the previous
+total immediately. The RU/EN/UK header distinguishes connecting, unavailable and
+live zero, without automatic live-region announcements for passive count changes.
+
+Socket.io owns transport reconnection/backoff. Middleware denial and server-forced
+disconnect do not automatically reconnect: a single cancellable retry per tab
+reuses the existing session controller's authoritative refresh, with exponential
+backoff from one to thirty seconds. Only a successful validation reconnects;
+service errors retain existing session policy rather than being treated as logout.
+In-flight validation is shared through the existing session controller. No second
+cross-tab channel, token renewal or independent authentication is introduced.
+
+Existing logout/expiry invalidation clears counter state, listeners, retry timers
+and the socket. Changed public expiry metadata replaces the connection; a local
+connection identity guards late events and validation completion from an older
+session. App/HMR disposal performs the same cleanup. No domain-data broadcasts
+or inventory refresh changes are introduced. Task 6.3 still owns the complete
+integrated browser gate; public hosting/proxy verification remains Stage 9.

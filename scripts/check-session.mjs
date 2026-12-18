@@ -12,6 +12,7 @@ import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkProducts } from './check-products.mjs'
 import { checkDeletion } from './check-deletion.mjs'
+import { checkTabs } from './check-tabs.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -181,6 +182,7 @@ try {
       await login(b1)
     },
   )
+  await checkTabs({ browser, origin, a1, a2, b1, check, clientErrors })
   await check(
     'authenticated SSR isolation and no token serialization',
     async () => {
@@ -810,7 +812,7 @@ try {
     'No browser runtime/hydration errors expected',
   )
   console.log(
-    'PASS: isolated Chromium Stage 5/session/localization checks (SSR isolation, login/logout/expiry, Orders details, Products filter, confirmed deletion/cascade, uncertain outcomes, stale GET/navigation/logout races, visibility generations, keyboard focus/scrolling, RU/EN/UK, preferences, motion and no token exposure)',
+    'PASS: isolated Chromium session/inventory/tab-counter checks (SSR isolation, three live tabs, socket lifecycle/navigation/logout, login/logout/expiry, Orders details, Products filter, confirmed deletion/cascade, uncertain outcomes, stale GET/navigation/logout races, visibility generations, keyboard focus/scrolling, RU/EN/UK, preferences, motion and no token exposure)',
   )
 } catch (error) {
   if (clientErrors.length)

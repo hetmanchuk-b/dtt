@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useAppI18n } from '~/composables/useAppI18n'
 const { message } = useAppI18n()
 const { $store, $session } = useNuxtApp()
@@ -12,6 +13,7 @@ const session = computed(() => $store.state.session)
       INVENTORY
     </NuxtLink>
     <LocalClock />
+    <TabCounter v-if="session.status === 'authenticated'" />
     <LanguageSelect />
     <div v-if="session.status === 'authenticated'" class="account">
       <span data-testid="session-user">{{ session.user?.username }}</span>
