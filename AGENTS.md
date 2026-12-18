@@ -74,33 +74,23 @@
 
 ## Branches and pull requests
 
-- Keep `main` as the integration branch. Implement each bounded task in a short
-  branch based on up-to-date `origin/main`; do not push task commits directly to
-  `main`. Do not introduce a permanent `develop` branch.
-- Prefer one independently reviewable result per branch/PR. A small stage can use
-  one branch; split large stages into separate tasks. Start each independent task
-  from updated `main`, rather than from an unmerged task branch.
-- Use descriptive names: `feat/order-details`, `fix/order-selection`,
-  `docs/branch-workflow`. Codex-created branches use the `codex/` prefix, such as
-  `codex/feat-order-details`; Pi can use the task prefixes directly.
-- Before creating a branch, inspect Git status, fetch `origin`, and ensure the
-  base is current. Preserve existing work; never reset, discard or silently stash
-  changes to switch branches. Continue an existing task on its existing branch.
-- Make focused, meaningful commits. Run relevant checks before pushing; use the
-  implementation quality gates above, or formatting and diff checks for docs.
-- When the user authorizes publishing the task, push its branch and open a draft
-  PR targeting `main`. Describe the problem/result, scope, verification actually
-  performed, and remaining limitations. Report the branch and PR URL to the user.
-- Keep review fixes on the same branch. Review the diff and resolve failures
-  before marking the PR ready. Do not merge without user authorization; do not
-  enable auto-merge or force-push by default.
-- Prefer squash merge: one completed task becomes one commit on `main`. After
-  confirmed merge, update local `main` with a fast-forward pull and remove the
-  merged task branch when authorized. Never delete an unmerged branch.
-- Update `HANDOFF.md` alongside task code: record the branch, current task, actual
-  checks and next action, and distinguish implemented/verified from merged.
-  Record the PR URL once available. Mark an entire stage complete only after all
-  its tasks meet completion criteria and are merged into `main`.
+- Use one branch per finished task, based on up-to-date `main`. A small stage
+  can use one branch; split larger stages into independently reviewable tasks.
+  Continue review fixes on the same branch. Do not push task commits to `main`.
+- Use descriptive names such as `feat/order-details` or `docs/branch-workflow`.
+  Codex-created branches use the `codex/` prefix. Preserve existing work when
+  switching branches; do not discard or silently stash changes.
+- Make meaningful commits and run the checks appropriate to the change. When
+  publishing is authorized, push the branch and open a PR into `main` with a
+  short description of the result and verification. Use a draft for unfinished
+  work; Codex opens new PRs as drafts by default under its host instructions.
+- Review the changes and resolve check failures before merging. Merge only with
+  user authorization, preferably using squash merge. After a confirmed merge,
+  deleting that task's local and remote branches is part of normal cleanup.
+  Start the next independent task from updated `main`.
+- Keep `HANDOFF.md` focused on implementation, checks and the next action.
+  Distinguish implemented/verified from merged; stage completion depends on its
+  acceptance criteria. A PR URL is optional and does not warrant an extra commit.
 
 ## Session handoff
 
