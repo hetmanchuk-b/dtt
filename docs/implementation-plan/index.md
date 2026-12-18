@@ -1,7 +1,8 @@
 # Implementation Plan
 
 Status: Stages 1–6 completed locally; Stage 7 in progress (Task 7.1 completed
-locally, not merged); Stages 8–10 not started. Deployment remains pending.
+locally; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
+Stages 8–10 not started. Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 

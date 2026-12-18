@@ -1,7 +1,7 @@
 # Stage 7 — Overview, chart, map and demo reset
 
-Status: In progress. **Task 7.1 is complete locally, not merged**; Tasks 7.2–7.4
-are not started. Evidence: [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart).
+Status: In progress. **Task 7.1 is complete locally**; Tasks 7.2–7.4
+are not started. Merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10). Evidence: [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart).
 Stages 1–6 are complete locally and merged; Stage 6 gate merge is `7ce947c`
 (PR #8). Execute **7.1 → 7.2 → 7.3 → 7.4**, each with its own task
 branch/PR. Start the next from updated main after the preceding task is merged.
@@ -36,7 +36,8 @@ Do not start implementation without a new user request. No duration estimates.
 
 ## Task 7.1 — Overview data summary and lazy product-type chart
 
-Status: Completed locally on `codex/overview-summary-chart`, not merged.
+Status: Completed locally on `codex/overview-summary-chart`.
+Publication/merge authorized; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10).
 Depends on completed and merged Stage 6. Chart.js **4.6.3** is selected and pinned;
 only bar rendering modules are registered. Full SSR summary, lazy activation,
 error/Retry and lifecycle checks passed; see [acceptance evidence](../acceptance.md#task-71-overview-summary-and-lazy-chart).

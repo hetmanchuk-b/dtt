@@ -3,12 +3,15 @@
 ## Current state
 
 **Stages 1–6 are complete locally and merged. Stage 7 is in progress: Task 7.1
-is implemented and verified locally, not merged; Tasks 7.2–7.4 are not started.**
+is implemented and verified locally; Tasks 7.2–7.4 are not started.**
+Publication/squash merge is user-authorized; [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)
+is the source of truth for merge status.
 Stage 6 gate: `7ce947c` (PR #8); Stage 7 plan: `75b4187` (PR #9).
 Public deployment has not started. Communicate in Russian; documentation is English.
 
-Current branch: `codex/overview-summary-chart`, based on updated main `75b4187`.
-No publication or merge requested. Inspect `git status --short` before editing;
+Implementation branch: `codex/overview-summary-chart`, based on main `75b4187`.
+After confirmed merge, return to updated `main` and remove the task branch.
+Inspect `git status --short` before editing;
 preserve any subsequent work. Scope/status: `docs/implementation-plan/index.md`
 and `docs/implementation-plan/stage-07-overview.md`.
 Current evidence: `docs/acceptance.md#task-71-overview-summary-and-lazy-chart`.
@@ -71,7 +74,7 @@ Current evidence: `docs/acceptance.md#task-71-overview-summary-and-lazy-chart`.
 - Task 7.2 chooses a strictly free map/provider and fictional public warehouse point
   after verifying current policies. Task 7.3 reuses the transactional reset endpoint
   and session/mutation guards; never infer a timed-out POST's completion from a GET.
-- Next: review/publish Task 7.1 when authorized. After confirmed merge, start 7.2
+- Next: confirm PR #10 is merged and local `main` is updated, then start 7.2
   only on a new implementation request and a fresh branch from updated main.
   Do not begin later tasks automatically.
 - Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,

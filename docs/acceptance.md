@@ -2,7 +2,8 @@
 
 ## Task 7.1 — Overview summary and lazy chart
 
-Status: Completed locally (2026-12-19) on `codex/overview-summary-chart`, not merged.
+Status: Completed locally (2026-12-19) on `codex/overview-summary-chart`.
+Publication/merge authorized; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10).
 Stage 7 remains in progress; map/reset UI and its integration gate are not started.
 Stages 1–6 and the Stage 7 plan are merged (`7ce947c`, `75b4187`).
 
@@ -80,8 +81,8 @@ Stages 1–6 and the Stage 7 plan are merged (`7ce947c`, `75b4187`).
   a heap-profile proof of every internal Chart.js resource.
 - No map, reset UI, extra API/cache, domain socket events, deployment, paid service
   or excluded controls added. Stage 7 completion still requires Tasks 7.2–7.4.
-  Publish/merge 7.1 only when authorized; begin 7.2 only after that merge and a new
-  implementation request.
+  User authorized publication/squash merge in PR #10; begin 7.2 only after its
+  confirmed merge and a new implementation request.
 
 ## Task 6.3 and Stage 6 gate
 

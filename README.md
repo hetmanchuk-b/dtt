@@ -280,7 +280,8 @@ See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
 including the authenticated tab counter and Stage 6 integration gate. Local
 acceptance is separate from merge/public deployment. Task 7.1 (Overview summary
-and lazy chart) is complete locally, not merged; the rest of Stage 7 is pending.
+and lazy chart) is complete locally; [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)
+tracks its merge status. The rest of Stage 7 is pending.
 Next is Task 7.2 (demonstration map), only after 7.1 is merged and a new implementation
 request. Free-hosting deployment remains later-stage work.
 
