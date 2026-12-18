@@ -327,7 +327,8 @@ The Stage 5 completion gate has not been run as a completed-stage gate.
 ### Task 5.1 — Orders layout and selected-order details
 
 Status: Completed locally (2026-12-18). Depends on completed Stage 4.
-See [verification evidence](acceptance.md#task-51). Not yet merged.
+See [verification evidence](acceptance.md#task-51); merge status is separate
+from local acceptance.
 
 #### Work
 

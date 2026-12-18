@@ -6,10 +6,11 @@
 Tasks 5.2–5.3 and deployment have not started. Communicate in Russian; docs are
 English. Do not start Task 5.2 without a new user request.
 
-Current implementation branch: `codex/feat-order-details`. Stage 5 planning was
-preserved in commit `f02e28e` before implementation. This branch includes that
-planning commit; nothing from this task has been pushed or merged. Inspect
-`git status --short` and history before editing and preserve existing work.
+Task 5.1 implementation commit: `d7207d3`, published on
+`codex/feat-order-details`. Stage 5 planning was preserved in commit `f02e28e`.
+The user authorized merging this task into main; this documentation update
+prepares that PR merge. Confirm its outcome from Git/main history before starting
+the next task. Inspect `git status --short` and preserve existing work.
 Task scope/status: `docs/implementation-plan.md`; actual evidence:
 `docs/acceptance.md#task-51`.
 
@@ -97,9 +98,9 @@ internal db:5432. Normal six-order/twenty-product data and volume preserved.
 Startup never migrates/seeds or overwrites data. Ordinary shutdown:
 `docker compose down` without `-v`. Secrets stay only in ignored `.env`.
 
-Task 5.1 is verified locally, not merged/deployed. Follow branch/PR workflow with
-user authorization before publishing/merging; begin the next independent task
-from updated main after merge. Next implementation task is **5.2: Products table
+Task 5.1 is verified locally, not deployed. Publishing/merging this task is
+user-authorized; begin the next independent task from updated main after the
+confirmed merge. Next implementation task is **5.2: Products table
 and persisted type filter**; 5.3 owns deletion, confirmation and refresh consistency.
 Later stages own active tabs and Overview chart/map/reset UI.
 

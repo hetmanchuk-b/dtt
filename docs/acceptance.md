@@ -2,8 +2,9 @@
 
 ## Task 5.1
 
-Status: Completed locally (2026-12-18), not yet merged. Stage 5 remains in progress;
-Tasks 5.2–5.3 and deployment have not started. No public deployment is claimed.
+Status: Completed locally (2026-12-18); merge status is separate from this local
+verification evidence. Stage 5 remains in progress; Tasks 5.2–5.3 and deployment
+have not started. No public deployment is claimed.
 
 ### Implemented and verified
 
