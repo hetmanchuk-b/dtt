@@ -2,9 +2,10 @@
 
 ## Task 5.2
 
-Status: Completed locally (2026-12-18), not yet published/merged. Task 5.1 was
-merged into main as `c75b6ff` (PR #2). Stage 5 remains in progress; Task 5.3 and
-deployment have not started. No public deployment is claimed.
+Status: Completed locally (2026-12-18); merge status is separate from this local
+verification evidence. Task 5.1 was merged into main as `c75b6ff` (PR #2).
+Stage 5 remains in progress; Task 5.3 and deployment have not started.
+No public deployment is claimed.
 
 ### Implemented and verified
 

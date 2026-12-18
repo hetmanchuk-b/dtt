@@ -7,9 +7,11 @@ Task 5.3 and deployment have not started. Communicate in Russian; docs are Engli
 Do not start Task 5.3 without a new user request.
 
 Task 5.1 is confirmed merged into main as `c75b6ff` (PR #2); its task branches were
-removed after merge. Task 5.2 is on `codex/feat-products-filter`, based on that
-updated main. It has not been pushed or merged. Inspect `git status --short` and
-history before editing and preserve existing work. Task scope/status:
+removed after merge. Task 5.2 implementation is commit `ddb6810` on
+`codex/feat-products-filter`, based on that updated main. The user authorized its
+merge into main; this handoff update prepares that PR merge. Confirm the outcome
+from Git/main history before starting the next task. Inspect `git status --short`
+and preserve existing work. Task scope/status:
 `docs/implementation-plan.md`; evidence: `docs/acceptance.md#task-52`.
 
 ## Task 5.2 implementation and paths
@@ -106,8 +108,8 @@ internal db:5432. Normal six-order/twenty-product data and volume preserved.
 Startup never migrates/seeds or overwrites data. Ordinary shutdown:
 `docker compose down` without `-v`. Secrets stay only in ignored `.env`.
 
-Task 5.2 is verified locally, not merged/deployed. Publish/merge only with user
-permission; start the next task from updated main after confirmed merge.
+Task 5.2 is verified locally, not deployed. Publishing/merging this task is
+user-authorized; start the next task from updated main after confirmed merge.
 Next implementation task is **5.3: order deletion with confirmation and refresh
 consistency**, then the Stage 5 gate. Later stages own active tabs and Overview
 chart/map/reset UI. Do not add domain-data Socket.io updates.
