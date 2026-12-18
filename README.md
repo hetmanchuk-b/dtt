@@ -167,8 +167,13 @@ transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
 
-`pnpm test:socket` checks that the production port upgrades to WebSocket but rejects
-missing authentication; positive authenticated upgrades are covered by `test:api`.
+`pnpm test:socket` requires the migrated local authentication tables. It creates
+its own demo session, checks missing-auth rejection plus an authenticated
+WebSocket upgrade and authoritative `tabs:count` payload, then logs out only that
+session. It does not mutate inventory; `TEST_APP_ORIGIN` optionally changes the
+default localhost origin. `test:api` additionally verifies exact multi-connection
+counts, reconnect, browser-scoped logout, established JWT expiry and restart in
+its isolated schema. The server event contract is in [api.md](docs/api.md).
 Test results are recorded in [acceptance evidence](docs/acceptance.md).
 
 ## Language, dates and saved preferences
@@ -221,7 +226,8 @@ not domain Socket.io broadcasts. Details: [ADR 0007](docs/adr/0007-client-mutati
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 5 is complete locally;
-next is Stage 6 (authenticated active-tab counting). Overview chart/map/reset UI
+Task 6.1 implements the authenticated server counter; next is Task 6.2 (tab
+connection lifecycle and counter UI). Stage 6 is not yet complete. Overview chart/map/reset UI
 and free-hosting deployment remain later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,

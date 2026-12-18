@@ -8,7 +8,7 @@ import {
   sessionSeconds,
 } from '../server/auth/tokens.mjs'
 
-/** Authenticated transport foundation only. Active-tab counting remains Stage 6.
+/** Single-instance, server-authoritative authenticated connection count.
  * @param {import('node:http').Server} httpServer
  * @param {{ appOrigin: string, jwtSecret: string }} config
  */
@@ -18,6 +18,13 @@ export function attachSockets(httpServer, config) {
     allowRequest: (request, done) =>
       done(null, request.headers.origin === config.appOrigin),
   })
+  // Only admitted connections enter this set. Engine transports and pending or
+  // rejected namespace handshakes must never contribute to the count.
+  const active = new Set()
+  let closing = false
+  const publishCount = () => {
+    if (!closing) io.emit('tabs:count', { count: active.size })
+  }
   // Covers logout racing a handshake that already read its session from PostgreSQL.
   // Tombstones outlive every possibly issued token, then are pruned.
   const revoked = new Map()
@@ -42,7 +49,7 @@ export function attachSockets(httpServer, config) {
         config.jwtSecret,
         token,
       )
-      if (!session || revoked.has(session.id))
+      if (closing || !session || revoked.has(session.id))
         return next(new Error('UNAUTHENTICATED'))
       socket.data.session = session
       next()
@@ -53,24 +60,35 @@ export function attachSockets(httpServer, config) {
   io.on('connection', (socket) => {
     const session = socket.data.session
     const remaining = Date.parse(session.expiresAt) - Date.now()
-    if (remaining <= 0 || revoked.has(session.id)) {
+    if (
+      closing ||
+      !Number.isFinite(remaining) ||
+      remaining <= 0 ||
+      revoked.has(session.id)
+    ) {
       socket.disconnect(true)
       return
     }
     socket.join(`session:${session.id}`)
     const expiry = setTimeout(() => socket.disconnect(true), remaining)
     expiry.unref()
-    socket.once('disconnect', () => clearTimeout(expiry))
-    socket.emit('foundation:ready', {
-      message: 'Authenticated Socket.io connection established',
+    socket.once('disconnect', () => {
+      clearTimeout(expiry)
+      if (active.delete(socket.id)) publishCount()
     })
+    active.add(socket.id)
+    publishCount()
   })
   return {
     io,
     close() {
+      if (closing) return
+      closing = true
       process.off(sessionRevokedEvent, onRevoked)
       clearInterval(cleanup)
       io.close()
+      active.clear()
+      revoked.clear()
     },
   }
 }

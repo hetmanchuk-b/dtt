@@ -26,6 +26,7 @@ url.searchParams.set('options', `-c search_path=${schema}`)
 const database = new pg.Pool({ connectionString: url.href })
 const secret = randomBytes(48).toString('base64url')
 const sockets = []
+const counts = new Map()
 let child
 let step = 'setup'
 let origin
@@ -87,9 +88,16 @@ async function socketConnection(cookie, socketOrigin = origin, denied = false) {
       () => reject(new Error('Socket check timed out')),
       4000,
     )
-    socket.once('foundation:ready', () => {
+    socket.on('tabs:count', (payload) => counts.set(socket, payload.count))
+    socket.once('tabs:count', (payload) => {
       clearTimeout(timer)
-      if (denied) reject(new Error('Unexpected authorized socket'))
+      if (
+        denied ||
+        Object.keys(payload).join(',') !== 'count' ||
+        !Number.isSafeInteger(payload.count) ||
+        payload.count < 1
+      )
+        reject(new Error('Unexpected authorized count'))
       else resolve()
     })
     socket.once('connect_error', () => {
@@ -99,6 +107,14 @@ async function socketConnection(cookie, socketOrigin = origin, denied = false) {
     })
   })
   return socket
+}
+
+async function expectCount(socket, expected) {
+  const until = Date.now() + 4000
+  while (counts.get(socket) !== expected) {
+    if (Date.now() >= until) throw new Error('Count did not converge')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
 }
 
 async function deadline(promise) {
@@ -487,11 +503,24 @@ try {
     await socketConnection(undefined, origin, true)
     await socketConnection(browserA, 'https://attacker.invalid', true)
     const a1 = await socketConnection(browserA)
+    await expectCount(a1, 1)
     const a2 = await socketConnection(browserA)
+    await expectCount(a1, 2)
     const b = await socketConnection(browserB)
+    await expectCount(a1, 3)
+    await expectCount(a2, 3)
+    await expectCount(b, 3)
+    await request('/api/health')
+    await request('/api/health')
+    assert.equal(counts.get(b), 3)
+    // An explicit reconnect is a replacement connection, not a second tab count.
+    a2.disconnect()
+    await expectCount(b, 2)
+    const a2Replacement = await socketConnection(browserA)
+    await expectCount(b, 3)
     const disconnected = Promise.all([
       once(a1, 'disconnect'),
-      once(a2, 'disconnect'),
+      once(a2Replacement, 'disconnect'),
     ])
     const logout = await request('/api/auth/logout', {
       method: 'POST',
@@ -500,6 +529,7 @@ try {
     assert.match(logout.response.headers.getSetCookie()[0], /Max-Age=0/i)
     await deadline(disconnected)
     assert.equal(b.connected, true)
+    await expectCount(b, 1)
     await request('/api/auth/session', {
       cookie: browserA,
       status: 401,
@@ -521,8 +551,12 @@ try {
         [id, exp],
       )
       const cookie = `${sessionCookie}=${token}`
+      const observer = sockets.find((socket) => socket.connected)
+      await expectCount(observer, 1)
       const socket = await socketConnection(cookie)
+      await expectCount(observer, 2)
       await deadline(once(socket, 'disconnect'))
+      await expectCount(observer, 1)
       await request('/api/orders', {
         cookie,
         status: 401,
@@ -544,7 +578,8 @@ try {
       })
       await request('/api/auth/session', { cookie: browserB })
       await socketConnection(browserA, origin, true)
-      await socketConnection(browserB)
+      const restored = await socketConnection(browserB)
+      await expectCount(restored, 1)
     },
   )
   await check('Secure cookie attributes behind an HTTPS origin', async () => {

@@ -1,8 +1,9 @@
 # Stage 6 — Authenticated active-tab counter
 
-Status: Not started. Planning only; no Stage 6 implementation or acceptance is
-claimed. Execute **6.1 → 6.2 → 6.3**, each as a separately verifiable task with its
-own branch/PR. Start each subsequent task from updated main after the preceding
+Status: In progress. Task 6.1 is completed locally; Tasks 6.2–6.3 and the stage
+gate have not started. See [Task 6.1 evidence](../acceptance.md#task-61).
+Local acceptance is separate from merge status. Execute **6.1 → 6.2 → 6.3**,
+each as a separately verifiable task with its own branch/PR. Start each subsequent task from updated main after the preceding
 task is merged. Do not start implementation without a user request.
 
 ## Dependencies and boundaries
@@ -24,7 +25,9 @@ task is merged. Do not start implementation without a user request.
 
 ## Task 6.1 — Authenticated server counter and connection lifecycle
 
-Status: Not started. Depends on the existing runtime and authentication foundation.
+Status: Completed locally (2026-12-18). Depends on the existing runtime and
+authentication foundation. See [verification evidence](../acceptance.md#task-61).
+Implementation is on `codex/feat-authenticated-tab-counter-server`; not yet merged.
 
 ### Work
 
