@@ -5,16 +5,16 @@ This guide is intended for the Pi coding agent from the pi-mono / Pi project.
 
 ## Where context lives
 
-| File                          | Purpose                                                | When to read / update                                                         |
-| ----------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `AGENTS.md`                   | Permanent rules, constraints, commands and context map | Loaded at startup; update when rules change                                   |
-| `HANDOFF.md`                  | Current state, unfinished task and next step           | Read at the start; update before handing off work                             |
-| `docs/scope.md`               | Agreed requirements and exclusions                     | When choosing a task or clarifying behavior                                   |
-| `docs/implementation-plan.md` | Stages and completion criteria                         | Read the relevant stage; update its status                                    |
-| `docs/acceptance.md`          | Actual verification results                            | After verifying a stage; distinguish previous results from new ones           |
-| `docs/adr/`                   | Reasons behind significant architectural decisions     | When working on architecture                                                  |
-| `GLOSSARY.md`                 | Definitions of domain terms                            | When working on the data model and terminology                                |
-| `testtask-data/`              | Original assignment and mockups                        | As needed for the task; Git ignores this directory, so preserve it separately |
+| File                          | Purpose                                                | When to read / update                                               |
+| ----------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `AGENTS.md`                   | Permanent rules, constraints, commands and context map | Loaded at startup; update when rules change                         |
+| `HANDOFF.md`                  | Current state, unfinished task and next step           | Read at the start; update before handing off work                   |
+| `docs/scope.md`               | Agreed requirements and exclusions                     | When choosing a task or clarifying behavior                         |
+| `docs/implementation-plan.md` | Stages and completion criteria                         | Read the relevant stage; update its status                          |
+| `docs/acceptance.md`          | Actual verification results                            | After verifying a stage; distinguish previous results from new ones |
+| `docs/adr/`                   | Reasons behind significant architectural decisions     | When working on architecture                                        |
+| `GLOSSARY.md`                 | Definitions of domain terms                            | When working on the data model and terminology                      |
+| `testtask-data/`              | Original data example and mockups                      | As needed for the task; included in the Git repository              |
 
 Separate `MEMORY.md`, `CONTEXT.md` and a second task list containing the same
 information are unnecessary: they would create diverging versions of the current
@@ -72,11 +72,12 @@ preserve the Git index state and uncommitted changes.
 
 ## Moving the project to another machine
 
-`testtask-data/` is currently excluded in `.gitignore`: cloning alone will not
-transfer the PDF, mockups and original example. They are already available on
-this machine. When moving the project, transfer them separately or agree on
-adding them to the repository. Configure secrets locally on the other machine
-using `.env.example`.
+The Git repository includes `docs/original-assignment.md`, `testtask-data/app.js`
+and the mockups in `testtask-data/design/`. The original PDF was removed after
+its contents were transcribed and visually verified. A clone includes the
+assignment text and supporting materials. The original `app.js` is a reference
+with syntax errors, so ESLint and Prettier exclude `testtask-data/`.
+Configure secrets locally on the other machine using `.env.example`.
 
 This workflow does not require replacing Pi's system prompt or installing
 extensions. Start with the existing files and built-in session management.

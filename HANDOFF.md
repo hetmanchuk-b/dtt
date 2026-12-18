@@ -91,6 +91,19 @@ Russian; docs are English. Do not start Stage 5 without a new user request.
 
 ## Local setup and next action
 
+The original five-page PDF is transcribed in `docs/original-assignment.md` and
+linked from `AGENTS.md`. Visual review recovered a requirement omitted by PDF
+text extraction: a short video of the deployed application demonstrating its
+features (page 3). Keep this submission deliverable in view when preparing the
+final handoff; the current scope/plan does not explicitly list it. This
+documentation change does not start Stage 5 or change implementation status.
+
+The user removed the PDF after transcription and requested versioning the
+remaining assignment materials. `testtask-data/app.js` and all four design
+screenshots are now included in Git alongside the Markdown assignment.
+ESLint and Prettier exclude the original reference directory so its known syntax
+errors remain preserved without breaking application checks.
+
 Compose remains running at http://localhost:3000/login; host PG localhost:5433,
 internal db:5432. Normal DB was explicitly migrated/seeded during Task 4.2 (six
 orders/twenty products); Task 4.3 did not reset/delete it. Existing volume preserved.
@@ -106,5 +119,5 @@ stages own Overview chart/map/reset UI and active-tab counting.
 - Chromium-only local evidence, not Firefox/WebKit, deployed HTTPS or public hosting.
 - Existing css.devSourcemap deprecation remains; secret scan checks exact configured
   values only. Local build/container success is not Render/Neon deployment evidence.
-- Hosting must stay free. Original materials remain ignored in testtask-data/;
-  transfer separately for clean clones. Ownership remains product.order.
+- Hosting must stay free. Assignment text, reference data and screenshots are
+  versioned and included in clean clones. Ownership remains product.order.

@@ -3,7 +3,9 @@
 ## Agreed target
 
 Implement all mandatory requirements and all Junior+ additions from the supplied
-`JavaScript _ VueJS.pdf`. Middle and Middle+ additions are outside the agreed scope.
+assignment, transcribed from `JavaScript _ VueJS.pdf` into
+[original-assignment.md](original-assignment.md). The PDF was removed after
+transcription. Middle and Middle+ additions are outside the agreed scope.
 
 The user confirmed the final product scope. Follow the dependency-based
 [implementation plan](implementation-plan.md), which deliberately contains no

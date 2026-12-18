@@ -17,10 +17,13 @@
 
 - Implement mandatory requirements and Junior+ additions only. Do not expand
   into Middle/Middle+ features or excluded screenshot controls.
-- Original materials: `testtask-data/JavaScript _ VueJS.pdf`,
+- Assignment materials are versioned: `docs/original-assignment.md`,
   `testtask-data/app.js`, and `testtask-data/design/1.png` through `4.png`.
-  This directory is currently Git-ignored: a clean clone may not contain it.
-  Request missing source material when needed rather than inventing its contents.
+  The original PDF was removed after transcription. Request any missing source
+  material when needed rather than inventing its contents.
+- Read `docs/original-assignment.md` for the page-verified Markdown transcription
+  of the PDF. Use it on demand; agreed scope and clarifications remain in
+  `docs/scope.md`. The transcription does not replace screenshots or `app.js`.
 - Treat `app.js` as a domain reference, not executable application code: it has
   syntax errors and incorrect all-products getters. Ownership is `product.order`.
 - Keep a dependency-ordered plan without duration estimates or time budgets.
