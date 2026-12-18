@@ -76,6 +76,12 @@ then end-to-end verification and the stage gate. Each task has its own branch/PR
 start the next from updated main after the preceding task is merged. Public
 hosting verification remains Stage 9.
 
+Stage 7 is planned as **7.1 → 7.2 → 7.3 → 7.4**: Overview summary/lazy chart,
+lazy demonstration map, confirmed shared demo reset, then integration/lazy-loading
+evidence and the stage gate. Details and acceptance criteria are in
+[Stage 7](stage-07-overview.md). Planning does not start implementation; each task
+needs a user request and follows the branch/merge dependencies in that file.
+
 ## Requirement coverage
 
 | Requirement                      | Implementation and proof                                   |
