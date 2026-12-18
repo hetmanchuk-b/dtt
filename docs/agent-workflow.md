@@ -37,6 +37,50 @@ A large stage can be split into several sessions, each producing a separately
 verifiable result: for example, the model and migrations first, then seeding and
 integrity checks. Do not ask the agent to implement the entire project in one go.
 
+## Branch and PR workflow
+
+Use `main` plus one branch per finished task. A small stage can fit in one PR;
+large stages can be split into independently reviewable tasks. Continue an
+existing task and its review fixes on the same branch.
+
+1. Check Git status and preserve existing work. For a new task with a clean
+   working tree, update `main` and create a descriptive branch:
+
+   ```sh
+   git switch main
+   git pull --ff-only origin main
+   git switch -c feat/order-details
+   ```
+
+   Pi can use `feat/`, `fix/` or `docs/` names; Codex uses the `codex/` prefix.
+   If switching or updating fails, inspect the cause without discarding changes.
+
+2. Implement the task, make meaningful commits and run the checks appropriate
+   to the change, as listed in `AGENTS.md`.
+3. When publishing is authorized, push the branch and open one PR into `main`:
+
+   ```sh
+   git push -u origin feat/order-details
+   ```
+
+   Describe what changed and how it was checked. A draft is useful for unfinished
+   work; Codex opens new PRs as drafts by default under its host instructions.
+
+4. Review the diff and behavior, address feedback on the same branch and fix
+   failed checks. Merge only after the user authorizes it, preferably with
+   **Squash and merge** so one task becomes one commit on `main`.
+5. After a confirmed merge, delete the merged task's local and remote branches
+   as normal cleanup. Start the next task from updated `main`.
+
+Keep the handoff focused on what is implemented, what was checked and what comes
+next. Distinguish implemented/verified work from merged work. Stage completion
+follows its acceptance criteria; merge status is recorded separately. Including
+a PR URL is optional and does not require an extra commit.
+
+Do not push task commits directly to `main` or delete unmerged branches. This
+workflow does not require a permanent `develop` branch or additional GitHub
+protection settings. Session commands such as `/fork` do not create Git branches.
+
 ## Continuing and switching sessions
 
 - `pi -c` continues the most recent session; `pi -r` lets you select a saved one.

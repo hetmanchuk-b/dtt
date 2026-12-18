@@ -72,6 +72,26 @@
 - Run destructive data checks against isolated test data, never the public demo.
 - Keep changes scoped to the requested task. Avoid unrelated dependency upgrades.
 
+## Branches and pull requests
+
+- Use one branch per finished task, based on up-to-date `main`. A small stage
+  can use one branch; split larger stages into independently reviewable tasks.
+  Continue review fixes on the same branch. Do not push task commits to `main`.
+- Use descriptive names such as `feat/order-details` or `docs/branch-workflow`.
+  Codex-created branches use the `codex/` prefix. Preserve existing work when
+  switching branches; do not discard or silently stash changes.
+- Make meaningful commits and run the checks appropriate to the change. When
+  publishing is authorized, push the branch and open a PR into `main` with a
+  short description of the result and verification. Use a draft for unfinished
+  work; Codex opens new PRs as drafts by default under its host instructions.
+- Review the changes and resolve check failures before merging. Merge only with
+  user authorization, preferably using squash merge. After a confirmed merge,
+  deleting that task's local and remote branches is part of normal cleanup.
+  Start the next independent task from updated `main`.
+- Keep `HANDOFF.md` focused on implementation, checks and the next action.
+  Distinguish implemented/verified from merged; stage completion depends on its
+  acceptance criteria. A PR URL is optional and does not warrant an extra commit.
+
 ## Session handoff
 
 - Work on one bounded task at a time; fetch supporting context when needed rather
