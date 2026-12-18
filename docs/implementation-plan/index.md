@@ -1,7 +1,9 @@
 # Implementation Plan
 
-Status: Stages 1–6 completed locally; Stages 7–10 not started. Deployment remains
-pending. Local acceptance is separate from merge status; see each stage and
+Status: Stages 1–6 completed locally; Stage 7 in progress (Task 7.1 completed
+locally; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
+Stages 8–10 not started. Deployment remains pending.
+Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
 ## Purpose and rules
@@ -42,7 +44,7 @@ is completed.
 | Realtime        | Socket.io, authenticated active-tab count only                            |
 | Styling         | Bootstrap with scoped component styles and shared design tokens           |
 | Localization    | RU, EN and UK; Russian default; persisted language selection              |
-| Chart           | Product counts by type; Chart.js is the initial candidate                 |
+| Chart           | Product counts by type; Chart.js 4.6.3, browser-only lazy bar renderer    |
 | Map             | One fictional warehouse; Leaflet with OSM tiles is the initial candidate  |
 | Tests           | Vitest and Vue Test Utils are initial candidates for unit/component tests |
 | Local execution | Docker Compose: application and PostgreSQL with a volume                  |
@@ -58,25 +60,25 @@ Library candidates may change for compatibility without changing product scope.
 Read the shared rules here, then only the relevant stage file. Execute stages in
 dependency order; tasks within a stage follow its explicit dependencies.
 
-| Stage | Plan                                                                                  | Local status      |
-| ----- | ------------------------------------------------------------------------------------- | ----------------- |
-| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally |
-| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally |
-| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally |
-| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally |
-| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally |
-| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally |
-| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Not started       |
-| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started       |
-| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started       |
-| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started       |
+| Stage | Plan                                                                                  | Local status                      |
+| ----- | ------------------------------------------------------------------------------------- | --------------------------------- |
+| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                 |
+| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                 |
+| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                 |
+| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                 |
+| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                 |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                 |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | In progress; 7.1 complete locally |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                       |
+| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                       |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                       |
 
 Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
 then end-to-end verification and the stage gate. Each task has its own branch/PR;
 start the next from updated main after the preceding task is merged. Public
 hosting verification remains Stage 9.
 
-Stage 7 is planned as **7.1 → 7.2 → 7.3 → 7.4**: Overview summary/lazy chart,
+Stage 7 follows **7.1 → 7.2 → 7.3 → 7.4**: Overview summary/lazy chart,
 lazy demonstration map, confirmed shared demo reset, then integration/lazy-loading
 evidence and the stage gate. Details and acceptance criteria are in
 [Stage 7](stage-07-overview.md). Planning does not start implementation; each task

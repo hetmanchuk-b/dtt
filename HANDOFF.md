@@ -2,125 +2,81 @@
 
 ## Current state
 
-**Stages 1–6 are complete locally and merged. Stage 7 is planned, not implemented.**
-Tasks 6.1–6.3 are merged as `d283dd4` (PR #6), `b0cf6b6` (PR #7) and `7ce947c`
-(PR #8), confirmed from Git/main history. Public deployment has not started.
-Communicate in Russian; documentation is English.
+**Stages 1–6 are complete locally and merged. Stage 7 is in progress: Task 7.1
+is implemented and verified locally; Tasks 7.2–7.4 are not started.**
+Publication/squash merge is user-authorized; [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)
+is the source of truth for merge status.
+Stage 6 gate: `7ce947c` (PR #8); Stage 7 plan: `75b4187` (PR #9).
+Public deployment has not started. Communicate in Russian; documentation is English.
 
-Current branch: `codex/docs-stage-7-plan`, based on updated main `7ce947c`.
-Publication/merge of this planning task has not been requested. Inspect
-`git status --short` and preserve existing work before editing.
-Scope/status: `docs/implementation-plan/index.md` and the relevant per-stage file.
-Current evidence: `docs/acceptance.md#task-63-and-stage-6-gate`; server/client
-implementation evidence remains in `#task-61` / `#task-62`.
+Implementation branch: `codex/overview-summary-chart`, based on main `75b4187`.
+After confirmed merge, return to updated `main` and remove the task branch.
+Inspect `git status --short` before editing;
+preserve any subsequent work. Scope/status: `docs/implementation-plan/index.md`
+and `docs/implementation-plan/stage-07-overview.md`.
+Current evidence: `docs/acceptance.md#task-71-overview-summary-and-lazy-chart`.
 
-## Stage 7 plan
+## Task 7.1 implementation
 
-`docs/implementation-plan/stage-07-overview.md` now defines four separately
-verifiable tasks in order: **7.1 Overview summary/lazy chart → 7.2 lazy fictional
-warehouse map → 7.3 confirmed shared demo reset → 7.4 integration/stage gate**.
-Each has boundaries, dependencies and acceptance criteria; the index links them.
-Reuse the existing Overview/products read model and transactional reset endpoint.
-No Stage 7 application code, dependencies or deployment changes were made.
+- Existing protected `/overview` now uses OverviewWorkspace. One deterministic
+  model groups the full ready products resource; a semantic SSR table and total
+  remain independent of Products' saved filter. Idle/pending/error/unrelated
+  inventory never becomes a false empty summary. Empty success does not load a chart.
+- Chart.js 4.6.3 is pinned; only bar/controller/element/category/linear modules are
+  registered. A dynamic import runs only from ProductTypeChart's mounted lifecycle.
+  No whole-page ClientOnly, SSR disablement, new API/cache or routing/prefetch changes.
+  Canvas is decorative because the visible table is the complete equivalent.
+- Stable sizing, narrow layout and live reduced-motion preference supported;
+  current data/locale updates the instance. Cleanup destroys it and removes the
+  media listener; disposal ignores late imports. Failure/Retry is local to the
+  chart. Context-less constructor results are destroyed directly, not only by
+  canvas lookup (independent review P2, fixed with real-registry regression test).
+- Extended isolated `test:session` with `scripts/check-overview.mjs`: real SSR and
+  chart/network/failure/teardown/deletion checks. It refuses non-session schemas.
+  An existing navigation/wake test now awaits the shared session refresh before
+  releasing its held GET, ensuring it tests overlap rather than a later refresh.
+  No runtime session/inventory-controller behavior changed.
+- No map, reset UI, deployment or unrelated dependency changes. pnpm workspace,
+  Vuex patch and other dependency resolutions are preserved.
 
-Chart library selection belongs to 7.1; map library/provider, current free-use
-policy and fixed public demonstration point belong to 7.2. Candidates remain
-Chart.js and Leaflet/OSM, not newly approved versions or provider guarantees.
-Reset must reuse local mutation/session guards, invalidate old reads/snapshots,
-and never infer a timed-out POST's completion from matching baseline data.
+## Checks actually run — Task 7.1
 
-Documentation checks: formatting, local link targets and diff passed. Runtime
-checks were not rerun for this documentation-only planning task; the following
-runtime evidence is historical Task 6.3 evidence.
+- Frozen install, lint, format:check, typecheck, **151 tests / 28 files** and build
+  passed. Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
+- Full isolated Chromium session suite passed after fixing the test synchronization.
+  Overview checks include RU/EN/UK direct SSR and hydration, filter independence,
+  actual canvas pixels, 390px/reduced-motion behavior, route return, import failure
+  and Retry, real null-context render failures and Retry, late imports after
+  navigation/logout, native observer/listener teardown, deletion/wake/navigation.
+- Production library chunk `/_nuxt/CT26ORVa.js` (142,483 bytes) loads on Overview,
+  never during idle Login/Orders/Products including automatic link prefetch.
+  Narrow screenshot inspected: OS temp `inventory-overview-narrow.png`.
+- Independent read-only follow-up review found no remaining concrete defects;
+  reviewer did not independently run tests.
+- Compose rebuilt/restarted with frozen installs and existing DB volume preserved.
+  Rebuilt port-3000 production passed test:ssr (30 locale/auth/anonymous requests),
+  test:socket and test:secrets. Compose is left running.
+- Integration wrapper loads ignored `.env` and supplies DATABASE_URL as
+  TEST_DATABASE_URL only to the child; credentials are never printed. Destructive
+  deletion/reset only uses the harness's random session schema, not normal data.
+- Full test:realtime, test:db and test:api were not rerun for this UI-only task;
+  previous evidence is historical. No Firefox/WebKit, assistive-technology or public
+  HTTPS/free-hosting verification. Full Stage 7 gate remains Task 7.4.
 
-## Task 6.3 implementation and verification
+## Contracts and next action
 
-- Added `pnpm test:realtime` / `scripts/check-realtime.mjs`. It creates only its
-  own random realtime_ schema, asserts search_path before migration/seed, runs
-  the production entry point on an ephemeral loopback port and opens isolated
-  Chromium browser contexts. No production application/auth/inventory changes,
-  dependency upgrades, lockfile/workspace/Vuex patch changes or paid services.
-- Genuine direct browser sockets receive HTTP101 and public count events. Two
-  tabs sharing a cookie plus another browser count three. Anonymous login/health
-  monitoring do not count; tab close removes one and a replacement contributes once.
-- Loss relay forwards actual server Engine.IO/Socket.io frames, never mocked
-  counts. It drops both directions and withholds browser-close propagation so
-  server heartbeat must detect the half-open original socket. Production defaults
-  remain 25s ping / 20s timeout; final removal observed after 44,979ms. The lost tab
-  shows unavailable/no numeric count while its protected session stays valid.
-  Restoration converges to one admitted socket per tab and authoritative total.
-- Two production restarts recover the same browser sessions/cookie without reload,
-  login or duplicate connections. During downtime counters are unavailable, not
-  zero/stale totals. Shared-browser logout removes both A tabs while B stays at one;
-  revoked-cookie WebSocket replay is rejected.
-- Established expiry: two tabs use an already-issued eight-hour JWT near expiry.
-  Only their client Date.now lags sixty seconds, so local expiry cannot prove the
-  server guarantee. Both receive server disconnect frames, lose protected UI and
-  expired-cookie replay/HTTP lookup is rejected; independent B stays authenticated.
-- Independent review found a P2 test cleanup hang after an already-emitted signal
-  exit. Fixed by `scripts/stop-process.mjs` checking exitCode AND signalCode.
-  Three real-child tests cover SIGKILL, natural exit, running stop/deadline cleanup
-  and idempotence. Cleanup attempts all resources with safe diagnostics. Read-only
-  follow-up closed the finding; reviewers did not run tests themselves.
-
-## Last runtime checks — Task 6.3 (2026-12-19)
-
-- Frozen install, lint, format:check, typecheck, **143 tests / 26 files** and
-  production build passed. Focused cleanup file: three tests passed. Node 26.15.0 /
-  pnpm 12.29.0. Existing css.devSourcemap build deprecation remains.
-- New realtime browser gate passed repeatedly, including after the cleanup fix.
-  Full existing isolated session/SSR/inventory/preferences/deletion Chromium suite
-  and production API suite passed. No browser runtime/hydration errors. Wrappers
-  load ignored `.env`, pass local DATABASE_URL as TEST_DATABASE_URL only in the
-  child environment, and never print credentials. Normal/public data not reset.
-  Final metadata check: zero remaining realtime/session/stage3 test schemas.
-- Compose rebuilt/restarted with frozen installs and existing volume preserved.
-  Production `test:ssr` (30 mixed locale/auth/anonymous requests), `test:socket`
-  and `test:secrets` passed. Formatting/diff and local documentation links passed.
-- Plan, README/API contract and acceptance now record Stage 6 complete locally,
-  separately from merge/deployment. No Stage 7 implementation was started.
-
-## Contracts to preserve
-
-- One process/HTTP server owns Nitro and Socket.io. Server-authoritative
-  `tabs:count` contains only `{ count: number }`; one client connection per
-  authenticated protected-route tab after hydration. Login/SSR/health never open
-  sockets. Protected navigation/background visibility retain connections. Unknown
-  count is not zero; vanished connections can remain until heartbeat detection.
-- JWT remains HttpOnly, server-validated, eight hours/no renewal. PostgreSQL family
-  revocation is authoritative. Existing client Broadcast/storage/poll/wake and
-  Web Locks coordination must be reused, not duplicated. Client sockets use implicit
-  same-origin cookies/Origin and WebSocket only. No credentials in Vuex/SSR/storage.
-  Auth/locale decisions: ADRs 0004–0006; client contract: `docs/api.md`.
-- Vuex is per SSR request and explicitly hydrated; counter snapshot always idle/null.
-  Root mount AND initial suspended-route hydration precede preference/counter
-  startup. No filter cookie/live preference sync; logout preserves preferences.
-- One inventory list resource at a time; details/confirmation local. Existing
-  route/wake refresh, stale-response guards and visibility generations unchanged.
-  Confirmed deletion survives failed reconciliation; abort is not rollback.
-  Exact independent USD/UAH strings, UTC creation dates, calendar warranties and
-  transactional PostgreSQL FK cascade/reset remain authoritative. ADR 0007.
-- Future chart derives from refreshed products, not the tab counter/cache. No
-  domain socket broadcasts, excluded controls, paid hosting or unrelated upgrades.
-  Destructive checks only against isolated data, never the public demo.
-
-## Local setup, limitations and next action
-
-Compose runs at http://localhost:3000/login; PostgreSQL host localhost:5433,
-internal db:5432. Existing volume preserved. Startup never migrates/seeds/rewrites
-inventory. Ordinary shutdown: `docker compose down`, never `-v`.
-Secrets stay only in ignored `.env`; never print/commit them.
-
-Next: review/publish the Stage 7 plan when authorized. After the planning task is
-merged, **Task 7.1 — Overview summary and lazy product-type chart** needs a new
-implementation request and a fresh task branch from updated main. Read its plan
-and supporting context then; do not start implementation automatically.
-
-Failure injection is real WebSocket application-frame loss, not packet-level
-network equipment verification. Background visibility coverage is explicitly
-synthetic hidden/visible lifecycle; native Windows Playwright visibility probes
-stayed visible, so no actual OS-hidden/suspended-tab proof is claimed. No
-Firefox/WebKit, assistive-technology, public HTTPS/proxy/free-hosting checks.
-Deployment checks remain Stage 9. Secret scan checks exact configured values only.
-Submission also needs a short deployed-app demonstration video (original
-assignment page 3).
+- PostgreSQL is authoritative. One inventory list resource; preserve route/wake
+  refresh and stale-response guards. No domain Socket.io events or extra cache.
+  Exact independent USD/UAH strings, UTC/calendar dates and FK transactions remain.
+- Vuex remains request-local with explicit hydration; no browser globals or chart
+  library execution on the server. JWT stays HttpOnly/eight hours/server validated;
+  existing session coordination and authenticated active-tab lifecycle are unchanged.
+- Task 7.2 chooses a strictly free map/provider and fictional public warehouse point
+  after verifying current policies. Task 7.3 reuses the transactional reset endpoint
+  and session/mutation guards; never infer a timed-out POST's completion from a GET.
+- Next: confirm PR #10 is merged and local `main` is updated, then start 7.2
+  only on a new implementation request and a fresh branch from updated main.
+  Do not begin later tasks automatically.
+- Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,
+  Compose db:5432. Secrets remain in ignored `.env`. Ordinary shutdown is
+  `docker compose down`, never `-v`. Submission also needs a short deployed-app video.

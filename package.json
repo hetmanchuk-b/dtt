@@ -29,6 +29,7 @@
   "dependencies": {
     "@nuxt/eslint": "1.17.0",
     "bootstrap": "^5.3.9",
+    "chart.js": "4.6.3",
     "cookie": "^2.0.2",
     "eslint": "^10.17.0",
     "h3": "1.15.11",
