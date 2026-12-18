@@ -180,6 +180,25 @@ counts, reconnect, browser-scoped logout, established JWT expiry and restart in
 its isolated schema. The server event contract is in [api.md](docs/api.md).
 Test results are recorded in [acceptance evidence](docs/acceptance.md).
 
+For the Stage 6 production/browser failure gate, with the same explicit local
+`TEST_DATABASE_URL`, built application and installed Chromium:
+
+```bash
+pnpm test:realtime
+```
+
+It creates its own random schema and production process/loopback port, then
+checks real HTTP 101 upgrades, three tabs across independent browser sessions,
+login/monitor exclusion, tab close, silent WebSocket frame loss, recovery, two
+server restarts, browser-scoped logout and established JWT expiry. The loss relay
+forwards real server frames, never mocked counts; it drops traffic until the
+unchanged 25-second ping / 20-second timeout detects the missing connection.
+Disconnection shows unknown/unavailable, not a stale total or zero. Expiry uses
+an already-issued eight-hour token near its end, with a delayed client clock to
+prove server enforcement. Sessions are not renewed. The script cleans up its own
+browser/process/schema, including a process already terminated by a signal.
+These are local Chromium checks, not public TLS/proxy or OS tab-suspension proof.
+
 ## Language, dates and saved preferences
 
 The first visit is Russian. Choose Russian, English or Ukrainian on Login or in
@@ -241,11 +260,11 @@ not socket broadcasts. See the [contract](docs/api.md#socketio-active-tab-contra
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 5 is complete locally;
-Tasks 6.1–6.2 implement the authenticated server counter, tab connection lifecycle
-and counter UI; next is Task 6.3 (integrated browser checks and stage gate).
-Stage 6 is not yet complete. Overview chart/map/reset UI and free-hosting
-deployment remain later-stage work.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
+including the authenticated tab counter and Stage 6 integration gate. Local
+acceptance is separate from merge/public deployment. Next is Stage 7 (Overview
+chart/map/reset UI), after a new implementation request. Free-hosting deployment
+remains later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions
