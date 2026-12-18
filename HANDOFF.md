@@ -6,13 +6,11 @@
 Stage 6 and deployment have not started. Communicate in Russian; docs are English.
 Do not start Stage 6 without a new user request.
 
-Tasks 5.1–5.2 are confirmed merged into main as `c75b6ff` (PR #2) and `83eaf99`
-(PR #3); their task branches were removed after merge. Task 5.3 implementation:
-`ecd56c1` on `codex/feat-order-deletion`, based on updated main. The user authorized
-its merge; this handoff update prepares that PR merge. Confirm its outcome from
-Git/main history before the next task. Inspect `git status --short` and preserve
-existing work before editing.
-Scope/status: `docs/implementation-plan.md`; current evidence:
+Tasks 5.1–5.3 are confirmed merged into main as `c75b6ff` (PR #2), `83eaf99`
+(PR #3) and `6eb3b3e` (PR #4), respectively. Task 5.3 merge was confirmed from
+Git/main history during plan publication. Inspect `git status --short` and
+preserve existing work before editing.
+Scope/status: `docs/implementation-plan/index.md` and its per-stage files; current evidence:
 `docs/acceptance.md#task-53-and-stage-5-gate`.
 
 ## Task 5.3 implementation and paths
@@ -119,11 +117,23 @@ internal db:5432. Normal volume preserved. Startup never migrates/seeds or
 rewrites data. Ordinary shutdown: docker compose down without -v.
 Secrets stay only in ignored .env; never print/commit them.
 
-Stage 5 is verified locally and deployment is pending. Publishing/merging Task 5.3
-is user-authorized; start the next independent task from updated main after the
-confirmed merge.
-Next is **Stage 6: authenticated active-tab counter**, after a new implementation
-request. Later stages own Overview chart/map/reset UI and free deployment.
+Stage 5 is verified locally and merged; deployment is pending.
+The plan now lives in `docs/implementation-plan/index.md` plus one file per stage.
+Stage 6 is documented in `docs/implementation-plan/stage-06-active-tabs.md` as
+**6.1 server counter → 6.2 client integration → 6.3 integration checks/stage gate**,
+each with a separate branch/PR after the preceding merge. This is planning only;
+Stage 6 implementation has not started. Navigation references were updated; the
+stale overall plan summary now agrees with the completed local Stages 1–5.
+Documentation checks passed: `pnpm format:check`, `git diff --check` and a local
+link/content check (11 plan files, 60 local link targets; Stages 1–5 and 7–10
+preserved except heading levels, relocated links and index backlinks). No runtime
+checks were rerun for this documentation-only change. Changes are on
+`codex/docs-stage-plans`; publication and merge are user-authorized and pending
+confirmation from Git/main history.
+
+Next is **Task 6.1: authenticated server counter**, after a new implementation
+request and prerequisite merge confirmation. Later stages own Overview
+chart/map/reset UI and free deployment; public proxy/WebSocket checks stay Stage 9.
 
 - Chromium/local HTTP evidence only: no Firefox/WebKit, real assistive-technology,
   public HTTPS or hosting checks. Native closedby/non-scrollable overscroll support

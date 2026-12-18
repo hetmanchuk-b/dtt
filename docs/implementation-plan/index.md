@@ -1,0 +1,117 @@
+# Implementation Plan
+
+Status: Stages 1–5 completed locally; Stages 6–10 not started. Deployment remains
+pending. Local acceptance is separate from merge status; see each stage and
+[HANDOFF.md](../../HANDOFF.md) for details.
+
+## Purpose and rules
+
+Deliver the confirmed scope in [scope.md](../scope.md). This is a dependency-ordered
+implementation plan, not a schedule: it has no calendar dates, duration estimates,
+deadlines or time budgets. Session lifetime, monitoring intervals and other runtime
+behavior remain part of the product requirements, not planning constraints.
+
+Stage 1 evidence: [acceptance.md](../acceptance.md). Document creation does not mean
+later stages have started. Update stage status and validation evidence as work
+is completed.
+
+- Implement every mandatory requirement and every Junior+ addition.
+- Do not add Middle or Middle+ features to demonstrate extra technologies.
+- Use Vuex as required; do not substitute Pinia.
+- Keep one repository and one deployable application service. Avoid a monorepo
+  and an independently deployed API unless a demonstrated compatibility issue
+  requires reconsidering this decision.
+- Keep PostgreSQL as the shared source of truth. Vuex represents application
+  state; Web Storage holds preferences, not authentication credentials.
+- Keep the deployed application strictly within free plans.
+- Record domain terms in [GLOSSARY.md](../../GLOSSARY.md) and meaningful trade-offs
+  in ADRs. Do not create an ADR for every ordinary implementation choice.
+- Preserve the agreed feature exclusions even where screenshots contain extra
+  controls.
+
+## Target architecture
+
+| Area            | Approach                                                                  |
+| --------------- | ------------------------------------------------------------------------- |
+| Application     | Vue 3, Nuxt SSR and TypeScript                                            |
+| Navigation      | Nuxt routes: login, orders, products and overview                         |
+| State           | Request-isolated Vuex store with explicit hydration                       |
+| HTTP API        | Same-origin REST handlers in the application server                       |
+| Database        | PostgreSQL, migrations, foreign keys and transactions                     |
+| Authentication  | Demo account, JWT in an HttpOnly cookie, server validation                |
+| Realtime        | Socket.io, authenticated active-tab count only                            |
+| Styling         | Bootstrap with scoped component styles and shared design tokens           |
+| Localization    | RU, EN and UK; Russian default; persisted language selection              |
+| Chart           | Product counts by type; Chart.js is the initial candidate                 |
+| Map             | One fictional warehouse; Leaflet with OSM tiles is the initial candidate  |
+| Tests           | Vitest and Vue Test Utils are initial candidates for unit/component tests |
+| Local execution | Docker Compose: application and PostgreSQL with a volume                  |
+| Deployment      | Render Free application, Neon Free PostgreSQL                             |
+| Monitoring      | UptimeRobot Free checking a lightweight public health endpoint            |
+
+Select compatible stable dependency versions during setup and commit the lockfile.
+Do not assume that the newest framework or mapping prerelease is appropriate.
+Library candidates may change for compatibility without changing product scope.
+
+## Stages and navigation
+
+Read the shared rules here, then only the relevant stage file. Execute stages in
+dependency order; tasks within a stage follow its explicit dependencies.
+
+| Stage | Plan                                                                                  | Local status      |
+| ----- | ------------------------------------------------------------------------------------- | ----------------- |
+| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally |
+| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally |
+| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally |
+| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally |
+| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Not started       |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Not started       |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started       |
+| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started       |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started       |
+
+Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
+then end-to-end verification and the stage gate. Each task has its own branch/PR;
+start the next from updated main after the preceding task is merged. Public
+hosting verification remains Stage 9.
+
+## Requirement coverage
+
+| Requirement                      | Implementation and proof                                   |
+| -------------------------------- | ---------------------------------------------------------- |
+| Vue 3, components, routing       | Stages 1, 4 and 5; routed component UI                     |
+| Vuex                             | Stages 1 and 4; request isolation and hydration checks     |
+| Bootstrap and CSS architecture   | Stages 1, 4 and 5; scoped responsive layouts               |
+| Modern JavaScript and TypeScript | Typed client/server implementation and type checks         |
+| REST                             | Stage 3; authenticated inventory endpoints                 |
+| Nuxt SSR                         | Stages 1, 4 and 8; initial HTML and isolation verification |
+| Animations                       | Stages 4 and 5; route/component transitions                |
+| Live clock                       | Stage 4; browser-local clock without hydration mismatch    |
+| Socket.io active tabs            | Stage 6; real multi-tab and cross-browser checks           |
+| Orders and Products behavior     | Stages 2, 3 and 5; acceptance scenarios                    |
+| i18n                             | Stage 4; RU/EN/UK UI, errors and date formats              |
+| JWT                              | Stage 3; cookie, expiration and protected API              |
+| Web Storage                      | Stage 4; language and filter persistence                   |
+| Lazy loading                     | Stage 7; deferred widget chunks verified in Stage 8        |
+| Charts and Maps                  | Stage 7; inventory chart and demonstration warehouse       |
+| Unit tests                       | Relevant implementation stages and Stage 8                 |
+| Linters and formatters           | Stages 1 and 8; executable checks                          |
+| Docker and persistent database   | Stages 1, 2, 9 and 10                                      |
+| Git and readable README          | Stages 1 and 10                                            |
+| Public deployment                | Stage 9; verified free-hosting URL                         |
+| Clean-start self-check           | Stage 10; README-only reproduction                         |
+
+## Technical references
+
+- [Nuxt deployment](https://nuxt.com/docs/4.x/getting-started/deployment)
+- [Vue SSR and request isolation](https://vuejs.org/guide/scaling-up/ssr.html)
+- [Vuex modules](https://vuex.vuejs.org/guide/modules.html)
+- [Socket.io server initialization](https://socket.io/docs/v4/server-initialization/)
+- [Render Docker](https://render.com/docs/docker)
+- [Render WebSockets](https://render.com/docs/websocket)
+- [Render Free limitations](https://render.com/docs/free)
+- [Neon plans](https://neon.com/docs/introduction/plans)
+- [UptimeRobot Free](https://uptimerobot.com/free-uptime-monitoring/)
+- [Leaflet](https://leafletjs.com/)
+- [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)

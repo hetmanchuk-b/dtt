@@ -5,16 +5,16 @@ This guide is intended for the Pi coding agent from the pi-mono / Pi project.
 
 ## Where context lives
 
-| File                          | Purpose                                                | When to read / update                                               |
-| ----------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
-| `AGENTS.md`                   | Permanent rules, constraints, commands and context map | Loaded at startup; update when rules change                         |
-| `HANDOFF.md`                  | Current state, unfinished task and next step           | Read at the start; update before handing off work                   |
-| `docs/scope.md`               | Agreed requirements and exclusions                     | When choosing a task or clarifying behavior                         |
-| `docs/implementation-plan.md` | Stages and completion criteria                         | Read the relevant stage; update its status                          |
-| `docs/acceptance.md`          | Actual verification results                            | After verifying a stage; distinguish previous results from new ones |
-| `docs/adr/`                   | Reasons behind significant architectural decisions     | When working on architecture                                        |
-| `GLOSSARY.md`                 | Definitions of domain terms                            | When working on the data model and terminology                      |
-| `testtask-data/`              | Original data example and mockups                      | As needed for the task; included in the Git repository              |
+| File                                | Purpose                                                | When to read / update                                               |
+| ----------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `AGENTS.md`                         | Permanent rules, constraints, commands and context map | Loaded at startup; update when rules change                         |
+| `HANDOFF.md`                        | Current state, unfinished task and next step           | Read at the start; update before handing off work                   |
+| `docs/scope.md`                     | Agreed requirements and exclusions                     | When choosing a task or clarifying behavior                         |
+| `docs/implementation-plan/index.md` | Shared rules and navigation to per-stage plans         | Read shared rules and the relevant stage file; update stage status  |
+| `docs/acceptance.md`                | Actual verification results                            | After verifying a stage; distinguish previous results from new ones |
+| `docs/adr/`                         | Reasons behind significant architectural decisions     | When working on architecture                                        |
+| `GLOSSARY.md`                       | Definitions of domain terms                            | When working on the data model and terminology                      |
+| `testtask-data/`                    | Original data example and mockups                      | As needed for the task; included in the Git repository              |
 
 Separate `MEMORY.md`, `CONTEXT.md` and a second task list containing the same
 information are unnecessary: they would create diverging versions of the current
@@ -26,7 +26,8 @@ Open a terminal in the project root and run `pi`. Provide a concrete task,
 boundaries and completion criteria. For example:
 
 ```text
-Continue Stage 2. Read HANDOFF.md, the scope and the Stage 2 section of the plan.
+Continue Stage 2. Read HANDOFF.md, the scope, docs/implementation-plan/index.md
+and docs/implementation-plan/stage-02-database.md.
 Check git status and testtask-data/app.js. Implement the PostgreSQL model,
 migrations and a reproducible demonstration dataset according to the plan.
 Do not move on to authentication or UI. Verify the stage's completion criteria,

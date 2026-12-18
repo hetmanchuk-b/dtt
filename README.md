@@ -219,7 +219,7 @@ not domain Socket.io broadcasts. Details: [ADR 0007](docs/adr/0007-client-mutati
 
 ## Scope and next work
 
-See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
+See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stage 5 is complete locally;
 next is Stage 6 (authenticated active-tab counting). Overview chart/map/reset UI
 and free-hosting deployment remain later-stage work.
