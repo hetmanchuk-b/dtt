@@ -294,8 +294,8 @@ Status: Completed locally (2026-12-18). See [evidence](acceptance.md#task-43).
 
 ## Stage 5 — Orders and Products
 
-Status: Planned; implementation has not started. Tasks 5.1–5.3 are pending.
-Planning alone does not satisfy the stage gate.
+Status: In progress. Task 5.1 is complete locally; Tasks 5.2–5.3 are pending.
+The Stage 5 completion gate has not been run as a completed-stage gate.
 
 ### Dependencies, boundaries and existing foundation
 
@@ -326,7 +326,8 @@ Planning alone does not satisfy the stage gate.
 
 ### Task 5.1 — Orders layout and selected-order details
 
-Status: Pending. Depends on completed Stage 4.
+Status: Completed locally (2026-12-18). Depends on completed Stage 4.
+See [verification evidence](acceptance.md#task-51). Not yet merged.
 
 #### Work
 

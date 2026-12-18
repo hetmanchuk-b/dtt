@@ -9,6 +9,7 @@ import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import { checkInventorySsr } from './check-ssr.mjs'
 import { checkPreferences } from './check-preferences.mjs'
+import { checkOrders } from './check-orders.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -293,6 +294,13 @@ try {
         .click()
     },
   )
+  await checkOrders({
+    browser,
+    origin,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
   await check(
     'trailing-slash and mixed-case protected routes load and hydrate inventory',
     async () => {
@@ -784,7 +792,7 @@ try {
     'No browser runtime/hydration errors expected',
   )
   console.log(
-    'PASS: isolated Chromium session/inventory/localization checks (SSR isolation, login/logout, failures, expiry, RU/EN/UK, preference fallbacks, local clock, keyboard navigation, motion and no token exposure)',
+    'PASS: isolated Chromium session/inventory/Orders-details/localization checks (SSR isolation, login/logout, failures, expiry, detail races and focus, RU/EN/UK, preference fallbacks, local clock, keyboard navigation, motion and no token exposure)',
   )
 } catch (error) {
   if (clientErrors.length)

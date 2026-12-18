@@ -1,5 +1,79 @@
 # Acceptance evidence
 
+## Task 5.1
+
+Status: Completed locally (2026-12-18), not yet merged. Stage 5 remains in progress;
+Tasks 5.2–5.3 and deployment have not started. No public deployment is claimed.
+
+### Implemented and verified
+
+- `app/pages/orders.vue` delegates to `OrdersWorkspace.vue`, `OrderList.vue`,
+  `OrderDates.vue` and `OrderDetails.vue`. The SSR list shows actual counts, titles,
+  exact independent USD/UAH totals (including both empty-order zeroes) and compact
+  numeric plus longer localized UTC creation dates. No money coercion/conversion.
+- Selected ID/detail render state stays local, separate from Vuex list inventory.
+  `app/inventory/order-detail.ts` allowlists public detail fields, checks target ID,
+  count, unique product IDs and `product.order` ownership. Serial numbers are
+  validated; exact prices and calendar dates retain existing parsing semantics.
+- Detail requests use the existing deadline/session contracts, abort/revision
+  guards and no automatic retries. Selection switches, close, route leave, unmount
+  and logout cannot revive old products. Detail errors preserve the list and offer
+  retry; 404 closes stale selection, notifies and refetches; 401 invalidates auth.
+- Existing inventory refresh drives detail revalidation, with no added browser
+  listeners. A transient cleared/pending list retains selection intent but clears
+  old detail data; a successful refresh reloads the selected order or clears it
+  when absent. Session invalidation removes protected local detail state too.
+- Native selection/close buttons support keyboard use. Opening focuses the panel
+  heading; close/Escape returns to the selected row, or the page heading if the
+  row no longer exists. Retry/background refresh repairs focus before removing
+  a focused Retry button. No focus trap: the panel is ordinary non-modal content.
+- Desktop details sit beside the reduced list; narrow details stack below it.
+  Scoped Bootstrap-based styling preserves long titles and viewport usability.
+  RU/EN/UK messages/dates update reactively without changing domain titles/types.
+  Modern Web Guidance informed semantic buttons, heading structure and focus
+  repair. No dependencies, lockfile, API contracts or database changes.
+- Compared Chromium screenshots at 1920px with reference screenshots 1–2. The
+  reduced list intentionally retains visible titles/totals; product types replace
+  unsupported availability labels, and local placeholders replace sample photos.
+  Excluded controls are absent; working deletion belongs to 5.3, not this task.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint` (final: no warnings),
+  `pnpm format:check`, `pnpm typecheck`, `pnpm test`: **74 tests / seventeen files**,
+  and `pnpm build` passed. Node 26.15.0 / pnpm 12.29.0.
+- Expanded `scripts/check-orders.mjs`, called by the existing isolated
+  `test:session` harness. Passed desktop/narrow positioning and viewport checks,
+  exact API/list/detail data and ownership, empty order, keyboard Enter/Space/
+  Escape/close, Retry focus, RU/EN/UK dates in America/Los_Angeles, reduced motion,
+  503/retry, 404 recovery, selected-order wake revalidation, disappearing selection
+  and delayed responses across switch/close/navigation/logout.
+- Full session/inventory/preferences Chromium regressions passed, including
+  30 mixed authenticated/anonymous SSR requests and the additional mixed-locale
+  requests. No browser runtime/hydration errors. The first browser run caught a
+  test locator matching two concurrent status messages; narrowed the locator to
+  the expected notice and reran successfully. Review identified Retry focus loss;
+  fixed and covered with explicit and background-refresh component regressions.
+  Independent read-only follow-up found no remaining concrete defects.
+- Browser execution used the local ignored environment without printing secrets:
+  `node --env-file=.env --input-type=module` set `TEST_DATABASE_URL` from the local
+  `DATABASE_URL` then imported `scripts/check-session.mjs`. The same explicit
+  isolated-schema configuration reran `scripts/check-database.mjs` and
+  `scripts/check-api.mjs`: both passed. Test schemas/processes were cleaned up;
+  destructive scenarios never used the normal inventory or public demo.
+- `docker compose up --build -d` rebuilt/restarted the local service while
+  preserving its database volume. Production `pnpm test:ssr`, `pnpm test:socket`
+  and `pnpm test:secrets` passed. SSR check does not mutate normal inventory.
+  `git diff --check` and final documentation formatting passed.
+
+### Limits and next action
+
+- Chromium/local HTTP evidence only, not Firefox/WebKit, assistive-technology
+  testing, deployed HTTPS or public hosting. Existing `css.devSourcemap`
+  deprecation remains; secret scan checks exact configured values only.
+- Tasks 5.2–5.3 are not implemented or accepted; Stage 5 is not complete.
+  Next: obtain authorization for Task 5.2 and follow the task-branch workflow.
+
 ## Task 4.3
 
 Status: Completed locally (2026-12-18). **Stage 4 is complete locally**: all three

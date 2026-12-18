@@ -25,6 +25,14 @@ export function formatOrderDate(value: string, locale: Locale): string {
     new Date(value),
   )
 }
+export function formatOrderDateCompact(value: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(dateLocales[locale], {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(value))
+}
 export function formatClock(value: Date, locale: Locale) {
   return {
     date: new Intl.DateTimeFormat(dateLocales[locale], {

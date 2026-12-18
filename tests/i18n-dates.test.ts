@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatCalendarDate,
   formatOrderDate,
+  formatOrderDateCompact,
   formatClock,
 } from '../app/i18n/dates'
 
@@ -18,6 +19,21 @@ describe('date semantics', () => {
       expect(formatCalendarDate('2024-02-29', 'uk')).not.toBe(
         formatCalendarDate('2024-02-29', 'ru'),
       )
+    }
+  })
+  it('presents the same UTC day in compact and long formats for every locale', () => {
+    for (const zone of ['America/Los_Angeles', 'Pacific/Kiritimati']) {
+      vi.stubEnv('TZ', zone)
+      for (const locale of ['ru', 'en', 'uk'] as const) {
+        const instant = '2024-02-29T23:59:59.000Z'
+        expect(formatOrderDateCompact(instant, locale)).toBe(
+          locale === 'en' ? '29/02/2024' : '29.02.2024',
+        )
+        expect(formatOrderDate(instant, locale)).toMatch(/29.*2024/)
+        expect(formatOrderDate(instant, locale)).not.toBe(
+          formatOrderDateCompact(instant, locale),
+        )
+      }
     }
   })
   it('uses browser-local time with hour cycle 00–23', () => {
