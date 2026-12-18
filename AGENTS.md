@@ -72,6 +72,36 @@
 - Run destructive data checks against isolated test data, never the public demo.
 - Keep changes scoped to the requested task. Avoid unrelated dependency upgrades.
 
+## Branches and pull requests
+
+- Keep `main` as the integration branch. Implement each bounded task in a short
+  branch based on up-to-date `origin/main`; do not push task commits directly to
+  `main`. Do not introduce a permanent `develop` branch.
+- Prefer one independently reviewable result per branch/PR. A small stage can use
+  one branch; split large stages into separate tasks. Start each independent task
+  from updated `main`, rather than from an unmerged task branch.
+- Use descriptive names: `feat/order-details`, `fix/order-selection`,
+  `docs/branch-workflow`. Codex-created branches use the `codex/` prefix, such as
+  `codex/feat-order-details`; Pi can use the task prefixes directly.
+- Before creating a branch, inspect Git status, fetch `origin`, and ensure the
+  base is current. Preserve existing work; never reset, discard or silently stash
+  changes to switch branches. Continue an existing task on its existing branch.
+- Make focused, meaningful commits. Run relevant checks before pushing; use the
+  implementation quality gates above, or formatting and diff checks for docs.
+- When the user authorizes publishing the task, push its branch and open a draft
+  PR targeting `main`. Describe the problem/result, scope, verification actually
+  performed, and remaining limitations. Report the branch and PR URL to the user.
+- Keep review fixes on the same branch. Review the diff and resolve failures
+  before marking the PR ready. Do not merge without user authorization; do not
+  enable auto-merge or force-push by default.
+- Prefer squash merge: one completed task becomes one commit on `main`. After
+  confirmed merge, update local `main` with a fast-forward pull and remove the
+  merged task branch when authorized. Never delete an unmerged branch.
+- Update `HANDOFF.md` alongside task code: record the branch, current task, actual
+  checks and next action, and distinguish implemented/verified from merged.
+  Record the PR URL once available. Mark an entire stage complete only after all
+  its tasks meet completion criteria and are merged into `main`.
+
 ## Session handoff
 
 - Work on one bounded task at a time; fetch supporting context when needed rather

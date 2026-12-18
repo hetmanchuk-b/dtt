@@ -37,6 +37,65 @@ A large stage can be split into several sessions, each producing a separately
 verifiable result: for example, the model and migrations first, then seeding and
 integrity checks. Do not ask the agent to implement the entire project in one go.
 
+## Branch and PR workflow
+
+Use `main` plus short task branches. Each branch should produce one coherent,
+reviewable result. A small stage can fit in one PR; split larger stages into
+independent tasks, such as order details, product filtering and order deletion.
+A permanent `develop` branch is unnecessary for this project.
+
+1. Inspect `git status --short` and the handoff. If continuing an unfinished task,
+   use its existing branch. Preserve staged and unstaged changes.
+2. For a new task with a clean working tree, update `main` and create a branch:
+
+   ```sh
+   git fetch origin
+   git switch main
+   git pull --ff-only origin main
+   git switch -c feat/order-details
+   ```
+
+   Use `feat/`, `fix/` or `docs/` names in Pi. Codex uses names such as
+   `codex/feat-order-details`. If local `main` has diverged or changes prevent
+   switching, inspect and resolve the situation without discarding user work.
+
+3. Implement the bounded task, add relevant tests and make meaningful commits.
+   Update the handoff in the same branch. Run the checks required by `AGENTS.md`;
+   documentation-only edits need formatting and diff checks.
+4. When publishing is authorized, push the task branch:
+
+   ```sh
+   git push -u origin feat/order-details
+   ```
+
+   Open a draft PR from that branch into `main`. Describe what changed, why,
+   verification results and remaining limitations. Provide its URL to the user.
+   If PR creation is unavailable, report the limitation and provide a compare URL.
+
+5. Review the diff and behavior. Address feedback on the same branch, rerun checks
+   affected by fixes, and mark the PR ready when review and checks are complete.
+   The agent must obtain user authorization before merging.
+6. Prefer **Squash and merge**, yielding one completed-task commit in `main`.
+   After the merge is confirmed, update local `main` with `git pull --ff-only`.
+   Delete the merged local and remote task branch when authorized. Start the
+   next independent task from the updated `main`.
+
+Do not push task commits directly to `main`, force-push by default, enable
+auto-merge without authorization, or delete unmerged branches. Branch protection
+and required CI checks can enforce the workflow on GitHub; documenting it does
+not configure those settings.
+
+Include the branch, PR URL when available, actual check results and next action
+in the handoff. Distinguish these states explicitly:
+
+- Implemented and verified on the task branch; PR pending review or merge.
+- Merged into `main`; ready for subsequent independent work.
+
+A stage is complete only when every task meets its completion criteria and has
+been merged. Commit the pre-merge handoff with the task; record the confirmed
+merge in the next handoff update rather than opening a separate PR just to record
+the merge. Session history and `/fork` do not create Git branches.
+
 ## Continuing and switching sessions
 
 - `pi -c` continues the most recent session; `pi -r` lets you select a saved one.
