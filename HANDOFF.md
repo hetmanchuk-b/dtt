@@ -7,9 +7,11 @@ Stage 6 and deployment have not started. Communicate in Russian; docs are Englis
 Do not start Stage 6 without a new user request.
 
 Tasks 5.1–5.2 are confirmed merged into main as `c75b6ff` (PR #2) and `83eaf99`
-(PR #3); their task branches were removed after merge. Current Task 5.3 branch:
-`codex/feat-order-deletion`, based on updated main. It has not been pushed/merged.
-Inspect `git status --short`/history and preserve existing work before editing.
+(PR #3); their task branches were removed after merge. Task 5.3 implementation:
+`ecd56c1` on `codex/feat-order-deletion`, based on updated main. The user authorized
+its merge; this handoff update prepares that PR merge. Confirm its outcome from
+Git/main history before the next task. Inspect `git status --short` and preserve
+existing work before editing.
 Scope/status: `docs/implementation-plan.md`; current evidence:
 `docs/acceptance.md#task-53-and-stage-5-gate`.
 
@@ -117,9 +119,9 @@ internal db:5432. Normal volume preserved. Startup never migrates/seeds or
 rewrites data. Ordinary shutdown: docker compose down without -v.
 Secrets stay only in ignored .env; never print/commit them.
 
-Stage 5 is verified locally; Task 5.3 is not merged and deployment is pending.
-Publish/merge Task 5.3 only with user authorization; start the next independent
-task from updated main after merge.
+Stage 5 is verified locally and deployment is pending. Publishing/merging Task 5.3
+is user-authorized; start the next independent task from updated main after the
+confirmed merge.
 Next is **Stage 6: authenticated active-tab counter**, after a new implementation
 request. Later stages own Overview chart/map/reset UI and free deployment.
 

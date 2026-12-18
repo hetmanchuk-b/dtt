@@ -4,7 +4,8 @@
 
 Status: Completed locally (2026-12-18). **Stage 5 is complete locally**: Tasks
 5.1–5.3 and the stage gate passed. Tasks 5.1–5.2 are merged (`c75b6ff`, `83eaf99`);
-Task 5.3 is not yet published/merged. Stage 6 and deployment have not started.
+Task 5.3 merge status is separate from this local verification evidence.
+Stage 6 and deployment have not started.
 
 ### Implemented and verified
 
