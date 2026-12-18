@@ -1,5 +1,88 @@
 # Acceptance evidence
 
+## Task 7.1 — Overview summary and lazy chart
+
+Status: Completed locally (2026-12-19) on `codex/overview-summary-chart`, not merged.
+Stage 7 remains in progress; map/reset UI and its integration gate are not started.
+Stages 1–6 and the Stage 7 plan are merged (`7ce947c`, `75b4187`).
+
+### Implemented and verified
+
+- Extended the existing authenticated Overview route with a real total and semantic
+  table of product counts by type. `overviewSummary` derives one deterministic,
+  locale-independent model from the full successfully loaded products resource.
+  Domain type names are unchanged; Products' saved filter never narrows the model.
+  Pending/error/idle/unrelated resources are not treated as an empty dataset.
+  Empty success shows zero and an explicit empty state without loading the chart.
+- Selected and pinned **Chart.js 4.6.3** (registry stable version verified during
+  implementation), adding only it and `@kurkle/color` to the lockfile. Only the bar
+  controller/element/category/linear modules are registered; no Vue wrapper or
+  chart-wide auto registration. Existing resolutions/workspace/Vuex patch preserved.
+  Official references: [integration/tree shaking](https://www.chartjs.org/docs/latest/getting-started/integration.html)
+  and [instance update/destroy API](https://www.chartjs.org/docs/latest/developers/api.html).
+- The adapter is dynamically imported only in the mounted browser widget. The page,
+  title, inventory states and complete text summary remain SSR-visible. Canvas is
+  decorative with `aria-hidden`, not a second incomplete accessibility representation.
+  Bootstrap/scoped styles, stable 20rem chart height, narrow wrapping and live
+  reduced-motion preference follow the Modern Web Guidance accessibility guide;
+  no volatile canvas APIs are used.
+- Data/locale/motion changes update the existing chart instance; disposal destroys it,
+  removes the media listener and ignores delayed imports. Local loading, failed
+  imports/renders/updates and Retry never hide the summary. The existing inventory
+  wake deliberately hides pending reads and therefore disposes/recreates the widget;
+  no inventory-controller or session runtime behavior was changed.
+- Independent read-only review found a P2 context-less render leak: Chart.js can
+  register an instance with `canvas=null`, invisible to `getChart(originalCanvas)`.
+  Fixed by destroying the returned instance directly, with lookup only for thrown
+  constructors. A real Chart.js regression checks an unchanged instance registry
+  after three failed context attempts. Follow-up review found no remaining concrete
+  defects; reviewers did not run the checks independently.
+- Added `scripts/check-overview.mjs` to the existing isolated session harness. It
+  asserts its random `session_` schema before destructive checks and restores only
+  those isolated baseline data. It verifies all-locale direct SSR without JS,
+  hydrated chart/summary agreement despite a saved Products filter, actual painted
+  canvas pixels, 390px layout, reduced motion, repeat navigation, observer/listener
+  cleanup, real deletion followed by wake/navigation, import failure/Retry,
+  null-context render failure/Retry, and held imports released after leave/logout.
+- Production build/network evidence identifies `/_nuxt/CT26ORVa.js`, **142,483 bytes**,
+  containing the renderer and tree-shaken library. It is requested on Overview but
+  absent on Login/Orders/Products, each in a fresh context including a two-second
+  idle opportunity for visible-link prefetch. No global routing/prefetch/SSR change
+  was needed. Screenshot `inventory-overview-narrow.png` in OS temp was inspected.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test` (**151 tests / 28 files**) and `pnpm build` passed.
+  Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
+  Prettier normalized checkout line endings; unrelated files have no content diff.
+- Full isolated `scripts/check-session.mjs` passed against the production build,
+  including existing session/SSR/inventory/preferences/deletion/tab-counter checks
+  and new Overview phases. No browser runtime/hydration errors. A resize assertion
+  initially ran before Chart.js's observer settled; it now polls observable layout.
+  The existing navigation/wake overlap check also initially failed: it released the
+  held destination GET before the wake's asynchronous session check finished.
+  It now awaits the shared session refresh before release, preserving the intended
+  overlap assertion without changing application behavior; the full rerun passed.
+- Integration wrapper loads ignored `.env` and passes local DATABASE_URL as
+  TEST_DATABASE_URL only in the child environment; it prints no credentials.
+  Only the harness's own random schema is deleted/reset, never normal/public data.
+- `docker compose up --build -d` passed with frozen installs and the existing volume
+  preserved. Rebuilt port-3000 production passed `pnpm test:ssr` (30 mixed requests),
+  `pnpm test:socket` and `pnpm test:secrets`. Compose remains running.
+
+### Limits and next action
+
+- Full `test:realtime`, `test:db` and `test:api` were not rerun for this UI-only task;
+  previous evidence remains historical. New browser checks use local production
+  Chromium, not Firefox/WebKit, assistive technologies or public hosting/proxies.
+  Native browser observer/canvas cleanup plus unit lifecycle/registry tests are not
+  a heap-profile proof of every internal Chart.js resource.
+- No map, reset UI, extra API/cache, domain socket events, deployment, paid service
+  or excluded controls added. Stage 7 completion still requires Tasks 7.2–7.4.
+  Publish/merge 7.1 only when authorized; begin 7.2 only after that merge and a new
+  implementation request.
+
 ## Task 6.3 and Stage 6 gate
 
 Status: Completed locally (2026-12-19). **Stage 6 is complete locally**: Tasks

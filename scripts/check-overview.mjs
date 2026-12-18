@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { expect } from '@playwright/test'
 import { resetDemo } from '../server/database/demo.mjs'
@@ -364,12 +365,16 @@ export async function checkOverview({
         )
         await tab.setViewportSize({ width: 390, height: 844 })
         await rendered(tab)
-        assert.equal(
-          await tab.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-          true,
-        )
+        await expect
+          .poll(() =>
+            tab.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          )
+          .toBe(true)
+        const artifact = join(tmpdir(), 'inventory-overview-narrow.png')
+        await tab.screenshot({ path: artifact, fullPage: true })
+        console.log(`Overview visual artifact: ${artifact}`)
         const canvas = await chart(tab).locator('canvas').elementHandle()
         await tab.waitForTimeout(100)
         const first = await pixels(tab)
@@ -420,8 +425,8 @@ export async function checkOverview({
           await chart(tab)
             .locator('canvas')
             .evaluate((element, old) => element === old, canvas),
-          true,
-          'Refresh updates the mounted chart instead of replacing its canvas',
+          false,
+          'Existing inventory wake hides the pending read and disposes the old chart',
         )
         await expect
           .poll(async () => (await pixels(tab)).hash)
@@ -457,6 +462,37 @@ export async function checkOverview({
         await summary(first, all)
         await expect(first.getByTestId('chart-retry')).toBeEnabled()
         await ctx.unroute('**/_nuxt/*.js*')
+        await first.getByTestId('chart-retry').click()
+        await rendered(first)
+        await summary(first, all)
+        await ctx.close()
+      },
+    )
+    await check(
+      'real canvas render failure preserves summary and retries cleanly',
+      async () => {
+        const ctx = await context({ reducedMotion: 'reduce' })
+        await ctx.addInitScript(() => {
+          const getContext = HTMLCanvasElement.prototype.getContext
+          window.__denyChartContext = true
+          HTMLCanvasElement.prototype.getContext = function (...args) {
+            if (
+              window.__denyChartContext &&
+              this.closest('[data-testid="product-type-chart"]')
+            )
+              return null
+            return getContext.apply(this, args)
+          }
+        })
+        const first = await page(ctx)
+        await first.goto(`${origin}/overview`)
+        await expect(chart(first)).toHaveAttribute('data-chart-status', 'error')
+        await summary(first, all)
+        await first.getByTestId('chart-retry').click()
+        await expect(chart(first)).toHaveAttribute('data-chart-status', 'error')
+        await first.evaluate(() => {
+          window.__denyChartContext = false
+        })
         await first.getByTestId('chart-retry').click()
         await rendered(first)
         await summary(first, all)

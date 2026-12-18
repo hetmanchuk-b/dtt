@@ -11,6 +11,7 @@ import { checkInventorySsr } from './check-ssr.mjs'
 import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkProducts } from './check-products.mjs'
+import { checkOverview } from './check-overview.mjs'
 import { checkDeletion } from './check-deletion.mjs'
 import { checkTabs } from './check-tabs.mjs'
 import {
@@ -312,6 +313,14 @@ try {
     check,
     clientErrors,
   })
+  await checkOverview({
+    browser,
+    origin,
+    database,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
   await checkDeletion({
     browser,
     origin,
@@ -471,7 +480,15 @@ try {
           .getByRole('link', { name: 'Продукты', exact: true })
           .evaluate((link) => link.click())
         await expect.poll(() => requests).toBe(1)
-        await tab.evaluate(() => window.dispatchEvent(new Event('focus')))
+        await tab.evaluate(async () => {
+          window.dispatchEvent(new Event('focus'))
+          // Wake revalidates the session before asking inventory to load. Keep
+          // the destination GET pending until that shared check has completed;
+          // releasing earlier tests an ordinary subsequent refresh, not overlap.
+          await document
+            .querySelector('#__nuxt')
+            .__vue_app__.config.globalProperties.$session.refresh()
+        })
         release()
         await expect(tab).toHaveURL(`${origin}/products`)
         await expect(tab.locator('[data-product-id]')).toHaveCount(20)

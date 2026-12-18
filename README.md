@@ -4,7 +4,7 @@ Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
 Stages 1–4 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
 authentication, protected REST, cross-tab session lifecycle and an authenticated
 RU/EN/UK shell. Orders/Products render real inventory through SSR and
-isolated Vuex hydration; Overview currently shows a product count. The shell has
+isolated Vuex hydration; Overview has a full product-type summary and lazy chart (Task 7.1). The shell has
 language persistence, a browser-local 24-hour clock, responsive keyboard navigation
 and reduced-motion-aware transitions. `/` redirects to Orders or Login.
 Task 5.1 adds the Orders desktop layout, two UTC creation-date formats and
@@ -161,7 +161,12 @@ restore only the random test schema: native modal keyboard/cancel/pending behavi
 RU/EN/UK and narrow sizing, duplicate submissions, two-tab 404, exact remaining
 currency totals and cascade, failed/uncertain outcomes, late GET and DELETE races,
 failed reconciliation, hidden→visible refresh generations, Products filter repair
-and Overview count. The helper refuses non-test schemas. Tab-counter checks cover three authenticated
+and Overview count. Overview checks additionally cover real RU/EN/UK SSR summaries,
+Chart.js rendering, saved-filter independence, narrow/reduced-motion layouts,
+import/render failure and Retry, delayed imports after navigation/logout, resource
+teardown, and real deletion followed by wake/navigation refresh. Production chart
+chunks must stay absent from idle Login/Orders/Products, including link prefetch.
+The helpers refuse non-test schemas. Tab-counter checks cover three authenticated
 tabs across two browser sessions, SSR placeholders, no socket on login, the same
 WebSocket across protected navigation and hidden/visible lifecycle events, RU/EN/UK,
 narrow layout, same-browser logout and re-login while another browser stays counted.
@@ -257,14 +262,27 @@ Socket.io retries transport failures; terminal denials revalidate the existing
 session before a bounded reconnect attempt. Inventory still refreshes via HTTP,
 not socket broadcasts. See the [contract](docs/api.md#socketio-active-tab-contract).
 
+## Overview summary and chart
+
+Overview uses the current unfiltered products already loaded through Vuex. A
+semantic table and total are available in SSR; domain type names are not translated.
+The decorative Chart.js 4.6.3 bar chart imports only after the browser widget mounts,
+updates for current data/language/motion preferences, and disposes on route leave.
+Loading or chart failure never hides the summary; a failed chart has its own Retry.
+The chart chunk is not fetched on other pages, even during navigation-link prefetch.
+Empty inventory shows a textual empty state without importing the renderer. The
+existing inventory loading/error states remain distinct from an empty dataset.
+Map and shared demo-reset UI are not implemented yet.
+
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
 including the authenticated tab counter and Stage 6 integration gate. Local
-acceptance is separate from merge/public deployment. Next is Stage 7 (Overview
-chart/map/reset UI), after a new implementation request. Free-hosting deployment
-remains later-stage work.
+acceptance is separate from merge/public deployment. Task 7.1 (Overview summary
+and lazy chart) is complete locally, not merged; the rest of Stage 7 is pending.
+Next is Task 7.2 (demonstration map), only after 7.1 is merged and a new implementation
+request. Free-hosting deployment remains later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions
