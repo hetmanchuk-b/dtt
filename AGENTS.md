@@ -5,8 +5,9 @@
 - Work from the repository root. Communicate with the user in Russian.
 - Read `HANDOFF.md` and inspect `git status --short` before changing files.
   Preserve existing staged and unstaged work; do not reset or overwrite it.
-- Read `docs/scope.md` for agreed behavior and exclusions, then only the relevant
-  stage in `docs/implementation-plan.md`. Read source files before editing them.
+- Read `docs/scope.md` for agreed behavior and exclusions, then the shared rules
+  in `docs/implementation-plan/index.md` and only the relevant stage file linked
+  there. Read source files before editing them.
 - Load other context on demand: `GLOSSARY.md` for domain terms,
   `docs/adr/` for architectural decisions, `docs/acceptance.md` for past evidence.
 - Explicit current user instructions take precedence over these files. If code

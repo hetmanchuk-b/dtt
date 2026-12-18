@@ -8,7 +8,7 @@ assignment, transcribed from `JavaScript _ VueJS.pdf` into
 transcription. Middle and Middle+ additions are outside the agreed scope.
 
 The user confirmed the final product scope. Follow the dependency-based
-[implementation plan](implementation-plan.md), which deliberately contains no
+[implementation plan](implementation-plan/index.md), which deliberately contains no
 calendar schedule, duration estimates or deadline-based prioritization.
 
 ## Deadline
