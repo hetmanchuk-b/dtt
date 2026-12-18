@@ -21,9 +21,16 @@ export default defineNuxtPlugin({
         cookie.value = locale
       },
     })
-    // Do not reconcile client cookie/storage before hydration finishes.
+    // Root mount can precede a suspended route's hydration. Do not let a saved
+    // filter change its SSR rows until both root mount and route hydration finish.
     if (import.meta.client)
-      nuxtApp.hook('app:mounted', () => preferences.restore())
+      nuxtApp.hook('app:mounted', () => {
+        if (nuxtApp.isHydrating)
+          nuxtApp.hooks.hookOnce('app:suspense:resolve', () =>
+            preferences.restore(),
+          )
+        else preferences.restore()
+      })
     return { provide: { preferences } }
   },
 })

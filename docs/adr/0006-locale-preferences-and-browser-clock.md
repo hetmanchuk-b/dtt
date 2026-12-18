@@ -19,8 +19,12 @@ Cookie/storage disagreement must not produce hydration warnings or shared state.
   cookie; otherwise it uses `ru`. Browser language headers and query parameters
   do not override that decision. Locale-dependent session pages remain private/
   no-store and vary on Cookie through the existing session middleware.
-- The client hydrates the server snapshot unchanged. Only after `app:mounted`
-  does a valid `inventory:locale` localStorage value override the SSR locale.
+- The client hydrates the server snapshot unchanged. Only after both root mount
+  and initial route hydration does a valid `inventory:locale` localStorage value
+  override the SSR locale. Task 5.2's direct Products browser regression showed
+  that Nuxt's `app:mounted` can precede suspended route hydration. The preference
+  plugin now checks `isHydrating` at `app:mounted`: if true, it restores once on
+  `app:suspense:resolve`; otherwise it restores immediately.
   Missing/invalid/unreadable storage retains that SSR locale. The resolved value
   is mirrored to localStorage and a one-year, Path=/, SameSite=Lax locale cookie.
   Writes are best-effort; denied storage/cookies do not break in-memory choices.
@@ -28,8 +32,12 @@ Cookie/storage disagreement must not produce hydration warnings or shared state.
 - `inventory:product-type` stores only `all`, `Monitors`, `Laptops` or `Keyboards`.
   Missing/invalid/unreadable values become `all`. Validation happens before Vuex
   updates and persistence; there is no filter cookie or control in Task 4.3.
-  Stage 5 handles a saved known type absent from current inventory. Logout does
-  not erase non-sensitive preferences. Cross-tab live preference synchronization
+  Task 5.2's Products selector filters the full loaded list locally without
+  additional API requests. Its options derive from current unfiltered data;
+  after a successful product load an absent saved type falls back to `all`,
+  persisted best-effort. Pending/error/cleared/non-product resources never prove
+  absence and do not reset the preference. SSR always uses `all`, with no filter
+  cookie. Logout does not erase non-sensitive preferences. Cross-tab live preference synchronization
   is not required; each mounted tab keeps its own current choices.
 - All visible shell/login/validation/API messages use the request-local locale.
   Product/order titles and product-type domain values remain unchanged. Money

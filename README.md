@@ -10,7 +10,9 @@ and reduced-motion-aware transitions. `/` redirects to Orders or Login.
 Task 5.1 adds the Orders desktop layout, two UTC creation-date formats and
 keyboard-accessible selected-order details (beside the list, below it on narrow
 screens), with independent loading/retry and stale-request cancellation.
-Products/filter and confirmed deletion remain Tasks 5.2–5.3; deployment is pending.
+Task 5.2 adds the semantic Products table with a persisted local type filter,
+explicit total/filtered counts and keyboard-usable scrolling. Confirmed deletion
+and refresh consistency remain Task 5.3; deployment is pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -81,8 +83,8 @@ Prices are independent USD/UAH integer minor units in PostgreSQL; sums are exact
 JSON uses fixed-two-decimal strings for monetary values, not JavaScript numbers.
 Creation dates are UTC instants; warranty boundaries are inclusive calendar dates.
 See [ADR 0003](docs/adr/0003-inventory-storage-and-reset.md) for the field mapping,
-locking, lifecycle and date/precision contracts. Order details use the bundled
-local product placeholder; no remote product-image requests are needed.
+locking, lifecycle and date/precision contracts. Product rows and order details
+use the bundled local product placeholder; no remote image requests are needed.
 
 ## Verification
 
@@ -148,8 +150,13 @@ keyboard menu/Escape/focus and reduced/full motion. Orders checks additionally
 cover selected/empty order details and ownership, two UTC date formats, narrow
 stacking, selection/close/retry focus, 404 recovery, wake revalidation and delayed
 responses after switching selection, closing, leaving the route or logging out.
-It does not use the normal app
-database or claim deployment verification. Only non-sensitive transient notices use storage;
+Products checks cover SSR `all` followed by the saved post-hydration filter,
+local filtering without additional requests, counts/ownership/exact prices,
+RU/EN/UK warranty dates, keyboard scrolling on narrow screens, reload/logout/login
+persistence, invalid/missing/denied storage, pending/error preservation and
+successful missing-type/empty-inventory repair. The harness does not use the normal
+app database or claim deployment verification. Only preferences and non-sensitive
+transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
 
@@ -165,10 +172,17 @@ Russian. After hydration, a valid `inventory:locale` localStorage value wins and
 repairs that cookie mirror. Missing/invalid/unavailable storage retains the SSR
 language; blocked writes do not prevent changing the in-memory language.
 
-`inventory:product-type` stores only a validated future filter preference; its
-control and inventory filtering are Stage 5 work. Logout preserves preferences.
-Neither storage nor the locale cookie contains authentication data. Open tabs do
-not live-synchronize preference changes.
+Products filters the already loaded full inventory locally; changing type sends
+no API request. `inventory:product-type` stores only `all`, `Monitors`, `Laptops`
+or `Keyboards`. SSR always shows all products and hydrates unchanged. Preferences
+restore only after root mount and initial route hydration both finish; a saved
+filter then applies. Options derive from the full, successfully loaded inventory.
+A saved type that no longer exists falls back to `all` and repairs storage
+best-effort; pending/failed/cleared lists never trigger that repair. Empty and
+no-matching states are distinct, and total/filtered counts are labelled.
+
+Logout preserves preferences. Neither storage nor the locale cookie contains
+authentication data. Open tabs do not live-synchronize preference changes.
 
 Warranty dates retain their calendar day regardless of timezone. Creation dates
 are localized in UTC (labeled UTC); the live top-menu date/time uses the browser's
@@ -179,14 +193,23 @@ See [ADR 0006](docs/adr/0006-locale-preferences-and-browser-clock.md).
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Task 5.1 is complete locally;
-next is Task 5.2 (Products layout and persisted type filtering), followed by 5.3
-(confirmed order deletion and refresh consistency). Active-tab counting remains Stage 6.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Tasks 5.1–5.2 are complete locally;
+next is Task 5.3 (confirmed order deletion and refresh consistency).
+Active-tab counting remains Stage 6.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls; order-delete actions
 arrive only with their working confirmation in 5.3. Counts are real. The reduced
 list keeps readable titles and totals rather than hiding them; details show the
 actual product type, not an invented availability status. Domain images use a
-local placeholder. Existing locale/logout controls remain available. Free-hosting deployment (Render + Neon) remains pending;
-local build/container verification does not prove deployment.
+local placeholder. Existing locale/logout controls remain available.
+
+Products follows screenshot 3's row/column structure, type selector and scrolling,
+with visible semantic column headers and full wrapping titles instead of inert
+links. Only agreed fields are shown: title, type, warranty, independent prices and
+related order title. No specification filter, group/user/status fields or product
+delete action is added. Narrow screens keep the same table in a bounded scroll
+region, not a separate mobile card design.
+
+Free-hosting deployment (Render + Neon) remains pending; local build/container
+verification does not prove deployment.

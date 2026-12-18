@@ -294,7 +294,7 @@ Status: Completed locally (2026-12-18). See [evidence](acceptance.md#task-43).
 
 ## Stage 5 — Orders and Products
 
-Status: In progress. Task 5.1 is complete locally; Tasks 5.2–5.3 are pending.
+Status: In progress. Tasks 5.1–5.2 are complete locally; Task 5.3 is pending.
 The Stage 5 completion gate has not been run as a completed-stage gate.
 
 ### Dependencies, boundaries and existing foundation
@@ -364,7 +364,10 @@ from local acceptance.
 
 ### Task 5.2 — Products table and persisted type filter
 
-Status: Pending. Depends on Task 5.1 and its shared presentation helpers.
+Status: Completed locally (2026-12-18). Depends on Task 5.1 and its shared
+presentation helpers. See [verification evidence](acceptance.md#task-52).
+Task 5.1 was merged as `c75b6ff`; Task 5.2 merge status remains separate from
+local acceptance.
 
 #### Work
 

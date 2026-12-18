@@ -1,5 +1,85 @@
 # Acceptance evidence
 
+## Task 5.2
+
+Status: Completed locally (2026-12-18); merge status is separate from this local
+verification evidence. Task 5.1 was merged into main as `c75b6ff` (PR #2).
+Stage 5 remains in progress; Task 5.3 and deployment have not started.
+No public deployment is claimed.
+
+### Implemented and verified
+
+- `app/pages/products.vue` now hosts `ProductsWorkspace.vue` and `ProductTable.vue`:
+  scoped Bootstrap-based table with visible column headers, row-header titles,
+  type, warranty start/end, exact independent USD/UAH prices and related order
+  title. Domain titles/types/decimal strings remain unchanged. Dates reuse the
+  calendar-only UTC adapter; bundled decorative placeholder images have fixed sizes.
+- Caption-labelled, described, focusable scroll region supports native arrow-key
+  scrolling without whole-page overflow. Sticky column headers stay within its
+  bounded vertical scrolling area. Narrow screens retain the same semantic table,
+  not a mobile card design. Long titles wrap in their columns, not disappear behind
+  ellipses. Checked screenshots at 1920px and 390px against reference 3.
+- The native labelled type selector uses the existing validated preference
+  controller/storage key. `app/inventory/product-filter.ts` derives options from
+  the full unfiltered successful list, filters locally without mutation or API
+  requests, and repairs absent saved types only when that data proves absence.
+  Total and shown counts are labelled; empty inventory and no matches are distinct.
+- SSR always renders `all`; the saved filter applies only after unchanged initial
+  hydration. An absent known type falls back to `all` with best-effort persistence.
+  Pending/error/cleared/non-product states preserve the saved preference. Reload,
+  logout/login, missing/invalid/denied storage and restored inventory are covered.
+  A disappearing focused table scroll region returns focus to the stable selector.
+- Browser checks exposed a real Nuxt lifecycle issue: root `app:mounted` can occur
+  before a suspended route finishes hydration. Restoring storage at that earlier
+  point changed SSR rows and caused a mismatch. `app/plugins/preferences.ts` now
+  restores after root mount and, if needed, one `app:suspense:resolve`, with
+  `isHydrating` guarding the already-resolved case. ADR 0006 records this correction;
+  locale/session/preference regressions pass with the new ordering.
+- No deletion/confirmation, specification filter, group/user/status controls,
+  sorting, new mobile design, chart/map/reset/counter UI or domain sockets.
+  No backend/API, dependency or lockfile changes. Modern Web Guidance informed
+  table semantics, native controls, bounded scrolling and keyboard focus handling.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint` (no warnings),
+  `pnpm format:check`, `pnpm typecheck`, `pnpm test`: **84 tests / eighteen files**,
+  and `pnpm build` passed. Node 26.15.0 / pnpm 12.29.0.
+- New component/pure tests cover all types, counts/options, immutability, exact
+  price/calendar rendering, semantic table labels, pending/error/non-product
+  preservation, type removal/empty data, storage failures and logout retention.
+  Independent review identified an initial-known-but-absent restoration coverage
+  gap; added that regression. Read-only follow-up found no concrete defects.
+- Expanded isolated Chromium `scripts/check-session.mjs` suite passes with the new
+  `scripts/check-products.mjs`: initial SSR `all` then saved filter with no hydration
+  errors, all types and unchanged full state, no filter-only requests, actual counts/
+  ownership/prices, RU/EN/UK labels/warranties in America/Los_Angeles, narrow native
+  keyboard scrolling/focus/reduced motion, service failure/retry, pending preference
+  preservation, missing-type/empty repair and restored options, persisted reload,
+  missing/invalid/denied storage and real logout/login in an independent session.
+  Existing Orders/session/preferences tests passed; the title-invariance browser
+  test now targets semantic product-title spans instead of obsolete h2 elements.
+- Initial browser runs caught the lifecycle defect above and test timing/locator
+  issues: a Nuxt route announcer also has role=status, and SSR controls can precede
+  event-handler installation. Scoped the empty-state locator and waited for mount
+  before storage-failure interactions. Final full run has no runtime/hydration errors.
+- Ran integration scripts through `node --env-file=.env --input-type=module`, setting
+  `TEST_DATABASE_URL` from the local `DATABASE_URL` in memory without printing it.
+  Isolated `check-session.mjs`, `check-database.mjs` and `check-api.mjs` passed;
+  random schemas/processes were cleaned up. No destructive check used normal data.
+- `docker compose up --build -d` rebuilt/restarted the service with its volume
+  preserved. Production `pnpm test:ssr` (30 mixed locale/auth/anonymous requests),
+  `pnpm test:socket` and `pnpm test:secrets` passed. Full formatting and diff checks
+  passed. No public hosting was configured or verified.
+
+### Limits and next action
+
+- Chromium/local HTTP evidence only, not Firefox/WebKit, real screen-reader
+  testing, deployed HTTPS or public hosting. Existing css.devSourcemap deprecation
+  remains; secret scan checks exact configured values only.
+- Publish/merge Task 5.2 only with user authorization, then start Task 5.3 from
+  updated main after a new implementation request. Stage 5 is not complete.
+
 ## Task 5.1
 
 Status: Completed locally (2026-12-18); merge status is separate from this local
