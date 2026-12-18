@@ -75,9 +75,13 @@ export function createOrderDetailController(options: {
   return {
     clear,
     // List refresh clears old render data, but retains intent until its result.
-    pause() {
+    pause(unavailable = false) {
       cancel()
-      options.replace({ id: selected, status: 'idle', order: null })
+      options.replace({
+        id: selected,
+        status: unavailable && selected !== null ? 'error' : 'idle',
+        order: null,
+      })
     },
     async load(id: number) {
       if (disposed) return

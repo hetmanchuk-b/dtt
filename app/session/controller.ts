@@ -213,6 +213,9 @@ export function createSessionController(options: {
   }
   return {
     refresh,
+    // Public local epoch only, never a credential. Mutations can reject a result
+    // captured before login/logout or a cross-tab session-change notification.
+    contextVersion: () => revision,
     // A protected API's 401 is authoritative too; do not retain inventory.
     unauthenticated() {
       if (!disposed) forget()

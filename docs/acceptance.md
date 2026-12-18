@@ -1,5 +1,111 @@
 # Acceptance evidence
 
+## Task 5.3 and Stage 5 gate
+
+Status: Completed locally (2026-12-18). **Stage 5 is complete locally**: Tasks
+5.1–5.3 and the stage gate passed. Tasks 5.1–5.2 are merged (`c75b6ff`, `83eaf99`);
+Task 5.3 is not yet published/merged. Stage 6 and deployment have not started.
+
+### Implemented and verified
+
+- `OrderList.vue` has working per-order delete actions. `OrderDeleteDialog.vue`
+  uses native `showModal()`, safe Cancel autofocus, a labelled title/count warning,
+  bounded scrolling/viewport size, native focus containment and platform cancel.
+  The target's current detail snapshot is checked before enabling DELETE, including
+  zero products. Controls stay in predictable positions; pending submission disables
+  repeat clicks and user dismissal using closedby plus cancel-event fallback guard.
+- New `app/inventory/order-deletion.ts` keeps operation state local and separate
+  from list loading. Existing cookie/custom-header transport and eight-second
+  deadline have no automatic mutation retry. Ordinary rejection preserves the list
+  and requires a new detail read; missing targets notify/refresh; 401 invalidates
+  auth. Lost/malformed responses are explicitly uncertain and cannot immediately
+  submit DELETE again: Check outcome first reads/reconciles authoritative data.
+- Revision/abort and public local session-epoch guards discard stale completion
+  after cancellation, navigation, logout/expiry or changed session context. No
+  credentials, raw transport envelopes or new browser-storage state are introduced.
+  Aborting client work is not treated as server rollback; the server may commit.
+- Inventory mutation completion invalidates old GETs and removes the known deleted
+  order/owned products immediately. One request-local last successful public
+  snapshot handles a wake that temporarily cleared the list. Follow-up reads can
+  preserve the updated view on failure and offer an explicit warning/retry, not
+  resurrect a confirmed deletion. Auth clear/disposal forgets that snapshot; a
+  later genuinely fresh reset response may legitimately restore baseline IDs.
+- Same-resource in-flight reads and overlapping focus/pageshow/visibility bursts
+  share work. `app/inventory/wake.ts` treats a separate hidden→visible cycle as a
+  new generation, invalidating pre-hide requests even if still in flight. It
+  resolves the destination after session validation and keeps existing listener
+  cleanup, without polling or Socket.io domain events.
+- Successful list refresh revalidates selected details and an open confirmation;
+  failed refresh gives a usable modal error/Retry, not infinite loading. Pending
+  DELETE is not canceled by background reads. Native close restores a surviving
+  invoker; removed invokers fall back to the refreshed row or Orders heading.
+  Retry/Check/pending controls move focus to stable dialog status before removal.
+- Real isolated deletions verify both populated and empty orders, atomic cascade,
+  remaining exact USD/UAH totals, disappearance of a product type and persisted
+  filter repair, Products refresh and the Orders → Overview count flow. No chart
+  was added early: later chart UI must derive from this same refreshed product data.
+- All four supplied layouts were checked through the existing Orders/Products
+  visual artifacts and the new desktop/narrow confirmation checks. RU/EN/UK,
+  long titles, native keyboard use, no whole-page overflow and reduced motion
+  remain usable. README records deliberate excluded controls and modal differences.
+  Modern Web Guidance informed native modal/focus and scroll containment choices.
+- Decisions: [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md).
+  No backend/API, dependency, lockfile, chart/map/reset/counter UI or paid service
+  changes. PostgreSQL's existing transaction/FK cascade remains authoritative.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint` (no warnings),
+  `pnpm format:check`, `pnpm typecheck`, `pnpm test`: **114 tests / twenty-one files**,
+  and `pnpm build` passed. Node 26.15.0 / pnpm 12.29.0.
+- New controller/component regressions cover verified counts, cancel/no DELETE,
+  repeat submission, pending dismiss guard, HTTP 403/404/401/503, uncertainty and
+  explicit reconciliation, changed session context, late/aborted/disposed work,
+  failed reconciliation without row resurrection, exact owned-product removal,
+  wake coalescing/generations, modal Retry/Check focus and background-list failure.
+- Full isolated Chromium `check-session.mjs` passes with `check-deletion.mjs`,
+  including actual two-tab DELETE 404; safe Cancel/Tab/Escape and pending Escape;
+  successful populated/empty cascade and exact totals; transport failure before
+  send and after server commit; service/list failures with modal retry; failed
+  reconciliation plus a held pre-delete GET; another visibility cycle with an
+  external deletion; vanished type/Products/Overview; and a held completed DELETE
+  after route change or real logout in an independent browser session.
+- All original session/Orders/Products/preferences/SSR tests pass, including
+  30 mixed authenticated/anonymous locale SSR requests and the separate 24 mixed
+  locale requests. Final run has no browser runtime or hydration errors. Test
+  updates account for native browser-chrome focus stops, focus fallback when a
+  background refresh removed the invoker, closed-dialog content and intentional
+  coalescing of a pending destination GET (one request, not the previous two).
+- Independent review found a lost new-visibility refresh, permanent modal loading
+  after list failure and disappearing Retry focus. Fixed all three, added unit and
+  real-browser regressions, and obtained a read-only follow-up with no new concrete
+  defects. Initial formatting failures were fixed before final passing checks.
+- Integration commands used `node --env-file=.env --input-type=module`, setting
+  `TEST_DATABASE_URL` from the local `DATABASE_URL` in memory and importing
+  `check-session.mjs`, `check-database.mjs`, `check-api.mjs`. All passed, including
+  database transactions/constraints/exact totals and protected API/auth/socket
+  contracts. The destructive browser helper additionally refuses schemas not
+  matching the generated `session_<uuid>` pattern. Schemas/processes cleaned up;
+  normal inventory and public data were never destructively tested or reset.
+- `docker compose up --build -d` rebuilt/restarted the production stack with volume
+  preserved. Production `pnpm test:ssr`, `pnpm test:socket` and `pnpm test:secrets`
+  passed against port 3000. Formatting/diff checks passed. Local build/container
+  evidence is not public deployment evidence.
+
+### Stage gate and limits
+
+- Selection, close, filtering, cancellation and confirmed deletion are verified
+  end to end, along with empty orders/inventory, long titles, failed reads/mutations,
+  navigation/wake freshness, SSR isolation, narrow layouts and excluded controls.
+  All required Stage 5 gate commands/scenarios passed; no unfinished Task 5 work.
+- Chromium/local HTTP only: no Firefox/WebKit, real assistive-technology, deployed
+  HTTPS or public-host verification. Native dialog may focus browser chrome during
+  Tab traversal; no custom trap was added. closedby and non-scrollable overscroll
+  behavior have browser support limits, with native modal/cancel guard as the base.
+- Existing css.devSourcemap deprecation remains; secret scan checks exact configured
+  values only. Next: publish/merge this task only with user authorization, then
+  begin Stage 6 from updated main after a new implementation request.
+
 ## Task 5.2
 
 Status: Completed locally (2026-12-18); merge status is separate from this local

@@ -70,6 +70,21 @@ describe('session state and async boundaries', () => {
     expect(parseSessionInfo({ user: {}, expiresAt: 'invalid' })).toBeNull()
   })
 
+  it('exposes a local mutation epoch that changes on cross-tab context signals, not ordinary refresh', async () => {
+    const h = harness(async () => ok())
+    h.controller.start(h.driver)
+    await h.controller.refresh()
+    const before = h.controller.contextVersion()
+    await h.controller.refresh()
+    expect(h.controller.contextVersion()).toBe(before)
+    h.receive('changed')
+    expect(h.controller.contextVersion()).toBeGreaterThan(before)
+    const changed = h.controller.contextVersion()
+    h.receive('logout')
+    expect(h.controller.contextVersion()).toBeGreaterThan(changed)
+    h.controller.dispose()
+  })
+
   it('preserves a validated session on service failure, but clears it on 401', async () => {
     const send = vi
       .fn<SessionTransport>()

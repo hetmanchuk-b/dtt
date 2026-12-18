@@ -28,7 +28,7 @@ export async function checkOrders({
     if (/hydration/i.test(message.text())) clientErrors.push('orders-hydration')
   })
   const row = (id) => tab.locator(`[data-order-id="${id}"]`)
-  const select = (id) => row(id).getByRole('button')
+  const select = (id) => row(id).locator('.order-select')
   const panel = tab.getByTestId('order-details')
   const navigate = (label) =>
     tab

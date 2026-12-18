@@ -47,6 +47,22 @@ const ru = {
   ORDER_DETAILS_UNAVAILABLE: 'Не удалось загрузить состав прихода.',
   EMPTY_ORDER_PRODUCTS: 'В этом приходе нет продуктов.',
   ORDER_REMOVED: 'Приход больше недоступен.',
+  DELETE_ORDER: 'Удалить приход',
+  CONFIRM_ORDER_DELETE: 'Удалить этот приход?',
+  CANCEL_DELETE: 'Отменить',
+  DELETE_WARNING_START: 'Также будут удалены продукты: ',
+  DELETE_WARNING_END: '. Это действие нельзя отменить.',
+  DELETE_REVALIDATE: 'Перед удалением необходимо проверить состав прихода.',
+  DELETING_ORDER:
+    'Удаление… Дождитесь результата; закрытие временно недоступно.',
+  DELETE_FAILED:
+    'Не удалось удалить приход. Повторно загрузите его перед новой попыткой.',
+  DELETE_UNCERTAIN:
+    'Результат удаления неизвестен: сервер мог выполнить запрос. Проверьте данные перед новой попыткой.',
+  CHECK_DELETE_RESULT: 'Проверить результат',
+  ORDER_DELETED: 'Приход и его продукты удалены.',
+  DELETE_RECONCILE_FAILED:
+    'Не удалось обновить список. Подтверждённые удаления сохранены; остальные данные могут быть устаревшими.',
   CREATED_LABEL: 'Дата создания',
   TOTALS_LABEL: 'Суммы',
   EMPTY_PRODUCTS: 'Продуктов пока нет.',
@@ -124,6 +140,21 @@ const en: Record<keyof typeof ru, string> = {
   ORDER_DETAILS_UNAVAILABLE: 'Could not load order details.',
   EMPTY_ORDER_PRODUCTS: 'This order has no products.',
   ORDER_REMOVED: 'The order is no longer available.',
+  DELETE_ORDER: 'Delete order',
+  CONFIRM_ORDER_DELETE: 'Delete this order?',
+  CANCEL_DELETE: 'Cancel',
+  DELETE_WARNING_START: 'Products that will also be deleted: ',
+  DELETE_WARNING_END: '. This action cannot be undone.',
+  DELETE_REVALIDATE: 'The order contents must be checked before deletion.',
+  DELETING_ORDER:
+    'Deleting… Wait for the result; closing is temporarily disabled.',
+  DELETE_FAILED: 'Could not delete the order. Reload it before trying again.',
+  DELETE_UNCERTAIN:
+    'The deletion outcome is unknown: the server may have completed it. Check the data before trying again.',
+  CHECK_DELETE_RESULT: 'Check outcome',
+  ORDER_DELETED: 'The order and its products were deleted.',
+  DELETE_RECONCILE_FAILED:
+    'Could not refresh the list. Confirmed deletions are retained; other data may be outdated.',
   CREATED_LABEL: 'Created',
   TOTALS_LABEL: 'Totals',
   EMPTY_PRODUCTS: 'There are no products yet.',
@@ -202,6 +233,22 @@ const uk: Record<keyof typeof ru, string> = {
   ORDER_DETAILS_UNAVAILABLE: 'Не вдалося завантажити склад надходження.',
   EMPTY_ORDER_PRODUCTS: 'У цьому надходженні немає продуктів.',
   ORDER_REMOVED: 'Надходження більше недоступне.',
+  DELETE_ORDER: 'Видалити надходження',
+  CONFIRM_ORDER_DELETE: 'Видалити це надходження?',
+  CANCEL_DELETE: 'Скасувати',
+  DELETE_WARNING_START: 'Також будуть видалені продукти: ',
+  DELETE_WARNING_END: '. Цю дію неможливо скасувати.',
+  DELETE_REVALIDATE: 'Перед видаленням потрібно перевірити склад надходження.',
+  DELETING_ORDER:
+    'Видалення… Дочекайтеся результату; закриття тимчасово недоступне.',
+  DELETE_FAILED:
+    'Не вдалося видалити надходження. Завантажте його знову перед новою спробою.',
+  DELETE_UNCERTAIN:
+    'Результат видалення невідомий: сервер міг виконати запит. Перевірте дані перед новою спробою.',
+  CHECK_DELETE_RESULT: 'Перевірити результат',
+  ORDER_DELETED: 'Надходження та його продукти видалено.',
+  DELETE_RECONCILE_FAILED:
+    'Не вдалося оновити список. Підтверджені видалення збережено; інші дані можуть бути застарілими.',
   CREATED_LABEL: 'Дата створення',
   TOTALS_LABEL: 'Суми',
   EMPTY_PRODUCTS: 'Продуктів поки немає.',

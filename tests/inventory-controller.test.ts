@@ -37,6 +37,7 @@ function setup(send: Parameters<typeof createInventoryController>[0]['send']) {
   const store = createAppStore()
   store.commit('patchSession', { status: 'authenticated' })
   const controller = createInventoryController({
+    state: () => store.state.inventory,
     authenticated: () => store.state.session.status === 'authenticated',
     replace: (state) => store.commit('replaceInventory', state),
     unauthenticated: () => store.commit('clearProtectedState', null),
@@ -156,6 +157,63 @@ describe('inventory state and lifecycle', () => {
     expect(store.state.inventory.status).toBe('error')
     controller.dispose()
     expect(store.state.inventory.status).toBe('idle')
+  })
+
+  it('coalesces overlapping reads and rejects a pre-deletion GET, even after a cleared wake', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let reads = 0
+    const { controller, store } = setup(async () => {
+      reads++
+      return reads === 1
+        ? { status: 200, body: { orders: [order] } }
+        : held.promise
+    })
+    await controller.load('orders')
+    const waking = controller.load('orders')
+    expect(controller.load('orders')).toBe(waking)
+    expect(reads).toBe(2)
+    controller.removeOrder(1)
+    expect(store.state.inventory).toMatchObject({ status: 'ready', orders: [] })
+    held.resolve({ status: 200, body: { orders: [order] } })
+    expect(await waking).toBe(false)
+    expect(store.state.inventory.orders).toEqual([])
+  })
+
+  it('retains a confirmed local deletion on reconciliation failure and accepts a later fresh reset', async () => {
+    let fail = false
+    const { controller, store } = setup(async () =>
+      fail
+        ? { status: 503, body: {} }
+        : { status: 200, body: { orders: [order] } },
+    )
+    await controller.load('orders')
+    controller.removeOrder(1)
+    fail = true
+    expect(await controller.load('orders', { preserve: true })).toBe(false)
+    expect(store.state.inventory).toMatchObject({ status: 'ready', orders: [] })
+    fail = false
+    expect(await controller.load('orders', { preserve: true })).toBe(true)
+    expect(store.state.inventory.orders).toHaveLength(1)
+  })
+
+  it('removes products owned by the deleted order and forgets cached data on auth clear', async () => {
+    const { controller, store } = setup(async () => ({
+      status: 200,
+      body: { products: [product, { ...product, id: 8, order: 2 }] },
+    }))
+    await controller.load('products')
+    controller.removeOrder(1)
+    expect(
+      store.state.inventory.products.map((product) => product.order),
+    ).toEqual([2])
+    expect(store.state.inventory.products[0]?.price[0]?.value).toBe('0.10')
+    controller.clear()
+    controller.removeOrder(1)
+    expect(store.state.inventory).toMatchObject({
+      status: 'idle',
+      orders: [],
+      products: [],
+    })
   })
 
   it('treats protected API 401 as session invalidation and never loads anonymously', async () => {
