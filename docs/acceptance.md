@@ -1,5 +1,77 @@
 # Acceptance evidence
 
+## Task 6.1
+
+Status: Completed locally (2026-12-18), not yet merged. **Stage 6 remains in
+progress**: Tasks 6.2–6.3 and the stage gate have not started. Stages 1–5 are
+complete locally and merged; the plan split was merged as `9604c45` (PR #5).
+The sections below are historical evidence for their respective tasks.
+
+### Implemented and verified
+
+- `runtime/socket.mjs` extends the existing authenticated transport rather than
+  replacing JWT/session/origin enforcement. A connection-local membership set
+  counts only admitted authenticated sockets in the single application instance.
+  Every join/leave publishes `tabs:count` with only `{ count: number }`; no client
+  totals or inventory socket messages are accepted. The old `foundation:ready`
+  proof event is removed. Contract: [api.md](api.md#socketio-active-tab-contract).
+- Existing PostgreSQL session validation, browser-family revocation, expiry
+  timers and revocation tombstones remain authoritative. Checks immediately
+  before admission prevent a stale authorized handshake from entering the count
+  after logout or expiry. Server shutdown is idempotent, suppresses broadcasts,
+  removes the process revocation listener and cleanup interval, disconnects
+  sockets/clears expiry timers, and rejects authentication completing after close.
+- `tests/socket.test.ts` uses real local HTTP/WebSocket/Socket.io plus real JWTs;
+  only the PostgreSQL query boundary is mocked. Ten tests cover same-cookie tabs
+  plus another browser session, authoritative joins/leaves, ignored client totals,
+  health independence, replacement connections, bad/missing/expired/revoked JWTs,
+  wrong/missing Origin, safe DB failure, browser-scoped revocation, established
+  expiry, both database-read and post-middleware revocation races, timer cleanup,
+  idempotent shutdown and pending authentication during shutdown.
+- `scripts/check-api.mjs` now verifies exact production totals 1→2→3, an explicit
+  disconnect/replacement, health requests, logout removing both same-browser
+  sockets while another remains at one, expiry removing a connected session,
+  and a fresh authoritative total after process restart. Its existing isolated
+  auth rotation, stale-cookie family logout, durable revocation, inventory and
+  transaction regression checks still pass with the new event.
+- `scripts/check-socket.mjs` now creates its own demo session on the production
+  port, verifies a real authenticated WebSocket count plus missing-auth rejection,
+  and logs out that session in cleanup. It does not mutate inventory or use the
+  user's browser cookie. Supports `TEST_APP_ORIGIN` like the SSR check.
+- Independent read-only Sol review found no concrete correctness/security defects.
+  The reviewer did not rerun tests; command evidence below is from the parent.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test` (**124 tests / 22 files**) and `pnpm build` passed.
+  Focused `pnpm exec vitest run tests/socket.test.ts`: **10 tests passed**.
+  Actual environment: Node 26.15.0 / pnpm 12.29.0.
+- `docker compose up -d db`, then `scripts/check-api.mjs` using a wrapper that loads
+  ignored `.env` and supplies local `DATABASE_URL` as `TEST_DATABASE_URL` only in
+  the child environment: passed. The script creates/drops a random schema and
+  runs its own production process on an ephemeral loopback port. Secrets are
+  never printed; normal/public inventory is not destructively tested or reset.
+- `docker compose up --build -d`: production image rebuilt with frozen installs;
+  existing database volume preserved. Against port 3000, `pnpm test:ssr`
+  (30 mixed locale/auth/anonymous requests), `pnpm test:socket` and
+  `pnpm test:secrets` passed. Compose is left running.
+- `git diff --check` passed. No dependency/lockfile or client application changes.
+  Existing css.devSourcemap build deprecation remains; build succeeds.
+
+### Remaining boundaries
+
+- This task implements the server/event contract, not browser tab connection or
+  shell UI. Login-page exclusion and once-per-authenticated-tab lifecycle are
+  client responsibilities in Task 6.2. Automated tests here model tabs as separate
+  Socket.io clients; no new real-browser multi-tab verification is claimed.
+- Task 6.3 owns the complete integrated browser gate, including background tabs,
+  network loss/restoration and server restart convergence. Heartbeat detection can
+  delay removal of vanished connections; explicit reconnect and restart were
+  verified here, but no new real-browser heartbeat-loss check was run.
+- Public HTTPS/proxy/hosting validation remains Stage 9; no deployment is claimed.
+  `test:secrets` scans exact local configured values only.
+
 ## Task 5.3 and Stage 5 gate
 
 Status: Completed locally (2026-12-18). **Stage 5 is complete locally**: Tasks

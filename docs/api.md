@@ -103,7 +103,39 @@ Responses use the correct HTTP status and a stable code, without internal detail
 | 503  | SERVICE_UNAVAILABLE         | Database/internal failure, details hidden                    |
 
 The UI translates codes into RU/EN/UK; API status/code contracts remain unchanged.
-Locale preference/SSR precedence is documented in ADR 0006. Socket.io currently emits
-`foundation:ready` only after authenticated connection. It rejects missing/foreign
-Origin, invalid/revoked/expired cookies and disconnects established sockets at
-expiry or logout. The active-tab counter is still deferred to Stage 6.
+Locale preference/SSR precedence is documented in ADR 0006.
+
+## Socket.io active-tab contract
+
+The production HTTP server also serves Socket.io at `/socket.io/`, using the
+root namespace `/`. The handshake requires the exact configured Origin and the
+HttpOnly `inventory_session` cookie. JWT validation and PostgreSQL session lookup
+are shared with HTTP authentication. Missing/invalid/expired/revoked credentials
+and database failures produce the generic `UNAUTHENTICATED` connection error;
+foreign/missing Origin is rejected at the transport boundary.
+
+The server emits **`tabs:count`** with the sole payload `{ "count": number }`:
+
+- `count` is a non-negative safe integer representing admitted, authenticated,
+  currently connected application sockets in the single application instance.
+  Pending/rejected handshakes and HTTP health requests never contribute.
+- Every admitted connection receives the current count, including itself. All
+  admitted clients receive updated counts after a join, disconnect or session
+  invalidation. Multiple tabs sharing a cookie count separately. Background tabs
+  remain counted while connected. No recipient remains when the last socket leaves.
+- Client-reported totals are ignored. The event contains no session identifiers,
+  credentials or inventory data. `foundation:ready` has been removed.
+- Expiry disconnects established connections without client cooperation; logout
+  disconnects the affected browser family through existing server revocation.
+  Another browser remains connected. Revocation and expiry are rechecked before
+  connection admission to cover an in-flight handshake.
+- Reconnects authenticate again and replace departed connections. Server restart
+  starts with no active connections; persistent session revocation still applies.
+  A lost connection can remain counted until heartbeat detection completes.
+- A disconnected/connecting client has an **unknown** count, not an authoritative
+  zero. Counter state is ephemeral, not a persistent database or SSR inventory value.
+
+Task 6.1 implements this server contract. Authenticated-page client connection,
+cleanup and shell presentation belong to Task 6.2: the login page must not connect,
+protected-route navigation must not add sockets, and SSR must not open them.
+No domain-data broadcasts or inventory refresh changes are introduced.
