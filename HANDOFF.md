@@ -3,7 +3,10 @@
 ## Current state
 
 **Stages 1–4 are complete locally**, including Tasks 4.1–4.3 and the Stage 4 gate.
-Stage 5 and deployment have not started.
+Stage 5 implementation and deployment have not started. Stage 5 planning is
+complete in `docs/implementation-plan.md`: 5.1 Orders/details → 5.2 Products/filter
+→ 5.3 deletion/refresh consistency and the stage gate. Each task has boundaries,
+existing-code dependencies and explicit verification criteria.
 
 Task 4.1 commit: `a79d9c0`. Task 4.2 commit: `13cb295`, pushed to origin/main at
 user request before starting Task 4.3. Task 4.3 is recorded in the subsequent
@@ -111,10 +114,22 @@ Startup never migrates/seeds or overwrites data. Normal shutdown:
 `docker compose down` (without `-v`). Secrets remain only in ignored `.env`;
 never print/commit them.
 
-Wait for a new request before Stage 5: final Orders/Products layouts, details,
-product-type filter UI and order deletion. Reuse current state/session/preferences
-rather than rebuilding authentication or adding socket domain updates. Later
-stages own Overview chart/map/reset UI and active-tab counting.
+Wait for a new implementation request, then start Task 5.1 from the detailed
+Stage 5 plan: Orders layout, two creation-date formats and cancellable selected
+order details using the existing detail endpoint. Task 5.2 owns Products/filter;
+Task 5.3 owns working deletion actions, confirmation and refresh consistency.
+Reuse current state/session/preferences rather than rebuilding authentication or
+adding socket domain updates. Later stages own Overview chart/map/reset UI and
+active-tab counting.
+
+Stage 5 planning changes are documentation-only on `codex/docs-stage-5-plan`;
+no application behavior, dependencies or acceptance status changed. The plan was
+checked against current list/detail API contracts, inventory refresh/controller,
+preference state, page/date helpers and all four screenshots. Planning is not
+implementation or runtime verification. No new Stage 5 acceptance evidence exists.
+Planning checks passed: targeted Prettier checks for both changed Markdown files
+and `git diff --check`; the diff was reviewed.
+Application tests/build were not rerun for these documentation-only changes.
 
 - Chromium-only local evidence, not Firefox/WebKit, deployed HTTPS or public hosting.
 - Existing css.devSourcemap deprecation remains; secret scan checks exact configured
