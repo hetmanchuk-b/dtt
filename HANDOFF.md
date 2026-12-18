@@ -2,17 +2,36 @@
 
 ## Current state
 
-**Stages 1–6 are complete locally. Task 6.3 and the Stage 6 gate passed locally,
-not yet merged.** Tasks 6.1–6.2 are merged as `d283dd4` (PR #6) and `b0cf6b6`
-(PR #7). Stage 7 and public deployment have not started. Communicate in Russian;
-documentation is English.
+**Stages 1–6 are complete locally and merged. Stage 7 is planned, not implemented.**
+Tasks 6.1–6.3 are merged as `d283dd4` (PR #6), `b0cf6b6` (PR #7) and `7ce947c`
+(PR #8), confirmed from Git/main history. Public deployment has not started.
+Communicate in Russian; documentation is English.
 
-Current branch: `codex/test-active-tab-counter-gate`, based on updated main
-`b0cf6b6`. Publication/merge of Task 6.3 has not been requested. Inspect
+Current branch: `codex/docs-stage-7-plan`, based on updated main `7ce947c`.
+Publication/merge of this planning task has not been requested. Inspect
 `git status --short` and preserve existing work before editing.
 Scope/status: `docs/implementation-plan/index.md` and the relevant per-stage file.
 Current evidence: `docs/acceptance.md#task-63-and-stage-6-gate`; server/client
 implementation evidence remains in `#task-61` / `#task-62`.
+
+## Stage 7 plan
+
+`docs/implementation-plan/stage-07-overview.md` now defines four separately
+verifiable tasks in order: **7.1 Overview summary/lazy chart → 7.2 lazy fictional
+warehouse map → 7.3 confirmed shared demo reset → 7.4 integration/stage gate**.
+Each has boundaries, dependencies and acceptance criteria; the index links them.
+Reuse the existing Overview/products read model and transactional reset endpoint.
+No Stage 7 application code, dependencies or deployment changes were made.
+
+Chart library selection belongs to 7.1; map library/provider, current free-use
+policy and fixed public demonstration point belong to 7.2. Candidates remain
+Chart.js and Leaflet/OSM, not newly approved versions or provider guarantees.
+Reset must reuse local mutation/session guards, invalidate old reads/snapshots,
+and never infer a timed-out POST's completion from matching baseline data.
+
+Documentation checks: formatting, local link targets and diff passed. Runtime
+checks were not rerun for this documentation-only planning task; the following
+runtime evidence is historical Task 6.3 evidence.
 
 ## Task 6.3 implementation and verification
 
@@ -44,7 +63,7 @@ implementation evidence remains in `#task-61` / `#task-62`.
   and idempotence. Cleanup attempts all resources with safe diagnostics. Read-only
   follow-up closed the finding; reviewers did not run tests themselves.
 
-## Checks actually run (2026-12-19)
+## Last runtime checks — Task 6.3 (2026-12-19)
 
 - Frozen install, lint, format:check, typecheck, **143 tests / 26 files** and
   production build passed. Focused cleanup file: three tests passed. Node 26.15.0 /
@@ -92,9 +111,10 @@ internal db:5432. Existing volume preserved. Startup never migrates/seeds/rewrit
 inventory. Ordinary shutdown: `docker compose down`, never `-v`.
 Secrets stay only in ignored `.env`; never print/commit them.
 
-Next: review/publish Task 6.3 when authorized. After confirmed merge, Stage 7
-(Overview chart/map/reset) needs a new implementation request and a fresh task
-branch from updated main. Read only its plan/context then; do not start it now.
+Next: review/publish the Stage 7 plan when authorized. After the planning task is
+merged, **Task 7.1 — Overview summary and lazy product-type chart** needs a new
+implementation request and a fresh task branch from updated main. Read its plan
+and supporting context then; do not start implementation automatically.
 
 Failure injection is real WebSocket application-frame loss, not packet-level
 network equipment verification. Background visibility coverage is explicitly
