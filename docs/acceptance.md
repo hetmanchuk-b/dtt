@@ -1,9 +1,81 @@
 # Acceptance evidence
 
+## Task 4.2
+
+Status: Completed locally (2026-12-18). Stage 4 remains in progress; Task 4.3 has
+not started. The evidence below was collected for this working tree, not inferred
+from Task 4.1.
+
+### Implemented and verified
+
+- Authenticated Nuxt layout with TopMenu, working logout, semantic navigation,
+  current-page indication and narrow-screen disclosure. Only Orders, Products and
+  Overview links are present; no excluded or inert screenshot controls were added.
+  Modern Web Guidance informed navigation semantics, responsive CSS and focus styles.
+- All three routes validate the session server-side. Orders and Products include
+  real initial inventory in SSR HTML; Overview shows a real product count only.
+  Root redirects to Orders/Login; the locale proof and artificial delay are removed.
+- Per-request Vuex inventory with explicit snapshot hydration. Only allowlisted
+  public render fields enter state. Exact USD/UAH decimal strings and warranty
+  calendar dates remain unchanged; products render their actual owning order.
+- Framework-independent inventory controller clears data before loading, on empty
+  responses, on failed/malformed responses and on session invalidation. Abort and
+  revision guards discard old navigation/logout responses. Inventory 401 invalidates
+  the session; 503 shows a safe retry state without logging out. Initial SSR data
+  failure returns 503 without stale rows or internal diagnostics.
+- Client navigation and browser wake refetch inventory. Lifecycle listeners are
+  browser-only and removed on disposal. Initial hydration reuses SSR state.
+- The actual Vuex plugin is tested across server snapshot, fresh client hydration
+  and a further anonymous request. Unit coverage includes request isolation,
+  allowlisting, exact values, stale responses, empty/error/401 paths and disposal.
+- The replacement SSR smoke compares API data with 30 mixed authenticated/anonymous
+  concurrent requests across all three protected routes. It verifies read-only SSR,
+  ownership, prices, calendar dates, no JWT serialization and private/no-store HTML.
+- Expanded real Chromium coverage passes direct visits/reloads, client navigation,
+  active links, explicit hydrated state, 390px disclosure/no horizontal overflow,
+  empty inventory and focus refresh, API failure/retry, safe SSR outage, inventory
+  401 and logout while a data request is held. Original session scenarios still pass;
+  no browser runtime/hydration errors were recorded.
+- Independent review identified focus interrupting a pending route load and missing
+  trailing-slash/mixed-case resource resolution. Fixed by respecting the destination
+  resource on wake and normalizing paths. Held-request race and all three route
+  URL variants now have Chromium regressions. Follow-up confirmed the original
+  focus/slash defects closed; the later case-normalization note was also fixed/tested.
+
+### Commands and outcomes
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (47 tests / ten
+  files), `pnpm build`: passed. Existing css.devSourcemap deprecation remains.
+- `pnpm test:session` script passed against a random isolated PostgreSQL schema and
+  ephemeral production server, with TEST_DATABASE_URL supplied only in child env.
+  The initial plain command correctly refused to run without that explicit URL.
+  Intermediate browser test fixes addressed waiting for hydration and bringing the
+  tab to the foreground before testing browser wake; final expanded run passed.
+  Test processes/schemas were cleaned up; destructive checks never used normal data.
+- Docker Desktop was initially stopped, then started. `docker compose up --build -d`
+  passed, including frozen-lockfile installs. The existing normal volume had no
+  inventory/auth tables: explicit container `migrate` applied two migrations and
+  `seed` initialized the baseline. No reset or volume deletion was performed.
+- `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets`: passed against the local
+  production container. The SSR smoke uses a separate demo login and revokes only
+  its own session; it does not reset/delete inventory.
+- No runtime dependency or lockfile changes. Backend domain/API behavior is unchanged;
+  `test:db`/`test:api` were not rerun for this frontend-only task.
+- `git diff --check`: passed. Node 26.15.0 / pnpm 12.29.0 verified.
+
+### Remaining boundaries
+
+- RU/EN/UK, preference persistence, locale initialization, browser-local clock and
+  complete shell interaction/transition states remain Task 4.3. Current UI is Russian.
+- Read-only inventory is a proof, not the final Stage 5 tables/details/filter/delete
+  UI. Chart/map/reset and active-tab counting remain in their later stages.
+- Chromium-only local evidence; no Firefox/WebKit, deployed TLS, public deployment
+  or screenshot-perfect final inventory layout is claimed.
+
 ## Task 4.1
 
-Status: Completed locally (2026-12-18). Stage 4 remains in progress; Tasks 4.2–4.3
-have not started. The task plan was committed/pushed as `62cdaca` before this work.
+Status: Completed locally (2026-12-18). At this completion point, Tasks 4.2–4.3
+had not started. The task plan was committed/pushed as `62cdaca` before this work.
 These checks were newly performed, not inferred from Stage 3 evidence below.
 
 ### Implemented and verified

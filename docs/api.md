@@ -1,6 +1,7 @@
 # Stage 3 API contract
 
-The application proof screen remains public. Inventory endpoints require a valid
+Orders, Products and Overview require authentication in both navigation and SSR;
+the root redirects to Orders or Login. Inventory endpoints require a valid
 HttpOnly session cookie independently of frontend navigation. Use same-origin
 requests; do not read/store JWTs in application JavaScript or Web Storage.
 

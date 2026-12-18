@@ -1,5 +1,6 @@
 import { createAppStore } from '~/store'
 import type { RootState } from '~/store'
+import { inventorySnapshot } from '~/inventory/state'
 
 declare module '#app' {
   interface NuxtPayload {
@@ -17,6 +18,7 @@ export default defineNuxtPlugin({
     useHydration(
       'vuex',
       () => ({
+        inventory: inventorySnapshot(store.state.inventory),
         preferences: {
           ...store.state.preferences,
         },

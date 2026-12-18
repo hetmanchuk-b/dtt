@@ -1,7 +1,7 @@
 # Implementation Plan
 
-Status: Stages 1-3 completed locally; Stage 4 in progress (Task 4.1 completed;
-Tasks 4.2-4.3 pending); Stages 5-10 pending.
+Status: Stages 1-3 completed locally; Stage 4 in progress (Tasks 4.1-4.2 completed;
+Task 4.3 pending); Stages 5-10 pending.
 
 ## Purpose and rules
 
@@ -176,8 +176,9 @@ cookieless login coordination remain Stage 4; active-tab counting remains Stage 
 
 ## Stage 4 — Application shell, SSR, localization and preferences
 
-Status: In progress. Task 4.1 is completed locally; Tasks 4.2–4.3 have not started.
-See [Task 4.1 evidence](acceptance.md#task-41). Three separately verifiable tasks follow.
+Status: In progress. Tasks 4.1–4.2 are completed locally; Task 4.3 has not started.
+See [Task 4.1 evidence](acceptance.md#task-41) and
+[Task 4.2 evidence](acceptance.md#task-42). Three separately verifiable tasks follow.
 Execute in dependency order: **4.1 → 4.2 → 4.3**. Completing one task does not
 complete the stage. Record each task's actual checks in [acceptance.md](acceptance.md)
 and update [HANDOFF.md](../HANDOFF.md) with the next task.
@@ -222,7 +223,7 @@ See [acceptance evidence](acceptance.md#task-41) and
 
 ### Task 4.2 — Authenticated layout, routes and inventory SSR
 
-Status: Not started. Depends on Task 4.1.
+Status: Completed locally (2026-12-18). See [evidence](acceptance.md#task-42).
 
 #### Work
 

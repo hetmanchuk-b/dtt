@@ -2,10 +2,11 @@
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
 Stages 1–3 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
-authentication and protected REST. Stage 4 is in progress: Task 4.1 adds login,
-session lifecycle and cross-tab coordination. `/orders` is only a minimal protected
-seam, **not** the inventory UI; full shell/inventory SSR and localization are next.
-The public `/` locale proof remains temporarily until Task 4.2.
+authentication and protected REST. Stage 4 is in progress: Tasks 4.1–4.2 add login,
+cross-tab session lifecycle, an authenticated shell and protected Orders, Products
+and Overview routes. Orders/Products render real read-only inventory through SSR
+and isolated Vuex hydration; final inventory interactions belong to Stage 5.
+`/` redirects to Orders or Login. Task 4.3 localization/preferences remain next.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -93,6 +94,10 @@ pnpm test:socket
 pnpm test:secrets
 ```
 
+The SSR check needs an explicitly migrated/seeded local database. It logs in with
+a separate demo session, compares API inventory with 30 concurrent authenticated/
+anonymous SSR responses, then logs out only its own session. It does not mutate
+inventory. `TEST_APP_ORIGIN` optionally changes the default localhost origin.
 The secret check also requires `.output` and local `.env`.
 
 Database checks require explicitly setting `TEST_DATABASE_URL` to a **local or
@@ -117,7 +122,7 @@ reset rollback, browser-scoped logout, concurrent login/stale-cookie logout,
 expiry, persistent revocation after restart and HTTPS-origin cookie flags.
 Never point integration checks at the public demo database.
 
-For the Task 4.1 browser check, install Chromium once:
+For the session/inventory browser check, install Chromium once:
 
 ```bash
 pnpm exec playwright install chromium
@@ -128,7 +133,10 @@ pnpm test:session
 This launches Chromium plus its own isolated schema/production process. It checks
 real simultaneous first logins, duplicate submission, protected SSR, cross-tab
 logout, expiry, service failures, conflict recovery, transport deadlines, denied
-Web Locks and storage/poll fallbacks. It does not use the normal app database or
+Web Locks and storage/poll fallbacks. Inventory checks include all protected routes,
+SSR/hydration, exact prices/ownership/calendar dates, narrow navigation, empty and
+failed reads, protected API 401, logout during a pending read, focus/navigation
+races and trailing-slash/mixed-case URLs. It does not use the normal app database or
 claim deployment verification. Only non-sensitive transient notices use storage;
 JWTs never enter Vuex, SSR payloads or Web Storage. See
 [ADR 0005](docs/adr/0005-client-session-coordination.md) for lifecycle/fallback details.
@@ -140,8 +148,8 @@ Test results are recorded in [acceptance evidence](docs/acceptance.md).
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Task 4.2: authenticated
-layout, remaining routes and inventory SSR; Task 4.3 adds localization/preferences.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Next is Task 4.3:
+localization, preferences, browser-local clock and full shell interaction states.
 Stage 4 is not complete. Active-tab
 counting remains Stage 6. Free-hosting deployment (Render + Neon) remains pending;
 local build/container verification does not prove deployment.

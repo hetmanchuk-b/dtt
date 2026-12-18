@@ -1,8 +1,10 @@
 import { createStore } from 'vuex'
 import { createSessionState, type SessionState } from '../session/state'
+import { createInventoryState, type InventoryState } from '../inventory/state'
 
 export interface RootState {
   session: SessionState
+  inventory: InventoryState
   preferences: {
     locale: 'ru' | 'en' | 'uk'
   }
@@ -14,6 +16,7 @@ export function createAppStore() {
 
     state: () => ({
       session: createSessionState(),
+      inventory: createInventoryState(),
       preferences: {
         locale: 'ru',
       },
@@ -31,7 +34,10 @@ export function createAppStore() {
           notice,
           pending,
         }
-        // Clear future inventory modules here when they are introduced in 4.2.
+        state.inventory = createInventoryState()
+      },
+      replaceInventory(state: RootState, inventory: InventoryState) {
+        state.inventory = inventory
       },
       setLocale(state: RootState, locale: RootState['preferences']['locale']) {
         state.preferences.locale = locale

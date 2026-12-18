@@ -4,5 +4,7 @@ useHead({ htmlAttrs: { lang: 'ru' } })
 
 <template>
   <NuxtRouteAnnouncer />
-  <NuxtPage />
+  <NuxtLayout>
+    <NuxtPage />
+  </NuxtLayout>
 </template>

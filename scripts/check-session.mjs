@@ -6,7 +6,8 @@ import { once } from 'node:events'
 import { chromium, expect } from '@playwright/test'
 import pg from 'pg'
 import { migrate } from '../server/database/migrate.mjs'
-import { seedDemo } from '../server/database/demo.mjs'
+import { seedDemo, resetDemo } from '../server/database/demo.mjs'
+import { checkInventorySsr } from './check-ssr.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -210,6 +211,313 @@ try {
         }),
       )
       assert.ok(!storage.includes(cookie.value))
+    },
+  )
+  await check(
+    'real inventory SSR isolation on every protected route',
+    async () => {
+      const cookie = (await a.cookies()).find(
+        (value) => value.name === sessionCookie,
+      )
+      await checkInventorySsr(origin, `${sessionCookie}=${cookie.value}`)
+      const root = await a.request.get(`${origin}/`, { maxRedirects: 0 })
+      assert.equal(root.status(), 302)
+      assert.equal(root.headers().location, '/orders')
+    },
+  )
+  await check(
+    'protected navigation, reload and explicit inventory hydration',
+    async () => {
+      for (const path of ['products', 'overview', 'orders']) {
+        const label = {
+          products: 'Продукты',
+          overview: 'Обзор',
+          orders: 'Приходы',
+        }[path]
+        await a1
+          .getByRole('navigation')
+          .getByRole('link', { name: label, exact: true })
+          .click()
+        await expect(a1).toHaveURL(`${origin}/${path}`)
+        await expect(a1.getByTestId(`protected-${path}`)).toBeVisible()
+        await expect(
+          a1
+            .getByRole('navigation')
+            .getByRole('link', { name: label, exact: true }),
+        ).toHaveAttribute('aria-current', 'page')
+        await a1.reload()
+        await expect(a1.getByTestId(`protected-${path}`)).toBeVisible()
+        await a1.waitForFunction(() =>
+          Boolean(document.querySelector('#__nuxt')?.__vue_app__),
+        )
+        const state = await a1.evaluate(
+          () =>
+            document.querySelector('#__nuxt').__vue_app__.config
+              .globalProperties.$store.state.inventory,
+        )
+        assert.equal(state.status, 'ready')
+        assert.equal(state.resource, path === 'orders' ? 'orders' : 'products')
+        assert.equal(
+          state[path === 'orders' ? 'orders' : 'products'].length,
+          path === 'orders' ? 6 : 20,
+        )
+      }
+      await a1.setViewportSize({ width: 390, height: 844 })
+      const navigation = a1.getByRole('navigation')
+      await expect(
+        navigation.getByRole('link', { name: 'Продукты', exact: true }),
+      ).not.toBeVisible()
+      await navigation.getByRole('button', { name: 'Навигация' }).click()
+      await expect(navigation.getByRole('button')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      await navigation
+        .getByRole('link', { name: 'Продукты', exact: true })
+        .click()
+      await expect(a1).toHaveURL(`${origin}/products`)
+      await expect(navigation.getByRole('button')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      )
+      assert.equal(
+        await a1.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+      )
+      await a1.setViewportSize({ width: 1280, height: 800 })
+      await navigation
+        .getByRole('link', { name: 'Приходы', exact: true })
+        .click()
+    },
+  )
+  await check(
+    'trailing-slash and mixed-case protected routes load and hydrate inventory',
+    async () => {
+      for (const variant of [
+        'orders/',
+        'products/',
+        'overview/',
+        'Orders',
+        'Products',
+        'Overview/',
+      ]) {
+        const path = variant.replace(/\/$/, '').toLowerCase()
+        const response = await b.request.get(`${origin}/${variant}`)
+        assert.equal(response.status(), 200)
+        const html = await response.text()
+        assert.ok(html.includes(`data-testid="protected-${path}"`))
+        if (path !== 'overview')
+          assert.ok(
+            html.includes(
+              `data-${path === 'orders' ? 'order' : 'product'}-id=`,
+            ),
+          )
+        await a1.goto(`${origin}/${variant}`)
+        await a1.waitForFunction(() =>
+          Boolean(document.querySelector('#__nuxt')?.__vue_app__),
+        )
+        await expect(a1.getByTestId(`protected-${path}`)).toBeVisible()
+        assert.equal(
+          await a1.evaluate(
+            () =>
+              document.querySelector('#__nuxt').__vue_app__.config
+                .globalProperties.$store.state.inventory.status,
+          ),
+          'ready',
+        )
+      }
+      await a1
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Приходы', exact: true })
+        .click()
+      await expect(a1).toHaveURL(`${origin}/orders`)
+    },
+  )
+  await check(
+    'inventory failure clears stale rows and retry repairs state',
+    async () => {
+      await a.route('**/api/products', (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: { code: 'SERVICE_UNAVAILABLE' } }),
+        }),
+      )
+      await a1
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Продукты', exact: true })
+        .click()
+      await expect(a1.getByRole('alert')).toContainText(
+        'Не удалось загрузить данные',
+      )
+      assert.equal(await a1.locator('[data-product-id]').count(), 0)
+      assert.equal(await a1.locator('[data-order-id]').count(), 0)
+      await a.unroute('**/api/products')
+      await a1.getByRole('button', { name: 'Повторить загрузку' }).click()
+      await expect(a1.locator('[data-product-id]')).toHaveCount(20)
+      await a1
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Приходы', exact: true })
+        .click()
+    },
+  )
+  await check(
+    'empty inventory SSR and navigation clear previous data',
+    async () => {
+      await expect(a1).toHaveURL(`${origin}/orders`)
+      await expect(a1.locator('[data-order-id]')).toHaveCount(6)
+      await database.query('DELETE FROM orders')
+      try {
+        for (const path of ['orders', 'products']) {
+          const response = await b.request.get(`${origin}/${path}`)
+          assert.equal(response.status(), 200)
+          const html = await response.text()
+          assert.ok(!html.includes('data-order-id='))
+          assert.ok(!html.includes('data-product-id='))
+          assert.ok(
+            html.includes(
+              path === 'orders' ? 'Приходов пока нет.' : 'Продуктов пока нет.',
+            ),
+          )
+        }
+        await a1.bringToFront()
+        await a1.evaluate(() => window.dispatchEvent(new Event('focus')))
+        await expect(a1.locator('[data-order-id]')).toHaveCount(0)
+        await expect(
+          a1.getByTestId('protected-orders').getByRole('status'),
+        ).toContainText('Приходов пока нет.')
+      } finally {
+        await resetDemo(database)
+      }
+      await a1.reload()
+      await expect(a1.locator('[data-order-id]')).toHaveCount(6)
+    },
+  )
+  await check(
+    'inventory SSR outage returns safe 503 with no stale rows',
+    async () => {
+      await database.query(
+        'ALTER TABLE products RENAME TO products_unavailable',
+      )
+      try {
+        const response = await b.request.get(`${origin}/products`)
+        assert.equal(response.status(), 503)
+        const html = await response.text()
+        assert.ok(html.includes('Не удалось загрузить данные'))
+        assert.ok(!html.includes('data-product-id='))
+        assert.ok(!html.includes('products_unavailable'))
+      } finally {
+        await database.query(
+          'ALTER TABLE products_unavailable RENAME TO products',
+        )
+      }
+    },
+  )
+  await check(
+    'browser wake during navigation keeps destination inventory',
+    async () => {
+      const context = await browser.newContext()
+      const tab = await page(context)
+      await login(tab)
+      await tab.bringToFront()
+      await tab.waitForLoadState('networkidle')
+      let release
+      const held = new Promise((resolve) => {
+        release = resolve
+      })
+      let requests = 0
+      await context.route('**/api/products', async (route) => {
+        requests++
+        await held
+        try {
+          await route.continue()
+        } catch {
+          /* A newer load superseded this one. */
+        }
+      })
+      try {
+        await tab
+          .getByRole('navigation')
+          .getByRole('link', { name: 'Продукты', exact: true })
+          .evaluate((link) => link.click())
+        await expect.poll(() => requests).toBe(1)
+        await tab.evaluate(() => window.dispatchEvent(new Event('focus')))
+        await expect.poll(() => requests).toBe(2)
+        release()
+        await expect(tab).toHaveURL(`${origin}/products`)
+        await expect(tab.locator('[data-product-id]')).toHaveCount(20)
+      } finally {
+        release()
+        await context.close()
+      }
+    },
+  )
+  await check('logout discards an in-flight inventory response', async () => {
+    const context = await browser.newContext()
+    const tab = await page(context)
+    await login(tab)
+    let release, observed
+    const held = new Promise((resolve) => {
+      release = resolve
+    })
+    const started = new Promise((resolve) => {
+      observed = resolve
+    })
+    await context.route('**/api/products', async (route) => {
+      observed()
+      await held
+      try {
+        await route.continue()
+      } catch {
+        /* Aborted on invalidation. */
+      }
+    })
+    try {
+      await tab
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Продукты', exact: true })
+        .evaluate((link) => link.click())
+      await started
+      await tab.getByRole('button', { name: 'Выйти', exact: true }).click()
+      await signedOut(tab)
+      release()
+      const state = await tab.evaluate(
+        () =>
+          document.querySelector('#__nuxt').__vue_app__.config.globalProperties
+            .$store.state,
+      )
+      assert.equal(state.session.status, 'anonymous')
+      assert.deepEqual(state.inventory.orders, [])
+      assert.deepEqual(state.inventory.products, [])
+      await expect(tab.locator('[data-product-id]')).toHaveCount(0)
+    } finally {
+      release()
+      await context.close()
+    }
+  })
+  await check(
+    'inventory API 401 clears session and protected rows',
+    async () => {
+      const context = await browser.newContext()
+      const tab = await page(context)
+      await login(tab)
+      await context.route('**/api/products', async (route) => {
+        // Session validation just succeeded; revoke before the protected data read.
+        await context.request.post(`${origin}/api/auth/logout`, {
+          headers: { Origin: origin, 'X-Inventory-Request': '1' },
+        })
+        await route.continue()
+      })
+      await tab
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Продукты', exact: true })
+        .click()
+      await signedOut(tab)
+      await expect(tab.locator('[data-order-id]')).toHaveCount(0)
+      await expect(tab.locator('[data-product-id]')).toHaveCount(0)
+      await context.close()
     },
   )
   await check(
@@ -465,9 +773,15 @@ try {
   console.log(
     'PASS: isolated Chromium session checks (SSR, login coordination, logout, fallback channels, conflicts, service failure, expiry and no token exposure)',
   )
-} catch {
+} catch (error) {
   console.error(
     `Session browser checks failed during: ${phase} (credential details suppressed)`,
+  )
+  console.error(
+    error.stack
+      ?.split('\n')
+      .filter((line) => /^\s+at /.test(line))
+      .join('\n'),
   )
   process.exitCode = 1
 } finally {

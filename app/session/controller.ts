@@ -213,6 +213,10 @@ export function createSessionController(options: {
   }
   return {
     refresh,
+    // A protected API's 401 is authoritative too; do not retain inventory.
+    unauthenticated() {
+      if (!disposed) forget()
+    },
     login,
     logout,
     clearError() {
