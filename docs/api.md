@@ -165,5 +165,8 @@ Existing logout/expiry invalidation clears counter state, listeners, retry timer
 and the socket. Changed public expiry metadata replaces the connection; a local
 connection identity guards late events and validation completion from an older
 session. App/HMR disposal performs the same cleanup. No domain-data broadcasts
-or inventory refresh changes are introduced. Task 6.3 still owns the complete
-integrated browser gate; public hosting/proxy verification remains Stage 9.
+or inventory refresh changes are introduced. The local Task 6.3 gate verifies
+real browser WebSocket upgrades, silent frame loss through the default heartbeat,
+recovery/two server restarts, logout and established JWT expiry; see
+[acceptance evidence](acceptance.md#task-63-and-stage-6-gate). Public hosting/proxy
+verification remains Stage 9.

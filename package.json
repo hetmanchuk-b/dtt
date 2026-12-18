@@ -23,7 +23,8 @@
     "db:seed": "node --env-file-if-exists=.env scripts/database.mjs seed",
     "test:db": "node --env-file-if-exists=.env scripts/check-database.mjs",
     "test:api": "node --env-file-if-exists=.env scripts/check-api.mjs",
-    "test:session": "node --env-file-if-exists=.env scripts/check-session.mjs"
+    "test:session": "node --env-file-if-exists=.env scripts/check-session.mjs",
+    "test:realtime": "node --env-file-if-exists=.env scripts/check-realtime.mjs"
   },
   "dependencies": {
     "@nuxt/eslint": "1.17.0",

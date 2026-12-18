@@ -1,5 +1,102 @@
 # Acceptance evidence
 
+## Task 6.3 and Stage 6 gate
+
+Status: Completed locally (2026-12-19). **Stage 6 is complete locally**: Tasks
+6.1–6.3 and the stage gate passed. Tasks 6.1–6.2 are confirmed merged as `d283dd4`
+(PR #6) and `b0cf6b6` (PR #7). Task 6.3 is on
+`codex/test-active-tab-counter-gate`, not yet merged. Local acceptance is not
+public deployment; the sections below retain their historical task status.
+
+### Implemented and verified
+
+- Added `pnpm test:realtime` / `scripts/check-realtime.mjs`, a focused local
+  production/Chromium failure gate. It creates a random `realtime_` schema,
+  asserts search_path before migration/seed, starts its own production process
+  on an ephemeral loopback port and uses independent browser contexts/cookies.
+  No application/authentication/dependency/lockfile changes were required.
+- Genuine browser connections receive HTTP **101** (observed through CDP), Engine.IO
+  handshakes and only the public `tabs:count` event. Two tabs sharing a browser
+  cookie count as two; another browser context adds a third. A retained anonymous
+  login page has no WebSocket/101 even at the end of the run. Repeated health
+  requests do not alter counts. Closing one tab removes only it; its replacement
+  contributes once.
+- A Playwright WebSocket relay forwards **real** server frames; it does not invent
+  handshake/auth/count events. During a silent partition, application frames are
+  dropped in both directions. A browser-side close is deliberately not forwarded
+  to the server, so the original server connection must expire through its own
+  heartbeat. The test verifies a dropped ping, original server close, other tabs
+  converging from three to two, and the affected UI showing unavailable with no
+  numeric/stale count while its valid protected session remains visible.
+- Heartbeat settings are not shortened or injected: the test reads/asserts the
+  production handshake's **25,000 ms ping / 20,000 ms timeout**. The final run
+  observed server removal **44,979 ms** after frame loss. Delivery restoration
+  converges to three with one admitted relay socket and one active namespace per
+  direct tab; stable UI counts are checked against observed server events.
+- Two production process restarts exercise existing tabs without reload/login.
+  While stopped, every count becomes unavailable with no numeric fallback and
+  protected UI remains. Reconnection converges to three, with the original cookie
+  unchanged, exactly one admitted connection per tab and no extra login POSTs.
+- Same-browser logout removes both A tabs' protected UI/counters, leaves browser B
+  live at one and authenticated, and rejects replay of the revoked cookie on a
+  real WebSocket. No inventory mutation or domain socket event is involved.
+- Established JWT expiry is verified in two more same-browser tabs while another
+  browser remains at one. A correctly issued eight-hour JWT is near its end;
+  only that browser's Date.now lags by sixty seconds and its HttpOnly cookie is
+  retained beyond JWT expiry. Thus its local expiry timer cannot prove the server
+  guarantee. Both tabs receive a **server disconnect frame**, lose protected UI,
+  and expired-cookie replay/HTTP session lookup is rejected. No renewal or silent
+  re-login occurs; the independent browser remains authenticated.
+- Existing `test:session` additionally passes route/hydration/locale/preferences,
+  retained-socket navigation, synthetic hidden/visible lifecycle, same-browser
+  logout/re-login, ordinary browser expiry and fallback coordination checks,
+  alongside all Orders/Products/deletion regressions. The combination closes the
+  local Stage 6 gate without expanding into Overview widgets or hosting.
+- Independent read-only Sol review found a P2 cleanup hang if a test process had
+  already emitted exit due to SIGKILL/OOM (`exitCode` can be null). Fixed by
+  `scripts/stop-process.mjs`, checking both exitCode and signalCode, with three
+  real-subprocess regression tests. Cleanup attempts every resource independently
+  and suppresses credential-bearing diagnostics. Read-only follow-up closed the
+  finding and reported no new concrete defects; reviewer did not run tests.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test` (**143 tests / 26 files**) and `pnpm build` passed.
+  Focused cleanup regression file: **three tests passed**. Node 26.15.0 /
+  pnpm 12.29.0. Prettier normalized checkout line endings; no unrelated content
+  changes. Existing css.devSourcemap build deprecation remains.
+- New realtime gate passed repeatedly, including a final run after the cleanup
+  fix: all eight phases, real 101 upgrades, heartbeat loss/recovery, two restarts,
+  logout and server expiry; no browser runtime/hydration warnings.
+- Full isolated `scripts/check-session.mjs` and `scripts/check-api.mjs` passed
+  against the current production build. Each integration script, including
+  realtime, was launched through a wrapper loading ignored `.env` and passing
+  local DATABASE_URL as TEST_DATABASE_URL only in the child environment. No
+  credentials printed. Only their own schemas/processes/browser sessions are used;
+  normal/public inventory is not destructively tested/reset. A final metadata
+  check found **zero** remaining realtime/session/stage3 integration schemas.
+- `docker compose up --build -d` rebuilt the production image with frozen installs
+  and preserved the existing database volume. Against rebuilt port 3000,
+  `pnpm test:ssr` (30 mixed locale/auth/anonymous requests), `pnpm test:socket`
+  and `pnpm test:secrets` passed. Compose is left running.
+- Final formatting, local documentation-link target checks and `git diff --check`
+  passed. The only package manifest change is the new test command; pnpm lockfile
+  and workspace/Vuex patch are unchanged.
+
+### Remaining boundaries
+
+- Real failure injection is at WebSocket application-frame delivery, not a claim
+  about packet-level network equipment, every OS suspension policy or browser
+  power-saving mode. Existing background visibility coverage explicitly simulates
+  hidden/visible lifecycle events. Native visibility experiments in this Windows
+  Playwright environment stayed visible; no genuine OS-hidden/suspended-tab proof
+  is claimed. Connected hidden-tab behavior is covered by lifecycle tests and the
+  absence of visibility-triggered socket teardown.
+- Chromium with separate browser contexts only; no Firefox/WebKit, real assistive
+  technology, public HTTPS/proxy or hosting verification. Those deployment checks
+  remain Stage 9. Secret scan checks exact configured local values only.
+
 ## Task 6.2
 
 Status: Completed locally (2026-12-19), not yet merged. Task 6.1 is confirmed

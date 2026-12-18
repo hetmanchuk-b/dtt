@@ -1,7 +1,6 @@
 # Implementation Plan
 
-Status: Stages 1–5 completed locally; Stage 6 in progress (Tasks 6.1–6.2 completed
-locally; Task 6.3 not started); Stages 7–10 not started. Deployment remains
+Status: Stages 1–6 completed locally; Stages 7–10 not started. Deployment remains
 pending. Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -66,7 +65,7 @@ dependency order; tasks within a stage follow its explicit dependencies.
 | 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally |
 | 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally |
 | 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally |
-| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | In progress       |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally |
 | 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Not started       |
 | 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started       |
 | 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started       |
