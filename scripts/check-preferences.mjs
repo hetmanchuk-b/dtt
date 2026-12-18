@@ -313,7 +313,7 @@ export async function checkPreferences({
           .click()
         await expect(tab.locator('[data-product-id]')).toHaveCount(20)
         const domainTitles = await tab
-          .locator('[data-product-id] h2')
+          .getByTestId('product-title')
           .allTextContents()
         const firstWarranty = tab.locator('[data-product-id] time').first()
         const rawDate = await firstWarranty.getAttribute('datetime')
@@ -328,7 +328,7 @@ export async function checkPreferences({
           await tab.getByTestId('locale-select').selectOption(locale)
           await expect(tab.locator('h1')).toContainText(labels[locale].products)
           assert.deepEqual(
-            await tab.locator('[data-product-id] h2').allTextContents(),
+            await tab.getByTestId('product-title').allTextContents(),
             domainTitles,
           )
         }

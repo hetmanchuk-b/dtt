@@ -10,6 +10,7 @@ import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import { checkInventorySsr } from './check-ssr.mjs'
 import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
+import { checkProducts } from './check-products.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -294,6 +295,13 @@ try {
         .click()
     },
   )
+  await checkProducts({
+    browser,
+    origin,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
   await checkOrders({
     browser,
     origin,
@@ -792,7 +800,7 @@ try {
     'No browser runtime/hydration errors expected',
   )
   console.log(
-    'PASS: isolated Chromium session/inventory/Orders-details/localization checks (SSR isolation, login/logout, failures, expiry, detail races and focus, RU/EN/UK, preference fallbacks, local clock, keyboard navigation, motion and no token exposure)',
+    'PASS: isolated Chromium session/inventory/Orders-details/Products-filter/localization checks (SSR isolation, login/logout, failures, expiry, detail races and focus, persisted local filtering and keyboard table scrolling, RU/EN/UK, preference fallbacks, local clock, keyboard navigation, motion and no token exposure)',
   )
 } catch (error) {
   if (clientErrors.length)
