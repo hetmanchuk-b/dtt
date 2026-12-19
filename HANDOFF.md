@@ -3,7 +3,7 @@
 ## Current state
 
 **Stages 1–7 are complete locally and merged. Stage 8 coverage audit is performed;
-user decisions, gap implementation and a fresh Stage 8 gate remain pending.**
+criteria are agreed, while gap implementation and a fresh gate remain pending.**
 Stages 9–10 and public deployment have not started. Communicate in Russian;
 documentation is English.
 
@@ -16,7 +16,7 @@ Current branch: `codex/stage-08-coverage-audit`, based on fetched/current main
 or merge of this audit branch authorized. Preserve subsequent work.
 Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md` and
 `docs/implementation-plan/stage-08-quality.md`. Detailed audit:
-`docs/acceptance.md#stage-8-coverage-audit-decisions-pending`.
+`docs/acceptance.md#stage-8-coverage-audit-and-agreed-criteria`.
 
 ## Stage 8 audit result
 
@@ -33,28 +33,32 @@ Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md` and
   positive normal-motion component-entry transition; direct protected SSR using
   saved expired/revoked cookies; known auth messages/notice rendering across all
   locales/reactive switches; inspection of non-hydration console diagnostics.
-  These are not confirmed product bugs, and fixes have not been authorized.
+  These are not confirmed product bugs; implementation has not started.
 - Rejected a preliminary reviewer finding: concurrent locale isolation already
   exists in the 24 mixed-locale/session requests in `check-preferences.mjs`.
   Do not add a duplicate test just because the standalone SSR rounds each use
   one locale.
 - Plan wording does not exactly match implementation: no Vuex actions exist;
   tested asynchronous work lives in controllers, and exact aggregation lives in
-  PostgreSQL rather than a JS unit. Propose clarifying the plan, not inventing
-  duplicate production aggregation/actions. Await user confirmation.
+  PostgreSQL rather than a JS unit. The user approved clarifying the plan without
+  inventing duplicate production aggregation/actions; wording is now updated.
 
-## Open user decisions / next action
+## Agreed criteria / next action
 
-- Confirm browser/interaction coverage baseline: existing Chromium desktop/390px
-  keyboard/focus/reduced-motion evidence versus bounded extra Firefox/WebKit,
-  narrower/zoom or screen-reader checks. No full cross-browser/WCAG promise.
-- Confirm plan wording reflecting Vuex mutations/controllers and SQL aggregation
-  checks plus unit money-formatting coverage, without unnecessary refactoring.
-- Confirm console gate policy: collect/report unexpected warnings/errors or fail
-  the gate, with scoped expected diagnostics for injected failure cases.
-- Wait for answers before formalizing implementation tasks or changing tests/code.
-  Then agree gap fixes and execute a fresh complete gate; do not declare Stage 8
-  complete from this audit. Stages 9/10 do not start automatically.
+- User confirmed keeping the existing Chromium desktop/390px keyboard/focus/
+  reduced-motion coverage. No extra Firefox/WebKit, narrower/zoom or screen-reader
+  passes in Stage 8; no full cross-browser/WCAG promise.
+- User approved architecture-aligned test wording: Vuex mutations/controllers/
+  components, unit money representation and real SQL aggregation/empty totals in
+  isolated PostgreSQL. No unnecessary production refactoring.
+- User approved strict console criteria: unexpected console.warn/error fail the
+  gate alongside existing page-error/hydration checks. Only specifically identified
+  expected messages in their individual fault-injection scenarios may be allowed;
+  no global suppression. This policy is documented, not implemented/verified.
+- Next: obtain the implementation request, close the agreed proof gaps with focused
+  tests, then execute a fresh complete gate. This update only records decisions;
+  no test/application changes or new gate run. Stage 8 is not complete. Stages 9/10
+  do not start automatically.
 
 ## Checks and evidence boundaries
 

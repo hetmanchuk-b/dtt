@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-## Stage 8 — Coverage audit, decisions pending
+## Stage 8 — Coverage audit and agreed criteria
 
 Audit baseline: `main` **`4cfd549`** (Task 7.4 merged via PR #13). Read-only
 inspection of requirements, implementation, assertions and past evidence; **no
@@ -24,8 +24,9 @@ notes do not turn historical passing checks into a current gate result.
 
 ### Concrete evidence gaps to resolve before the Stage 8 gate
 
-These are gaps in regression proof, **not confirmed product defects**. Changes
-have not been implemented or authorized as part of this audit.
+These are gaps in regression proof, **not confirmed product defects**. Coverage
+additions have not been implemented. The criteria below are now user-approved;
+this documentation update does not start implementation or a fresh gate.
 
 1. **Chart adapter values.** `tests/overview.test.ts` verifies groups passed to a
    mock renderer, while the real adapter test in `tests/product-type-chart.test.ts`
@@ -52,35 +53,38 @@ have not been implemented or authorized as part of this audit.
 5. **Console diagnostics.** `scripts/check-session.mjs:50–52` and the widget helpers
    collect page errors and hydration text; other console warnings/errors are not
    comprehensively collected. Stage 8 explicitly calls for inspecting console
-   warnings. Agree whether to report all unexpected diagnostics or fail the gate
-   on them, with narrowly scoped expected failures for intentional fault injection.
+   warnings. The user approved failing the gate on unexpected warnings/errors,
+   with narrowly scoped expected diagnostics for individual intentional
+   fault-injection scenarios; the harness has not yet been changed.
 
 A reviewer initially flagged missing concurrent locale isolation in the standalone
 SSR helper. This was **not retained as a project gap**: the existing 24-request
 mixed-locale/session check in `scripts/check-preferences.mjs:77–113` already
 provides that evidence through the full session harness.
 
-### Plan wording and decisions requiring user confirmation
+### User-approved criteria
 
-- Stage 8 says "Vuex actions", but `app/store/index.ts` uses mutations and tested
-  controllers for asynchronous work; there are no actions to test. It also says
-  unit-test aggregation, while actual aggregation lives in PostgreSQL's
-  `order_totals` view and is tested against the real database. Proposed wording:
-  test Vuex mutations/controllers/components observably; unit-test money
-  representation and verify exact aggregation in isolated PostgreSQL. **Do not
-  introduce redundant production code solely to match test-plan terminology.**
-  This wording change is a proposal, not an approved architecture change.
-- Scope has no mandatory browser matrix. Current evidence is headless Chromium
-  desktop/390px, keyboard/focus/reduced motion; Firefox/WebKit, screen-reader and
-  narrower/zoom passes are not proven. Confirm whether to keep those documented
-  limits or add bounded checks; do not silently promise full browser/WCAG coverage.
-- Confirm console acceptance policy before changing the harness. Missing CI and a
-  numeric coverage threshold are not automatically defects: neither is required
-  by the agreed scope. No new framework/pipeline/service is proposed as mandatory.
+- **Architecture-aligned wording:** test Vuex mutations/controllers/components
+  observably, unit-test exact money representation, and verify actual exact
+  aggregation/empty totals in isolated PostgreSQL. `app/store/index.ts` has no
+  actions; asynchronous work lives in controllers and aggregation in the
+  `order_totals` SQL view. The user approved updating the plan, **not introducing
+  redundant actions or JavaScript aggregation**. No production architecture change.
+- **Browser baseline unchanged:** retain headless Chromium desktop/390px and the
+  existing keyboard/focus/reduced-motion checks. Do not add Firefox/WebKit,
+  screen-reader, extra narrow or zoom passes in Stage 8. Their absence remains a
+  documented coverage limit, not a full browser/WCAG guarantee.
+- **Strict console gate:** unexpected `console.warn`/`console.error` must fail the
+  gate. Existing page-error/hydration checks remain. Expected diagnostics may be
+  allowed only for the specifically identified message within its individual
+  fault-injection scenario; no global warning/error suppression. This criterion
+  is agreed but not implemented or verified yet.
+- Missing CI and a numeric coverage threshold are not automatically defects:
+  neither is required by scope. No new framework/pipeline/service is mandatory.
 
 ### Gate and stage boundaries
 
-After decisions and agreed gap fixes, run the required lint/format/typecheck/unit/
+After the agreed coverage work is implemented, run the required lint/format/typecheck/unit/
 production build plus focused isolated session/database/API/realtime checks and
 local production SSR/socket/secret checks. Record actual outcomes and remaining
 limits; do not reuse the Task 7.4 run as a fresh Stage 8 result. Local CRLF checkout
