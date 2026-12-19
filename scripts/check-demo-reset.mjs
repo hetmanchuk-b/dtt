@@ -220,6 +220,15 @@ export async function checkDemoReset({
         await tab.setViewportSize({ width: 390, height: 844 })
         await tab.emulateMedia({ reducedMotion: 'reduce' })
         await open(tab)
+        // Chart.js resizes asynchronously after the viewport change. Capture a
+        // settled narrow page, and fail rather than hiding persistent overflow.
+        await expect
+          .poll(() =>
+            tab.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          )
+          .toBe(true)
         const box = await dialog(tab).boundingBox()
         assert.ok(
           box.x >= 0 &&
@@ -699,7 +708,7 @@ export async function checkDemoReset({
       'navigate',
       'logout',
     ])
-      await check(
+      await check.withSignedOutSession(
         `reset ${operation} does not publish a false or old-session success`,
         async () => {
           const independent = await context(true),

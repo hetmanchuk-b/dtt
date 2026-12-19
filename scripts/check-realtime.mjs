@@ -10,6 +10,11 @@ import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo } from '../server/database/demo.mjs'
 import { stopProcess } from './stop-process.mjs'
 import {
+  observeBrowserContext,
+  withSignedOutSessionDiagnostics,
+  withServerOfflineDiagnostics,
+} from './browser-diagnostics.mjs'
+import {
   sessionCookie,
   sessionSeconds,
   signSessionToken,
@@ -43,6 +48,14 @@ async function check(name, operation) {
   await operation()
   console.log(`PASS: ${name}`)
 }
+check.withSignedOutSession = (name, operation) =>
+  check(name, () => withSignedOutSessionDiagnostics(name, origin, operation))
+
+check.withServerRestart = (name, operation) =>
+  check.withSignedOutSession(name, () =>
+    withServerOfflineDiagnostics(name, origin, operation),
+  )
+
 async function health() {
   const response = await fetch(`${origin}/api/health`, {
     signal: AbortSignal.timeout(1000),
@@ -106,6 +119,7 @@ function readPacket(record, payload) {
   }
 }
 async function tab(context) {
+  observeBrowserContext(context, { errors: clientErrors, phase: () => phase })
   const page = await context.newPage()
   const records = []
   const cdp = await context.newCDPSession(page)
@@ -269,7 +283,7 @@ try {
   const b1 = await tab(b)
   const monitor = await tab(anonymous)
 
-  await check(
+  await check.withSignedOutSession(
     'two same-browser tabs plus an independent browser; actual HTTP 101 upgrades',
     async () => {
       await login(a1)
@@ -282,7 +296,7 @@ try {
       assert.equal(loginPosts, 2)
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'anonymous login and monitoring never change the count',
     async () => {
       await monitor.goto(`${origin}/login`)
@@ -363,7 +377,7 @@ try {
         )
     },
   )
-  await check(
+  await check.withServerRestart(
     'two production restarts recover existing browser sessions without re-login',
     async () => {
       const originalCookie = await cookie(a)
@@ -391,7 +405,7 @@ try {
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'logout removes both same-browser sockets but not the independent browser',
     async () => {
       const revoked = await cookie(a)
@@ -410,7 +424,7 @@ try {
       )
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'server JWT expiry removes two tabs despite a delayed client expiry clock',
     async () => {
       const c = await browser.newContext()

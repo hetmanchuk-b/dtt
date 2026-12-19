@@ -72,7 +72,7 @@ export async function checkTabs({
         }
       },
     )
-    await check(
+    await check.withSignedOutSession(
       'anonymous login creates no WebSocket and does not count',
       async () => {
         anonymous = await browser.newContext()
@@ -163,7 +163,7 @@ export async function checkTabs({
       assert.equal(sockets.length, 1)
       assert.equal(socket.isClosed(), false)
     })
-    await check(
+    await check.withSignedOutSession(
       'shared-cookie logout removes both counters but preserves browser B',
       async () => {
         await a1.getByRole('button', { name: 'Выйти', exact: true }).click()
@@ -178,7 +178,7 @@ export async function checkTabs({
         await live(b1, 1)
       },
     )
-    await check(
+    await check.withSignedOutSession(
       'login restores both browser A tabs and global count three',
       async () => {
         await a1.locator('#username').fill('demo')

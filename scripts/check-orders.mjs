@@ -223,7 +223,7 @@ export async function checkOrders({
       },
     )
     for (const operation of ['switch', 'close', 'navigate', 'logout']) {
-      await check(
+      await check.withSignedOutSession(
         `detail delayed response cannot survive ${operation}`,
         async () => {
           let release

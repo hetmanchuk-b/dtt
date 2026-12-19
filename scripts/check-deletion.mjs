@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { resetDemo } from '../server/database/demo.mjs'
+import { expectResourceError } from './browser-diagnostics.mjs'
 
 function gate() {
   let resolve
@@ -157,6 +158,12 @@ export async function checkDeletion({
               )
             }
             if (locale === 'ru') {
+              // Keyboard focus/wake can revalidate the selected order. Record
+              // the ready confirmation, not a transient loading frame.
+              await expect(confirm(tab)).toBeEnabled()
+              await expect(
+                dialog(tab).getByTestId('delete-product-count'),
+              ).toHaveText('4')
               const path = join(tmpdir(), 'inventory-order-confirmation.png')
               await tab.screenshot({ path, fullPage: true })
               console.log(`Deletion visual artifact: ${path}`)
@@ -244,6 +251,7 @@ export async function checkDeletion({
             button.click()
           })
           assert.equal(deletes, 1)
+          expectResourceError(other, `${origin}/api/orders/1`, 404)
           await confirm(other).evaluate((button) => button.click())
           await expect(dialog(other)).not.toBeVisible()
           await expect(
@@ -341,6 +349,7 @@ export async function checkDeletion({
             name: 'Проверить результат',
           })
           await checkResult.focus()
+          if (committed) expectResourceError(tab, `${origin}/api/orders/1`, 404)
           await tab.keyboard.press('Enter')
           if (committed) {
             await expect(dialog(tab)).not.toBeVisible()
@@ -510,7 +519,7 @@ export async function checkDeletion({
       },
     )
     for (const operation of ['navigate', 'logout'])
-      await check(
+      await check.withSignedOutSession(
         `late DELETE result cannot update a new route/session after ${operation}`,
         async () => {
           await resetDemo(database)

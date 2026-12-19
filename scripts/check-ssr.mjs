@@ -3,6 +3,37 @@ import { pathToFileURL } from 'node:url'
 
 const cookieName = 'inventory_session'
 
+// Raw requests deliberately preserve invalid credentials instead of allowing the
+// browser cookie jar/client expiry timer to remove them before SSR validation.
+export async function checkSignedOutSsr(origin, cookie) {
+  const token = cookie.split('=').slice(1).join('=')
+  assert.ok(token)
+  await Promise.all(
+    ['orders', 'products', 'overview'].map(async (route) => {
+      const response = await fetch(`${origin}/${route}`, {
+        headers: { Cookie: cookie },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10000),
+      })
+      const html = await response.text()
+      assert.equal(response.status, 302)
+      assert.equal(response.headers.get('location'), '/login')
+      assert.match(response.headers.get('cache-control'), /no-store/)
+      assert.match(response.headers.get('vary'), /Cookie/i)
+      assert.ok(!html.includes(token))
+      for (const marker of [
+        'protected-orders',
+        'protected-products',
+        'protected-overview',
+        'overview-summary',
+        'data-order-id=',
+        'data-product-id=',
+      ])
+        assert.ok(!html.includes(marker))
+    }),
+  )
+}
+
 export async function checkInventorySsr(origin, cookie) {
   const headers = { Cookie: cookie }
   const [orders, products] = await Promise.all(

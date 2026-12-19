@@ -1,7 +1,8 @@
 # Inventory demonstration
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
-Stages 1–4 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
+Stages 1–8 are implemented and verified locally: runtime,
+PostgreSQL domain layer, cookie-JWT
 authentication, protected REST, cross-tab session lifecycle and an authenticated
 RU/EN/UK shell. Orders/Products render real inventory through SSR and
 isolated Vuex hydration; Overview has a full product-type summary, lazy chart/map
@@ -14,8 +15,8 @@ screens), with independent loading/retry and stale-request cancellation.
 Task 5.2 adds the semantic Products table with a persisted local type filter,
 explicit total/filtered counts and keyboard-usable scrolling. Task 5.3 adds
 confirmed order deletion with product cascade, uncertain-outcome recovery and
-revision-guarded inventory reconciliation. **Stage 5 is complete locally**;
-deployment is pending.
+revision-guarded inventory reconciliation. The authenticated active-tab counter
+and local quality gate are complete; public deployment is pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 
@@ -172,7 +173,15 @@ real OSM viewport without cache bypass, panning or bulk requests. Reset checks
 cover the exact baseline, shared warning, cancel/pending/focus, stale GETs,
 reconciliation failure/Retry, uncertain/later-finishing POSTs, session/route races,
 and other tabs' details/confirmation/filter without resetting sessions.
-The helpers refuse non-test schemas. Tab-counter checks cover three authenticated
+The helpers refuse non-test schemas. Session/realtime checks enforce a strict
+console gate on every page: unexpected warnings/errors, page errors and hydration
+diagnostics fail. Only exact expected network diagnostics in explicit scenarios
+and the scoped intentional canvas-failure message are allowed. Console reports
+suppress raw text/arguments and query strings to avoid exposing credentials.
+Stage 8 additionally proves actual chart-adapter dataset updates, RU/EN/UK known
+auth messages/notices, component-entry motion and direct expired/revoked-cookie
+SSR rejection. See [Stage 8 evidence](docs/acceptance.md#stage-8-quality-gate).
+Tab-counter checks cover three authenticated
 tabs across two browser sessions, SSR placeholders, no socket on login, the same
 WebSocket across protected navigation and hidden/visible lifecycle events, RU/EN/UK,
 narrow layout, same-browser logout and re-login while another browser stays counted.
@@ -297,14 +306,15 @@ Other tabs still refresh on navigation/wake; there are no domain socket broadcas
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–7 are complete locally,
-including the authenticated tab counter and Overview integration/lazy-loading gate.
-Local acceptance is separate from merge/public deployment. Tasks 7.1–7.3 are merged
-(`5f581f0`, `50d4a7d`, `b35dd98`); Task 7.4 publication/squash merge is authorized
-through [PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) (merge-status source). Its
-[acceptance evidence](docs/acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate)
-records production chunks, isolated browser/database checks and limitations.
-Stages 8–10 and free-hosting deployment remain later work.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–8 are complete locally;
+Stages 1–7 are merged, including the Overview gate as `4cfd549`
+([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)). Stage 8 publication/squash
+merge is user-authorized through [PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)
+(the merge-status source).
+Its [quality-gate evidence](docs/acceptance.md#stage-8-quality-gate) records current
+commands, strict console checks, isolated data/browser coverage and limitations.
+Local acceptance is separate from public deployment. Stages 9–10 (free hosting,
+monitoring, clean README-only startup and final handoff) remain later work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions

@@ -20,6 +20,11 @@ import {
 import { checkDeletion } from './check-deletion.mjs'
 import { checkTabs } from './check-tabs.mjs'
 import {
+  observeBrowserContext,
+  expectResourceError,
+  withSignedOutSessionDiagnostics,
+} from './browser-diagnostics.mjs'
+import {
   signSessionToken,
   sessionCookie,
   sessionSeconds,
@@ -45,6 +50,9 @@ async function check(name, operation) {
   phase = name
   await operation()
 }
+check.withSignedOutSession = (name, operation) =>
+  check(name, () => withSignedOutSessionDiagnostics(name, origin, operation))
+
 async function page(context) {
   const tab = await context.newPage()
   tab.on('pageerror', () => clientErrors.push('pageerror'))
@@ -135,7 +143,12 @@ try {
   }
   assert.equal(ready, true)
   browser = await chromium.launch({ headless: true })
-  const realContext = browser.newContext.bind(browser)
+  const createContext = browser.newContext.bind(browser)
+  const realContext = async (options) => {
+    const context = await createContext(options)
+    observeBrowserContext(context, { errors: clientErrors, phase: () => phase })
+    return context
+  }
   // All regression contexts use local tiles, including incidental Overview visits.
   // The map helper may explicitly use the unmodified factory for one opt-in smoke check.
   browser.newContext = async (options) => {
@@ -146,20 +159,24 @@ try {
   const a = await browser.newContext()
   const b = await browser.newContext()
   let a1, a2, b1
-  await check('unauthenticated SSR and invalid credentials', async () => {
-    const response = await fetch(`${origin}/orders`, { redirect: 'manual' })
-    assert.equal(response.status, 302)
-    assert.equal(response.headers.get('location'), '/login')
-    assert.ok(
-      !(await response.text()).includes('data-testid="protected-orders"'),
-    )
-    a1 = await page(a)
-    await fill(a1, 'incorrect')
-    await a1.locator('button[type="submit"]').click()
-    await expect(a1.getByTestId('login-error')).toContainText('Неверное имя')
-    await expect(a1.locator('#password')).toHaveValue('')
-  })
-  await check(
+  await check.withSignedOutSession(
+    'unauthenticated SSR and invalid credentials',
+    async () => {
+      const response = await fetch(`${origin}/orders`, { redirect: 'manual' })
+      assert.equal(response.status, 302)
+      assert.equal(response.headers.get('location'), '/login')
+      assert.ok(
+        !(await response.text()).includes('data-testid="protected-orders"'),
+      )
+      a1 = await page(a)
+      await fill(a1, 'incorrect')
+      expectResourceError(a1, `${origin}/api/auth/login`, 401)
+      await a1.locator('button[type="submit"]').click()
+      await expect(a1.getByTestId('login-error')).toContainText('Неверное имя')
+      await expect(a1.locator('#password')).toHaveValue('')
+    },
+  )
+  await check.withSignedOutSession(
     'simultaneous cookieless login and duplicate submit',
     async () => {
       a2 = await page(a)
@@ -481,7 +498,7 @@ try {
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'browser wake during navigation keeps destination inventory',
     async () => {
       const context = await browser.newContext()
@@ -529,50 +546,53 @@ try {
       }
     },
   )
-  await check('logout discards an in-flight inventory response', async () => {
-    const context = await browser.newContext()
-    const tab = await page(context)
-    await login(tab)
-    let release, observed
-    const held = new Promise((resolve) => {
-      release = resolve
-    })
-    const started = new Promise((resolve) => {
-      observed = resolve
-    })
-    await context.route('**/api/products', async (route) => {
-      observed()
-      await held
+  await check.withSignedOutSession(
+    'logout discards an in-flight inventory response',
+    async () => {
+      const context = await browser.newContext()
+      const tab = await page(context)
+      await login(tab)
+      let release, observed
+      const held = new Promise((resolve) => {
+        release = resolve
+      })
+      const started = new Promise((resolve) => {
+        observed = resolve
+      })
+      await context.route('**/api/products', async (route) => {
+        observed()
+        await held
+        try {
+          await route.continue()
+        } catch {
+          /* Aborted on invalidation. */
+        }
+      })
       try {
-        await route.continue()
-      } catch {
-        /* Aborted on invalidation. */
+        await tab
+          .getByRole('navigation')
+          .getByRole('link', { name: 'Продукты', exact: true })
+          .evaluate((link) => link.click())
+        await started
+        await tab.getByRole('button', { name: 'Выйти', exact: true }).click()
+        await signedOut(tab)
+        release()
+        const state = await tab.evaluate(
+          () =>
+            document.querySelector('#__nuxt').__vue_app__.config
+              .globalProperties.$store.state,
+        )
+        assert.equal(state.session.status, 'anonymous')
+        assert.deepEqual(state.inventory.orders, [])
+        assert.deepEqual(state.inventory.products, [])
+        await expect(tab.locator('[data-product-id]')).toHaveCount(0)
+      } finally {
+        release()
+        await context.close()
       }
-    })
-    try {
-      await tab
-        .getByRole('navigation')
-        .getByRole('link', { name: 'Продукты', exact: true })
-        .evaluate((link) => link.click())
-      await started
-      await tab.getByRole('button', { name: 'Выйти', exact: true }).click()
-      await signedOut(tab)
-      release()
-      const state = await tab.evaluate(
-        () =>
-          document.querySelector('#__nuxt').__vue_app__.config.globalProperties
-            .$store.state,
-      )
-      assert.equal(state.session.status, 'anonymous')
-      assert.deepEqual(state.inventory.orders, [])
-      assert.deepEqual(state.inventory.products, [])
-      await expect(tab.locator('[data-product-id]')).toHaveCount(0)
-    } finally {
-      release()
-      await context.close()
-    }
-  })
-  await check(
+    },
+  )
+  await check.withSignedOutSession(
     'inventory API 401 clears session and protected rows',
     async () => {
       const context = await browser.newContext()
@@ -580,6 +600,7 @@ try {
       await login(tab)
       await context.route('**/api/products', async (route) => {
         // Session validation just succeeded; revoke before the protected data read.
+        expectResourceError(tab, `${origin}/api/products`, 401)
         await context.request.post(`${origin}/api/auth/logout`, {
           headers: { Origin: origin, 'X-Inventory-Request': '1' },
         })
@@ -595,7 +616,7 @@ try {
       await context.close()
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'same-browser logout with independent browser preserved',
     async () => {
       await a1.getByRole('button', { name: 'Выйти', exact: true }).click()
@@ -607,7 +628,7 @@ try {
       await expect(b1.getByTestId('protected-orders')).toBeVisible()
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'storage-event fallback when BroadcastChannel is disabled',
     async () => {
       const context = await browser.newContext()
@@ -626,7 +647,7 @@ try {
       await context.close()
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'poll fallback when channels and storage are blocked',
     async () => {
       const context = await browser.newContext()
@@ -651,7 +672,7 @@ try {
       await context.close()
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'missing Web Locks fails closed without issuing login',
     async () => {
       const context = await browser.newContext()
@@ -673,7 +694,7 @@ try {
       await context.close()
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'stalled requests release pending state and Web Lock',
     async () => {
       const context = await browser.newContext()
@@ -713,7 +734,7 @@ try {
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'session conflict recovery requires an explicit retry',
     async () => {
       const context = await browser.newContext()
@@ -780,7 +801,7 @@ try {
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'expiry clears both tabs without affecting another browser',
     async () => {
       const context = await browser.newContext()
@@ -815,31 +836,34 @@ try {
       await context.close()
     },
   )
-  await check('denied lock API permits logout but not new login', async () => {
-    const context = await browser.newContext()
-    const tab = await page(context)
-    await login(tab)
-    await tab.evaluate(() => {
-      Object.defineProperty(navigator, 'locks', {
-        configurable: true,
-        value: {
-          request: () =>
-            Promise.reject(new DOMException('denied', 'SecurityError')),
-        },
+  await check.withSignedOutSession(
+    'denied lock API permits logout but not new login',
+    async () => {
+      const context = await browser.newContext()
+      const tab = await page(context)
+      await login(tab)
+      await tab.evaluate(() => {
+        Object.defineProperty(navigator, 'locks', {
+          configurable: true,
+          value: {
+            request: () =>
+              Promise.reject(new DOMException('denied', 'SecurityError')),
+          },
+        })
       })
-    })
-    let logouts = 0
-    tab.on('request', (request) => {
-      if (request.url().endsWith('/api/auth/logout')) logouts++
-    })
-    await tab.getByRole('button', { name: 'Выйти', exact: true }).click()
-    await signedOut(tab)
-    assert.equal(logouts, 1)
-    await fill(tab)
-    await tab.locator('button[type="submit"]').click()
-    await expect(tab.getByTestId('login-error')).toContainText('Web Locks')
-    await context.close()
-  })
+      let logouts = 0
+      tab.on('request', (request) => {
+        if (request.url().endsWith('/api/auth/logout')) logouts++
+      })
+      await tab.getByRole('button', { name: 'Выйти', exact: true }).click()
+      await signedOut(tab)
+      assert.equal(logouts, 1)
+      await fill(tab)
+      await tab.locator('button[type="submit"]').click()
+      await expect(tab.getByTestId('login-error')).toContainText('Web Locks')
+      await context.close()
+    },
+  )
   await checkPreferences({
     browser,
     origin,

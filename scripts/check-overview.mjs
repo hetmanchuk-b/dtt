@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { expect } from '@playwright/test'
 import { resetDemo } from '../server/database/demo.mjs'
+import { withExpectedDiagnostic } from './browser-diagnostics.mjs'
 
 const localeNames = { ru: 'Обзор', en: 'Overview', uk: 'Огляд' }
 
@@ -148,9 +149,14 @@ export async function checkOverview({
     return chart(tab)
       .locator('canvas')
       .evaluate((canvas) => {
-        const data = canvas
-          .getContext('2d')
-          .getImageData(0, 0, canvas.width, canvas.height).data
+        // Read from a dedicated probe canvas, not the rendering context. This
+        // keeps the test from generating Chromium's repeated-readback warning.
+        const probe = document.createElement('canvas')
+        probe.width = canvas.width
+        probe.height = canvas.height
+        const context = probe.getContext('2d', { willReadFrequently: true })
+        context.drawImage(canvas, 0, 0)
+        const data = context.getImageData(0, 0, probe.width, probe.height).data
         let painted = 0
         let hash = 0
         for (let index = 0; index < data.length; index += 4) {
@@ -278,7 +284,7 @@ export async function checkOverview({
         !(await response.text()).includes('data-testid="overview-summary"'),
       )
     })
-    await check(
+    await check.withSignedOutSession(
       'production chart chunks stay absent on idle Login, Orders and Products',
       async () => {
         for (const path of ['login', 'orders', 'products']) {
@@ -321,6 +327,7 @@ export async function checkOverview({
           await ssr.close()
           const ctx = await context({ locale, reducedMotion: 'reduce' })
           await ctx.addInitScript((locale) => {
+            if (location.origin === 'null') return
             localStorage.setItem('inventory:locale', locale)
             localStorage.setItem('inventory:product-type', 'Monitors')
           }, locale)
@@ -568,11 +575,26 @@ export async function checkOverview({
           }
         })
         const first = await page(ctx)
-        await first.goto(`${origin}/overview`)
-        await expect(chart(first)).toHaveAttribute('data-chart-status', 'error')
+        const expected = {
+          type: 'error',
+          source: `${origin}${[...chunks.library][0]}`,
+          text: /^Failed to create chart: can't acquire context from the given item$/,
+        }
+        await withExpectedDiagnostic(first, expected, async () => {
+          await first.goto(`${origin}/overview`)
+          await expect(chart(first)).toHaveAttribute(
+            'data-chart-status',
+            'error',
+          )
+        })
         await summary(first, all)
-        await first.getByTestId('chart-retry').click()
-        await expect(chart(first)).toHaveAttribute('data-chart-status', 'error')
+        await withExpectedDiagnostic(first, expected, async () => {
+          await first.getByTestId('chart-retry').click()
+          await expect(chart(first)).toHaveAttribute(
+            'data-chart-status',
+            'error',
+          )
+        })
         await first.evaluate(() => {
           window.__denyChartContext = false
         })
@@ -583,7 +605,7 @@ export async function checkOverview({
       },
     )
     for (const operation of ['navigate', 'logout'])
-      await check(
+      await check.withSignedOutSession(
         `late real chart import is ignored after ${operation}`,
         async () => {
           // A real login gives this context its own revocation family.

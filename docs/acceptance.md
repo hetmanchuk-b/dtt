@@ -1,5 +1,234 @@
 # Acceptance evidence
 
+## Stage 8 — Quality gate
+
+Status: **Completed locally**, based on `main` `4cfd549`, on
+`codex/stage-08-coverage-audit`; publication/squash merge is user-authorized.
+[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14) is the merge-status source.
+Audit and criteria were agreed before implementation (recorded below). The fresh gate covers the implemented mandatory
+and Junior+ scope through Stage 7, not public deployment or README-only clean
+startup. Stages 9–10 remain pending. No production application code, dependency,
+lockfile, baseline, SQL aggregation or Vuex architecture changes were needed.
+
+### Coverage gaps closed
+
+- `tests/product-type-chart-mapping.test.ts` executes the actual chart adapter with
+  an observed Chart.js constructor seam: exact initial/updated labels and counts,
+  dataset label, RU/EN/UK locale changes, reduced/full motion options/update mode,
+  empty updates, reuse of one instance and destroy. The existing real Chart.js
+  failed-context/registry cleanup test is retained; real browser rendering remains
+  part of the session gate, not replaced by this seam.
+- `tests/login-form.test.ts` now asserts literal RU/EN/UK text for all supported
+  session error codes and unknown/prototype-key fallback, retranslating the same
+  mounted form. `tests/session-notice.test.ts` mounts the real Login page with
+  LanguageSelect and verifies SESSION_EXPIRED/SIGNED_OUT as separate status
+  notices, reactive language selection and notice clearing, not form errors.
+- `scripts/check-preferences.mjs` keeps route transition evidence and independently
+  observes positive `.inventory-results` entry transitions on a held pending →
+  ready Products read under normal motion. The same flow verifies zero duration
+  and no entry transition under reduced motion; no extra browser/viewport added.
+- `checkSignedOutSsr` in `scripts/check-ssr.mjs`, called by isolated `test:api`,
+  sends raw saved revoked/expired cookies to Orders, Products and Overview with
+  redirects disabled. It asserts login redirects, no-store/Vary, no protected
+  rows/summary or token in HTML, including revoked-cookie rejection after restart.
+  Browser cookie expiry/client redirects cannot satisfy this server-side proof.
+- Existing deterministic exact SQL currency aggregation/empty-order tests and
+  observable Vuex mutation/controller/component tests remain the architecture-
+  appropriate proof. No duplicate JavaScript aggregator or artificial actions.
+
+### Strict console gate and safe fault expectations
+
+- New `scripts/browser-diagnostics.mjs` is installed on every browser context/page
+  in the existing session/realtime harnesses, including early fixture execution and
+  contexts previously missing listeners. Unexpected `console.warn`/`console.error`,
+  page errors and hydration diagnostics fail the gate. There is no disable flag,
+  broad console-text exemption or replacement of existing browser assertions.
+- Explicit test route fulfill/abort injections register only the exact failed
+  resource URL/type/status or network code on that page, once, bound to the
+  originating scenario even if the handler finishes later. Failed fulfillment
+  revokes its allowance. Route/unroute handler identity is preserved. Hydration
+  and page errors cannot be permitted by console expectations.
+- Anonymous/login/logout/expiry scenarios explicitly opt into the known
+  `/api/auth/session` 401 resource diagnostic for their operation only. The server
+  restart test additionally expects only that endpoint's connection-refused
+  resource diagnostic while deliberately stopping its production process. These
+  scopes do not permit other statuses/resources, warnings or application errors.
+- Deliberately denied canvas rendering has an exact, single-use Chart.js error
+  expectation around each failed render/Retry. Other canvas failures or unexpected
+  diagnostics still fail. Raw console arguments/text and URL queries are not
+  printed; reports keep scenario, category and source path. Ten focused tests in
+  `tests/browser-diagnostics.test.ts` exercise failure detection, early pages,
+  one-use/page/source/type/status/scenario boundaries, delayed callbacks, cleanup,
+  handler removal, normal anonymous protocol and deliberate server-offline scopes.
+- The first strict runs exposed **test-fixture** noise previously missed by late
+  listeners: storage initialization on opaque about:blank and repeated native
+  canvas readback hints. Fixtures now initialize storage only on a real origin;
+  pixel probes copy into a dedicated willReadFrequently canvas. No application
+  exceptions were suppressed. A separate run failed on unexpected
+  `ERR_NETWORK_CHANGED` during logout/import; its cause was not established and
+  it received no exemption or automated retry. Subsequent full runs passed cleanly.
+- Visual review also found captures of transient chart resize/deletion revalidation.
+  Reset's narrow snapshot now polls for settled page width (persistent overflow
+  fails), and desktop deletion waits for enabled confirmation/exact count before
+  capturing. Full session checks were rerun after these snapshot improvements.
+
+### Fresh commands and observable evidence
+
+- Node **26.15.0**, pnpm **12.29.0**. `pnpm install --frozen-lockfile`, `pnpm lint`,
+  `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**212 tests / 35 files**),
+  `pnpm build` and diff checks passed. Nuxt's existing css.devSourcemap build
+  deprecation is documented, not disabled. Initial format check flagged five
+  CRLF checkout artifacts; verified differences were line endings only and
+  normalized working copies to LF without tracked content changes. No repository
+  line-ending policy or dependency upgrade was introduced.
+- Extended `pnpm test:session` passed repeatedly with the strict collector,
+  including the final production-build run after snapshot changes. It exercises
+  direct inventory SSR/hydration/isolation, the existing 24 mixed-locale/session
+  requests, Orders/Products/detail/filter/preferences, real delete/reset/exact
+  baseline and uncertain outcomes, clocks, keyboard/focus, desktop/390px,
+  reduced/full motion, tab/session lifecycle and current widget failure/Retry/
+  teardown. No unexpected console, runtime or hydration diagnostics remained.
+- Production network/build assertions again prove no chart/map JS/CSS/assets/tiles
+  on unrelated idle routes including link prefetch, with activation on Overview.
+  Current artifacts: Chart.js `/_nuxt/CT26ORVa.js`, Leaflet `/_nuxt/CNgo7ny5.js`,
+  styles `/_nuxt/warehouse-map.B6brusav.css`. These are discovered from the fresh
+  build; prior-stage chunk hashes are historical, not acceptance constants.
+- `pnpm test:db`, `pnpm test:api` and `pnpm test:realtime` passed against disposable
+  random schemas and owned ephemeral production processes. Existing constraints,
+  cascade, rollback, seed/reset concurrency, safe errors, CSRF, cookie flags,
+  auth/revocation/expiry/restart and actual HTTP 101/heartbeat/reconnect/cross-browser
+  sessions remain covered. New raw invalid-session SSR assertions passed.
+  Wrappers supply ignored local DATABASE_URL as TEST_DATABASE_URL only in child
+  environment; no credentials printed and no normal/public inventory reset.
+- `docker compose up --build -d` rebuilt/recreated local production while preserving
+  the existing database volume. Against localhost:3000, `pnpm test:ssr`,
+  `pnpm test:socket`, `pnpm test:secrets` passed. Compose remains running.
+- Reviewed source screenshots `testtask-data/design/1.png`–`4.png` and fresh OS-temp
+  Orders open, Products desktop/narrow, deletion desktop/narrow, Overview/map/reset
+  narrow PNGs. Structural layouts, long-title wrapping, exact empty-order totals,
+  local table scrolling, visible focus, bounded confirmations and map attribution
+  are retained. This is structural review with README's explicit exclusions, not
+  pixel-perfect screenshot equivalence or a new mobile design. Map pixels are
+  mocked tiles, not evidence of a live provider basemap.
+- Independent focused review found no concrete defects in the new tests,
+  diagnostics, SSR and motion proof. The reviewer read code but did not run suites.
+
+### Coverage matrix and remaining boundaries
+
+The audit matrix below identifies existing requirement-level assertions; the
+five proof gaps are closed by the additions and actual results above. Tooling,
+Nuxt SSR/Vuex isolation, Bootstrap/scoped structure, inventory behavior, money/date
+semantics, RU/EN/UK/preferences, authentication and active tabs, lazy chart/map and
+shared reset all have concrete local evidence. Previously passing checks alone
+were not used to close this stage.
+
+User-approved browser coverage stays headless Chromium desktop/390px with existing
+keyboard/focus/reduced-motion tests. No Firefox/WebKit, screen-reader, extra
+narrow/zoom or full WCAG audit was added. All OSM tiles in these runs were mocked;
+no provider traffic or load tests. Prior bounded real-provider evidence remains
+Task 7.2/ADR 0008. No public HTTPS/proxy/free-tier/monitoring or clean README-only
+startup verification: these remain Stages 9–10. No paid service, broad testing
+framework, mandatory CI or coverage percentage added. Publication/squash merge is
+user-authorized through PR #14; do not start later stages automatically.
+
+## Stage 8 — Coverage audit and agreed criteria
+
+Historical pre-implementation audit; its proof gaps are closed by the later
+[Stage 8 gate](#stage-8-quality-gate) above.
+
+Audit baseline: `main` **`4cfd549`** (Task 7.4 merged via PR #13). Read-only
+inspection of requirements, implementation, assertions and past evidence; **no
+application suites were rerun and Stage 8 is not complete**. Two focused reviewers
+inspected backend and frontend coverage independently; the parent checked their
+findings against the repository. No application defect was established. Audit
+notes do not turn historical passing checks into a current gate result.
+
+### Existing coverage verified by inspection
+
+| Area                              | Concrete assertions                                                                                                                                                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Money, ownership, empty orders    | `tests/inventory.test.ts` checks baseline fields and exact money formatting beyond Number safety; `scripts/check-database.mjs:75–108` checks per-order independent sums, empty totals and a literal sum beyond bigint column range.                                                                            |
+| Dates, locales, local clock       | `tests/i18n-dates.test.ts`, `tests/local-clock.test.ts`; browser timezone/ticking and translated inventory/form states in `scripts/check-preferences.mjs`; warranty rendering in `scripts/check-products.mjs`.                                                                                                 |
+| Vuex and preferences              | `tests/store.test.ts`, `tests/vuex-hydration.test.ts`, controller/component tests cover request isolation, explicit hydration, stale responses, errors, 401 cleanup and preference restoration; browser cookie/storage/blocked-storage cases are in `scripts/check-preferences.mjs`.                           |
+| API/authentication/integrity      | `tests/auth.test.ts`, `scripts/check-api.mjs`, `scripts/check-database.mjs` cover eight-hour JWT/expiry, revocation, cookie flags, origin protections, filters, cascade, reset rollback, stale IDs and reset/delete concurrency.                                                                               |
+| SSR isolation and real HTML       | `scripts/check-ssr.mjs` checks real inventory, anonymous protection and token omission on all protected routes; `scripts/check-preferences.mjs:77–113` concurrently mixes RU/EN/UK/invalid locales and authenticated/anonymous requests.                                                                       |
+| UI behavior and failure recovery  | `scripts/check-orders.mjs`, `scripts/check-products.mjs`, `scripts/check-deletion.mjs`, `scripts/check-demo-reset.mjs` plus component/controller unit tests cover details, filter, cancel/confirm, deadlines, uncertainty, refresh races and the complete delete → Overview → reset → Products/Orders flow.    |
+| Lazy widgets and layouts          | `scripts/check-overview.mjs`, `scripts/check-warehouse-map.mjs` assert production deferred chunks, real widgets, local failures/Retry, late imports, native teardown, attribution, narrow/reduced-motion behavior. Focus, scrolling and route transitions are also covered by `scripts/check-preferences.mjs`. |
+| Active tabs and session lifecycle | `scripts/check-realtime.mjs` covers HTTP 101, independent browsers, heartbeat loss/reconnect, restarts, cross-tab logout and server expiry despite a delayed client clock; related unit tests cover controllers and admission races.                                                                           |
+
+### Concrete evidence gaps to resolve before the Stage 8 gate
+
+These are gaps in regression proof, **not confirmed product defects**. Coverage
+additions have not been implemented. The criteria below are now user-approved;
+this documentation update does not start implementation or a fresh gate.
+
+1. **Chart adapter values.** `tests/overview.test.ts` verifies groups passed to a
+   mock renderer, while the real adapter test in `tests/product-type-chart.test.ts`
+   covers failed-context cleanup only. Browser canvas pixels/hash prove rendering
+   and change, not exact labels/counts. Add a focused test of the actual
+   `app/inventory/product-type-chart.ts` adapter's initial/update dataset mapping,
+   translated label/locale, motion options and disposal.
+2. **Component-entry motion.** `scripts/check-preferences.mjs:421–429` asserts
+   reduced-motion zero duration for inventory content, but its positive
+   `transitionrun` probe at `:437–453` observes route roots only. A controlled
+   pending → ready transition should positively establish the component effect
+   under normal motion and preserve the no-motion check under reduce.
+3. **Invalid-session SSR.** API/socket expiry and revocation are covered, but direct
+   protected SSR requests with the saved expired/revoked cookie are not. Add raw
+   requests for Orders/Products/Overview with redirects disabled, checking the
+   login redirect and absence of protected inventory/token in HTML; do not let
+   browser cookie expiry erase the credential before this server assertion.
+4. **Known localized auth messages.** Existing message tests check nonempty key
+   parity and unknown-code fallback; browser tests check invalid credentials in
+   every language and conflict mainly in Russian. A compact parameterized
+   component test should exercise actual known error/notice presentation in
+   RU/EN/UK and reactive language changes. This does not require a new full
+   browser suite for every code, nor a claim that current translations are wrong.
+5. **Console diagnostics.** `scripts/check-session.mjs:50–52` and the widget helpers
+   collect page errors and hydration text; other console warnings/errors are not
+   comprehensively collected. Stage 8 explicitly calls for inspecting console
+   warnings. The user approved failing the gate on unexpected warnings/errors,
+   with narrowly scoped expected diagnostics for individual intentional
+   fault-injection scenarios; the harness has not yet been changed.
+
+A reviewer initially flagged missing concurrent locale isolation in the standalone
+SSR helper. This was **not retained as a project gap**: the existing 24-request
+mixed-locale/session check in `scripts/check-preferences.mjs:77–113` already
+provides that evidence through the full session harness.
+
+### User-approved criteria
+
+- **Architecture-aligned wording:** test Vuex mutations/controllers/components
+  observably, unit-test exact money representation, and verify actual exact
+  aggregation/empty totals in isolated PostgreSQL. `app/store/index.ts` has no
+  actions; asynchronous work lives in controllers and aggregation in the
+  `order_totals` SQL view. The user approved updating the plan, **not introducing
+  redundant actions or JavaScript aggregation**. No production architecture change.
+- **Browser baseline unchanged:** retain headless Chromium desktop/390px and the
+  existing keyboard/focus/reduced-motion checks. Do not add Firefox/WebKit,
+  screen-reader, extra narrow or zoom passes in Stage 8. Their absence remains a
+  documented coverage limit, not a full browser/WCAG guarantee.
+- **Strict console gate:** unexpected `console.warn`/`console.error` must fail the
+  gate. Existing page-error/hydration checks remain. Expected diagnostics may be
+  allowed only for the specifically identified message within its individual
+  fault-injection scenario; no global warning/error suppression. This criterion
+  is agreed but not implemented or verified yet.
+- Missing CI and a numeric coverage threshold are not automatically defects:
+  neither is required by scope. No new framework/pipeline/service is mandatory.
+
+### Gate and stage boundaries
+
+After the agreed coverage work is implemented, run the required lint/format/typecheck/unit/
+production build plus focused isolated session/database/API/realtime checks and
+local production SSR/socket/secret checks. Record actual outcomes and remaining
+limits; do not reuse the Task 7.4 run as a fresh Stage 8 result. Local CRLF checkout
+behavior previously caused format failures despite unchanged content; any durable
+line-ending policy change must be explicit rather than hidden by disabling checks.
+
+Public HTTPS/proxy/free-hosting/monitoring remain Stage 9; clean README-only startup
+and submission handoff remain Stage 10. No public/shared inventory was mutated by
+this audit. Audit documentation receives formatting/diff checks only.
+
 ## Task 7.4 — Integration, lazy-loading evidence and stage gate
 
 Status: Completed locally (2026-12-19) on `codex/overview-stage-gate`, based on
