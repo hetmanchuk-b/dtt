@@ -1,11 +1,11 @@
 # Implementation Plan
 
-Status: Stages 1–6 completed locally and merged; Stage 7 in progress.
-Task 7.1 merged (`5f581f0`, [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
-Task 7.2 merged (`50d4a7d`, [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)).
-Task 7.3 completed locally; publication/squash merge authorized
-([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) is the merge-status source).
-Task 7.4 and Stages 8–10 not started. Deployment remains pending.
+Status: Stages 1–7 completed locally. Stages 1–6 and Tasks 7.1–7.3 are merged:
+`5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)),
+`50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)) and
+`b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)).
+Task 7.4 passed the local stage gate on `codex/overview-stage-gate`; not merged.
+Stages 8–10 not started. Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -63,18 +63,18 @@ Library candidates may change for compatibility without changing product scope.
 Read the shared rules here, then only the relevant stage file. Execute stages in
 dependency order; tasks within a stage follow its explicit dependencies.
 
-| Stage | Plan                                                                                  | Local status                          |
-| ----- | ------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                     |
-| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                     |
-| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                     |
-| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                     |
-| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                     |
-| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                     |
-| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | In progress; 7.1–7.3 complete locally |
-| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                           |
-| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                           |
-| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                           |
+| Stage | Plan                                                                                  | Local status                      |
+| ----- | ------------------------------------------------------------------------------------- | --------------------------------- |
+| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                 |
+| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                 |
+| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                 |
+| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                 |
+| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                 |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                 |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally; 7.4 not merged |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                       |
+| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                       |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                       |
 
 Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
 then end-to-end verification and the stage gate. Each task has its own branch/PR;
@@ -104,7 +104,7 @@ needs a user request and follows the branch/merge dependencies in that file.
 | i18n                             | Stage 4; RU/EN/UK UI, errors and date formats              |
 | JWT                              | Stage 3; cookie, expiration and protected API              |
 | Web Storage                      | Stage 4; language and filter persistence                   |
-| Lazy loading                     | Stage 7; deferred widget chunks verified in Stage 8        |
+| Lazy loading                     | Stage 7; production chunk/network gate passed in 7.4       |
 | Charts and Maps                  | Stage 7; inventory chart and demonstration warehouse       |
 | Unit tests                       | Relevant implementation stages and Stage 8                 |
 | Linters and formatters           | Stages 1 and 8; executable checks                          |
