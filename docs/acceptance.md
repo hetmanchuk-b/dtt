@@ -3,8 +3,9 @@
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
 Status: Completed locally (2026-12-19) on `codex/overview-demo-reset`, based on
-updated main `50d4a7d` (Tasks 7.1–7.2 merged via PRs #10–11). Task 7.3 is not
-published/merged. Task 7.4 and public deployment are not started.
+updated main `50d4a7d` (Tasks 7.1–7.2 merged via PRs #10–11). Publication/squash
+merge is user-authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)
+is the merge-status source. Task 7.4 and public deployment are not started.
 
 ### Implemented and verified
 
@@ -96,7 +97,7 @@ published/merged. Task 7.4 and public deployment are not started.
   this task; no additional requests to the real OSM provider were necessary.
 - Full `test:realtime` was not rerun. The Stage 7 gate remains 7.4 even though the
   focused reset tests and DB/API integrity checks pass. No later task started.
-- Publication/merge needs user authorization. Start 7.4 only after confirmed merge,
+- User authorized publication/squash merge via PR #12. Start 7.4 only after confirmed merge,
   updated main and a new implementation request on a fresh branch.
 
 ## Task 7.2 — Lazy demonstration warehouse map

@@ -300,7 +300,8 @@ See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
 including the authenticated tab counter and Stage 6 integration gate. Local
 acceptance is separate from merge/public deployment. Tasks 7.1–7.2 are merged
-(`5f581f0`, `50d4a7d`); Task 7.3 is complete locally, not published/merged.
+(`5f581f0`, `50d4a7d`); Task 7.3 is complete locally with publication/squash merge
+authorized. [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) tracks merge status.
 The Stage 7 integration gate remains Task 7.4, only after 7.3 is merged and a new
 implementation request. Free-hosting deployment remains later-stage work.
 

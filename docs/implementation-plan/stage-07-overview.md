@@ -1,7 +1,7 @@
 # Stage 7 — Overview, chart, map and demo reset
 
 Status: In progress. **Tasks 7.1–7.3 are complete locally**; Task 7.4 is not
-started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 as `50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)). Task 7.3 is not published/merged. Evidence:
+started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 as `50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)). Task 7.3 publication/squash merge is authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) is the merge-status source. Evidence:
 [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
 [Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map),
 [Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation).
@@ -130,7 +130,8 @@ real-provider viewport; see [evidence](../acceptance.md#task-72-lazy-demonstrati
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
 Status: Completed locally on `codex/overview-demo-reset`, based on updated main
-`50d4a7d` (Tasks 7.1–7.2 merged). Not published/merged. Existing reset API reused;
+`50d4a7d` (Tasks 7.1–7.2 merged). Publication/squash merge authorized; merge status:
+[PR #12](https://github.com/hetmanchuk-b/dtt/pull/12). Existing reset API reused;
 local confirmation/uncertainty/read reconciliation, route/session guards and
 isolated multi-tab/baseline/concurrency checks passed. Decisions:
 [ADR 0007](../adr/0007-client-mutations-and-inventory-reconciliation.md#task-73--shared-demo-reset).

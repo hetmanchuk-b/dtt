@@ -6,13 +6,14 @@
 7.1–7.3 are implemented and verified locally; Task 7.4 is not started.**
 Tasks 7.1–7.2 are confirmed merged as `5f581f0` (PR #10) and `50d4a7d` (PR #11).
 Stage 6 gate: `7ce947c` (PR #8); Stage 7 plan: `75b4187` (PR #9).
-Task 7.3 is local only, not published/merged. Public deployment has not started.
+Task 7.3 publication/squash merge is user-authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)
+is the source of truth for merge status. Public deployment has not started.
 Communicate in Russian; documentation is English.
 
 Implementation branch: `codex/overview-demo-reset`, based on updated main
 `50d4a7d`. Initial worktree was clean. Inspect git status before editing; preserve
-subsequent work. Publication/merge of this task needs user authorization; do not
-push task commits to main. After confirmed merge, update main and remove the branch.
+subsequent work. Publish/merge through PR #12, not a direct task push to main.
+After confirmed merge, update main and remove the branch.
 Scope/status: `docs/implementation-plan/index.md` and
 `docs/implementation-plan/stage-07-overview.md`.
 Current evidence: `docs/acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation`.
@@ -87,9 +88,9 @@ Current evidence: `docs/acceptance.md#task-73-confirmed-shared-demo-reset-and-re
 - Chart/map remain browser-only lazy widgets; provider policy/privacy/config:
   ADR 0008 and `app/inventory/warehouse.ts`. OSM is free/best effort, no SLA;
   real-provider coverage from 7.2 was one bounded four-tile viewport, not repeated.
-- Next: obtain publication/merge authorization for 7.3. After confirmed merge,
-  update main and remove the task branch. Begin 7.4 only with a new user request
-  and fresh branch; do not start later tasks automatically.
+- Next: complete the authorized squash merge of PR #12, then update main and
+  remove the task branch. Confirm PR status first if resuming. Begin 7.4 only
+  with a new user request and fresh branch; do not start later tasks automatically.
 - Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,
   Compose db:5432. Secrets remain in ignored `.env`. Ordinary shutdown is
   `docker compose down`, never `-v`. Submission needs a short deployed-app video.
