@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({ create: vi.fn() }))
 vi.mock('../app/inventory/product-type-chart', () => ({
   createProductTypeChart: mocks.create,
 }))
+vi.mock('../app/inventory/warehouse-map', () => ({
+  createWarehouseMap: () => ({ update: vi.fn(), destroy: vi.fn() }),
+}))
 const wrappers: ReturnType<typeof mount>[] = []
 const ready = (types: string[] = ['Monitors', 'Laptops', 'Monitors']) =>
   ({

@@ -12,6 +12,10 @@ import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkProducts } from './check-products.mjs'
 import { checkOverview } from './check-overview.mjs'
+import {
+  checkWarehouseMap,
+  mockWarehouseTiles,
+} from './check-warehouse-map.mjs'
 import { checkDeletion } from './check-deletion.mjs'
 import { checkTabs } from './check-tabs.mjs'
 import {
@@ -130,6 +134,14 @@ try {
   }
   assert.equal(ready, true)
   browser = await chromium.launch({ headless: true })
+  const realContext = browser.newContext.bind(browser)
+  // All regression contexts use local tiles, including incidental Overview visits.
+  // The map helper may explicitly use the unmodified factory for one opt-in smoke check.
+  browser.newContext = async (options) => {
+    const context = await realContext(options)
+    await mockWarehouseTiles(context)
+    return context
+  }
   const a = await browser.newContext()
   const b = await browser.newContext()
   let a1, a2, b1
@@ -308,6 +320,14 @@ try {
   })
   await checkOrders({
     browser,
+    origin,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
+  await checkWarehouseMap({
+    browser,
+    realContext,
     origin,
     cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
     check,

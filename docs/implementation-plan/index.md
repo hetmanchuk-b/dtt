@@ -1,7 +1,8 @@
 # Implementation Plan
 
-Status: Stages 1–6 completed locally; Stage 7 in progress (Task 7.1 completed
-locally; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
+Status: Stages 1–6 completed locally and merged; Stage 7 in progress.
+Task 7.1 merged (`5f581f0`, [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
+Task 7.2 completed locally, not published/merged. Tasks 7.3–7.4 and
 Stages 8–10 not started. Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
@@ -33,23 +34,23 @@ is completed.
 
 ## Target architecture
 
-| Area            | Approach                                                                  |
-| --------------- | ------------------------------------------------------------------------- |
-| Application     | Vue 3, Nuxt SSR and TypeScript                                            |
-| Navigation      | Nuxt routes: login, orders, products and overview                         |
-| State           | Request-isolated Vuex store with explicit hydration                       |
-| HTTP API        | Same-origin REST handlers in the application server                       |
-| Database        | PostgreSQL, migrations, foreign keys and transactions                     |
-| Authentication  | Demo account, JWT in an HttpOnly cookie, server validation                |
-| Realtime        | Socket.io, authenticated active-tab count only                            |
-| Styling         | Bootstrap with scoped component styles and shared design tokens           |
-| Localization    | RU, EN and UK; Russian default; persisted language selection              |
-| Chart           | Product counts by type; Chart.js 4.6.3, browser-only lazy bar renderer    |
-| Map             | One fictional warehouse; Leaflet with OSM tiles is the initial candidate  |
-| Tests           | Vitest and Vue Test Utils are initial candidates for unit/component tests |
-| Local execution | Docker Compose: application and PostgreSQL with a volume                  |
-| Deployment      | Render Free application, Neon Free PostgreSQL                             |
-| Monitoring      | UptimeRobot Free checking a lightweight public health endpoint            |
+| Area            | Approach                                                                      |
+| --------------- | ----------------------------------------------------------------------------- |
+| Application     | Vue 3, Nuxt SSR and TypeScript                                                |
+| Navigation      | Nuxt routes: login, orders, products and overview                             |
+| State           | Request-isolated Vuex store with explicit hydration                           |
+| HTTP API        | Same-origin REST handlers in the application server                           |
+| Database        | PostgreSQL, migrations, foreign keys and transactions                         |
+| Authentication  | Demo account, JWT in an HttpOnly cookie, server validation                    |
+| Realtime        | Socket.io, authenticated active-tab count only                                |
+| Styling         | Bootstrap with scoped component styles and shared design tokens               |
+| Localization    | RU, EN and UK; Russian default; persisted language selection                  |
+| Chart           | Product counts by type; Chart.js 4.6.3, browser-only lazy bar renderer        |
+| Map             | One fictional warehouse; Leaflet 1.9.4 with free best-effort OSM raster tiles |
+| Tests           | Vitest and Vue Test Utils are initial candidates for unit/component tests     |
+| Local execution | Docker Compose: application and PostgreSQL with a volume                      |
+| Deployment      | Render Free application, Neon Free PostgreSQL                                 |
+| Monitoring      | UptimeRobot Free checking a lightweight public health endpoint                |
 
 Select compatible stable dependency versions during setup and commit the lockfile.
 Do not assume that the newest framework or mapping prerelease is appropriate.
@@ -60,18 +61,18 @@ Library candidates may change for compatibility without changing product scope.
 Read the shared rules here, then only the relevant stage file. Execute stages in
 dependency order; tasks within a stage follow its explicit dependencies.
 
-| Stage | Plan                                                                                  | Local status                      |
-| ----- | ------------------------------------------------------------------------------------- | --------------------------------- |
-| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                 |
-| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                 |
-| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                 |
-| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                 |
-| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                 |
-| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                 |
-| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | In progress; 7.1 complete locally |
-| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                       |
-| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                       |
-| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                       |
+| Stage | Plan                                                                                  | Local status                          |
+| ----- | ------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                     |
+| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                     |
+| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                     |
+| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                     |
+| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                     |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                     |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | In progress; 7.1–7.2 complete locally |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                           |
+| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                           |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                           |
 
 Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
 then end-to-end verification and the stage gate. Each task has its own branch/PR;

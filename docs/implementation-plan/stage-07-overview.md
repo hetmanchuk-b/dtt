@@ -1,7 +1,9 @@
 # Stage 7 — Overview, chart, map and demo reset
 
-Status: In progress. **Task 7.1 is complete locally**; Tasks 7.2–7.4
-are not started. Merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10). Evidence: [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart).
+Status: In progress. **Tasks 7.1–7.2 are complete locally**; Tasks 7.3–7.4
+are not started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 is not published/merged. Evidence:
+[Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
+[Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map).
 Stages 1–6 are complete locally and merged; Stage 6 gate merge is `7ce947c`
 (PR #8). Execute **7.1 → 7.2 → 7.3 → 7.4**, each with its own task
 branch/PR. Start the next from updated main after the preceding task is merged.
@@ -36,8 +38,8 @@ Do not start implementation without a new user request. No duration estimates.
 
 ## Task 7.1 — Overview data summary and lazy product-type chart
 
-Status: Completed locally on `codex/overview-summary-chart`.
-Publication/merge authorized; merge status: [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10).
+Status: Completed locally and merged as `5f581f0` via
+[PR #10](https://github.com/hetmanchuk-b/dtt/pull/10).
 Depends on completed and merged Stage 6. Chart.js **4.6.3** is selected and pinned;
 only bar rendering modules are registered. Full SSR summary, lazy activation,
 error/Retry and lifecycle checks passed; see [acceptance evidence](../acceptance.md#task-71-overview-summary-and-lazy-chart).
@@ -79,7 +81,13 @@ error/Retry and lifecycle checks passed; see [acceptance evidence](../acceptance
 
 ## Task 7.2 — Lazy demonstration warehouse map
 
-Status: Not started. Depends on completed and merged Task 7.1 and its Overview layout.
+Status: Completed locally on `codex/overview-warehouse-map`, based on merged
+Task 7.1 (`5f581f0`). Not published/merged. Selected Leaflet **1.9.4** and free,
+best-effort OSM Standard raster tiles; fictional point: Trafalgar Square,
+London (**51.508, -0.128**). Provider policy/constraints:
+[ADR 0008](../adr/0008-demonstration-map-and-free-osm-tiles.md).
+SSR/lazy/keyboard/failure/Retry/teardown checks passed, including one bounded
+real-provider viewport; see [evidence](../acceptance.md#task-72-lazy-demonstration-warehouse-map).
 
 ### Work
 

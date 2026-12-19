@@ -1,5 +1,103 @@
 # Acceptance evidence
 
+## Task 7.2 — Lazy demonstration warehouse map
+
+Status: Completed locally (2026-12-19) on `codex/overview-warehouse-map`, based
+on updated `main` at `5f581f0` (Task 7.1 / PR #10 merged). Task 7.2 is not
+published/merged. Tasks 7.3–7.4 and public deployment are not started.
+
+### Implemented and verified
+
+- Selected/pinned **Leaflet 1.9.4**, not the 2.0 beta, with `@types/leaflet 1.9.21`.
+  Only these packages and transitive GeoJSON types were added; other lockfile
+  resolutions, workspace settings and the Vuex patch are unchanged.
+- Verified current official OSM Standard raster tile policy, terms, attribution
+  and Leaflet release/reference. No account, key, payment card or paid fallback.
+  Donation-funded capacity is limited; service can be blocked without notice and
+  has no SLA. Sources and privacy/provider trade-offs are recorded in
+  [ADR 0008](adr/0008-demonstration-map-and-free-osm-tiles.md).
+- One configuration holds **51.508, -0.128**, Trafalgar Square, London, United
+  Kingdom (public square), localized readable names, zoom and tile URL. The point
+  is explicitly a fictional warehouse/test data, not a real facility/private
+  address. SSR text remains independent of map availability and inventory state.
+- Browser-mounted dynamic import loads the Leaflet adapter and CSS; no SSR browser
+  APIs, global SSR changes or app-wide library styles. One noninteractive local
+  CSS pin avoids default marker image-path/asset issues. Visible linked OSM
+  attribution, localized map/marker/control names and keyboard instructions remain
+  within the 390px viewport. Focused arrows pan, +/-/controls zoom, Tab leaves;
+  wheel zoom and touch dragging/pinch are disabled to preserve page scrolling.
+  Animations are disabled, including with reduced motion. Modern Web Guidance's
+  performance/code-splitting guidance informed the implementation; no gated
+  volatile scroll-axis-lock API was used.
+- Native browser tile images use anonymous CORS and origin-preserving referrers;
+  no app credentials/fetch wrapper/proxy, secrets in URLs, cache bypass, offline
+  download or bulk/look-ahead tile prefetch. `keepBuffer: 0` requests only the
+  current map viewport. Library/render/tile failure or a 15-second tile deadline
+  preserves text/chart/session and offers local Retry. Late imports/events cannot
+  revive a disposed widget or overwrite an already failed tile batch.
+- Cleanup destroys the instance, tile/map events and deadline. Browser probing
+  found Leaflet 1.9.4 retains a native container scroll listener after `remove()`;
+  explicit `DomEvent.off(container)` fixes it and native listener probes pass on
+  repeated route return. Independent initial review found an inert marker button;
+  fixed with `keyboard: false`, `interactive: false` and image semantics.
+  Independent read-only follow-up reviewed the final implementation and browser
+  harness and found no remaining concrete defects; reviewers did not run checks.
+- Unit/component tests cover config, all-locale SSR without map execution, render
+  error/Retry, locale update, late import after disposal, repeated entry, real
+  Leaflet pin/control/tile options, coarse-pointer scrolling, deadline/load/error,
+  partial initialization cleanup/container reuse and idempotent removal.
+- Extended the existing isolated `test:session` harness with
+  `scripts/check-warehouse-map.mjs`. Every regression context mocks OSM tiles,
+  including incidental Overview visits in older tests. Actual production Leaflet
+  JS/CSS, pin, attribution, locale/SSR/hydration, 390px keyboard/wheel behaviour,
+  native listener teardown, denied tiles, failed import/Retry and held imports
+  after navigation/genuine independent-session logout pass. No browser runtime or
+  hydration errors. Narrow mocked-tile screenshot `inventory-warehouse-narrow.png`
+  in OS temp was inspected; it is not a real-provider basemap screenshot.
+- Final local production chunks: `/_nuxt/BegzxC5H.js` (**149,743 bytes**) and
+  `/_nuxt/warehouse-map.B6brusav.css` (**14,697 bytes**). Network checks confirm
+  both load on Overview and neither map code/styles, marker image requests nor
+  tiles load on fresh Login/Orders/Products, including two seconds of idle link
+  prefetch. No global navigation/prefetch changes were necessary.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test` (**158 tests / 30 files**) and `pnpm build` passed.
+  Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
+- Full isolated production Chromium `pnpm test:session` passed, including existing
+  inventory/deletion/chart/preferences/session/tab-counter regressions and new map
+  checks. The wrapper reads ignored `.env` and passes local DATABASE_URL as
+  TEST_DATABASE_URL only to the child; no credentials printed. Destructive
+  scenarios remain restricted to the harness's random schema, never normal data.
+- One explicit `MAP_REAL_PROVIDER=1` run passed against real OSM: **one 390px
+  viewport / four successful tile requests**, no panning/zooming, routing or cache
+  bypass. Observed actual browser Referer/User-Agent and absence of app cookies,
+  authorization/custom auth headers and no-cache headers. This was before the
+  final marker image-role-only change; final full regression uses mocked tiles
+  and deliberately does not repeat the provider check. Not a load/offline test.
+- Docker Desktop initially stopped / database refused connection; started Desktop
+  and existing Compose DB, then `docker compose up --build -d` passed with frozen
+  installs and the existing volume preserved. Rebuilt localhost:3000 passed
+  `pnpm test:ssr` (30 mixed requests), `pnpm test:socket` and `pnpm test:secrets`.
+  Compose is left running; no migration/reset of normal inventory was needed.
+- Initial harness-only corrections used the live harness cookie, checked actual
+  network deferral rather than treating Overview's permitted SSR prefetch metadata
+  as eager execution, and expanded narrow navigation before clicking links. Final
+  implementation and complete browser rerun passed.
+
+### Limits and next action
+
+- Local Chromium/HTTP only; no Firefox/WebKit, assistive-technology, public HTTPS,
+  proxy/referrer-policy or hosting verification. OSM coverage is one successful
+  bounded viewport, not future availability. Browser listener probes and tests
+  are not a heap-profile proof of every internal Leaflet resource.
+- Full `test:db`, `test:api` and `test:realtime` were not rerun for this UI-only
+  task. The Stage 7 gate remains 7.4; reset UI is exclusively 7.3. No API/database,
+  domain socket, geolocation, directions or unrelated features were added.
+- Publish/merge Task 7.2 only with user authorization. Begin 7.3 only after its
+  confirmed merge, updated main, a fresh task branch and a new user request.
+
 ## Task 7.1 — Overview summary and lazy chart
 
 Status: Completed locally (2026-12-19) on `codex/overview-summary-chart`.
