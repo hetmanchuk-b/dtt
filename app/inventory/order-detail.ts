@@ -61,6 +61,7 @@ export function createOrderDetailController(options: {
   let revision = 0
   let active: AbortController | undefined
   let selected: number | null = null
+  let lastReady: OrderDetail | null = null
   let disposed = false
   function cancel() {
     revision++
@@ -70,22 +71,27 @@ export function createOrderDetailController(options: {
   function clear() {
     cancel()
     selected = null
+    lastReady = null
     options.replace(createOrderDetailState())
   }
   return {
     clear,
-    // List refresh clears old render data, but retains intent until its result.
+    invalidate: cancel,
+    // Blocking reads/reset discard details but retain selection intent.
     pause(unavailable = false) {
       cancel()
+      lastReady = null
       options.replace({
         id: selected,
         status: unavailable && selected !== null ? 'error' : 'idle',
         order: null,
       })
     },
-    async load(id: number) {
+    async load(id: number, settings: { preserve?: boolean } = {}) {
       if (disposed) return
+      const retained = settings.preserve && selected === id ? lastReady : null
       cancel()
+      if (selected !== id) lastReady = null
       if (!options.authenticated()) {
         clear()
         return
@@ -94,7 +100,11 @@ export function createOrderDetailController(options: {
       const version = revision
       const request = new AbortController()
       active = request
-      options.replace({ id, status: 'pending', order: null })
+      options.replace({
+        id,
+        status: retained ? 'ready' : 'pending',
+        order: retained,
+      })
       try {
         const response = await options.send(id, request.signal)
         if (disposed || version !== revision || !options.authenticated()) return
@@ -107,6 +117,7 @@ export function createOrderDetailController(options: {
         } else {
           if (response.status !== 200) throw new Error('Detail unavailable')
           const order = parseOrderDetail(response.body, id)
+          lastReady = order
           options.replace({ id, status: 'ready', order })
         }
       } catch {

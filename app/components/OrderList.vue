@@ -5,6 +5,7 @@ import { useAppI18n } from '~/composables/useAppI18n'
 import OrderDates from './OrderDates.vue'
 defineProps<{
   orders: OrderSummary[]
+  disabled?: boolean
   selectedId: number | null
   panelId: string
 }>()
@@ -46,6 +47,7 @@ defineExpose({
         <button
           type="button"
           class="order-select"
+          :disabled="disabled"
           :aria-expanded="order.id === selectedId"
           :aria-controls="order.id === selectedId ? panelId : undefined"
           @click="emit('select', order.id)"
@@ -73,6 +75,7 @@ defineExpose({
       <button
         type="button"
         class="order-delete btn btn-outline-secondary"
+        :disabled="disabled"
         :aria-label="`${message('DELETE_ORDER')}: ${order.title}`"
         :data-delete-order-id="order.id"
         @click="emit('remove', order.id, $event)"

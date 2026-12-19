@@ -10,8 +10,9 @@ const labels = {
     invalid: 'Неверное имя пользователя или пароль.',
     required: 'Заполните это поле.',
     empty: 'Продуктов пока нет.',
-    error: 'Не удалось загрузить данные. Попробуйте ещё раз.',
-    loading: 'Загрузка данных…',
+    error:
+      'Не удалось обновить данные. Показанные данные сохранены и могут быть устаревшими.',
+    loading: 'Обновление данных…',
   },
   en: {
     login: 'Sign in',
@@ -21,8 +22,9 @@ const labels = {
     invalid: 'Incorrect username or password.',
     required: 'This field is required.',
     empty: 'There are no products yet.',
-    error: 'Could not load data. Please try again.',
-    loading: 'Loading data…',
+    error:
+      'Could not update data. Displayed data has been retained and may be outdated.',
+    loading: 'Updating data…',
   },
   uk: {
     login: 'Вхід у застосунок',
@@ -32,8 +34,9 @@ const labels = {
     invalid: 'Неправильне ім’я користувача або пароль.',
     required: 'Заповніть це поле.',
     empty: 'Продуктів поки немає.',
-    error: 'Не вдалося завантажити дані. Спробуйте ще раз.',
-    loading: 'Завантаження даних…',
+    error:
+      'Не вдалося оновити дані. Показані дані збережено й вони можуть бути застарілими.',
+    loading: 'Оновлення даних…',
   },
 }
 const localeKey = 'inventory:locale'
@@ -346,7 +349,9 @@ export async function checkPreferences({
         await tab.evaluate(() => window.dispatchEvent(new Event('focus')))
         for (const locale of ['ru', 'en', 'uk']) {
           await tab.getByTestId('locale-select').selectOption(locale)
-          await expect(tab.getByRole('alert')).toHaveText(labels[locale].error)
+          await expect(
+            tab.locator('.inventory-content .alert-warning [role="status"]'),
+          ).toHaveText(labels[locale].error)
         }
         await context.unroute('**/api/products')
         await context.route('**/api/products', (route) =>
@@ -380,9 +385,9 @@ export async function checkPreferences({
           await tab.evaluate(() => window.dispatchEvent(new Event('focus')))
           for (const locale of ['ru', 'en', 'uk']) {
             await tab.getByTestId('locale-select').selectOption(locale)
-            await expect(
-              tab.getByTestId('protected-products').getByRole('status'),
-            ).toHaveText(labels[locale].loading)
+            await expect(tab.locator('.inventory-update-status')).toHaveText(
+              labels[locale].loading,
+            )
             await expect(tab.locator('.inventory-content')).toHaveAttribute(
               'aria-busy',
               'true',
@@ -452,8 +457,8 @@ export async function checkPreferences({
         await expect
           .poll(() => tab.evaluate(() => window.__navigationTransitions))
           .toBeGreaterThan(0)
-        // Prove component entry independently of route-root transitions: the
-        // route stays Products while a controlled wake read replaces pending.
+        // Prove component entry independently of route-root transitions after
+        // explicit invalidation (initial/reset semantics), not a retained wake.
         await tab.waitForTimeout(200)
         await tab.evaluate(() => {
           window.__inventoryTransitions = 0
@@ -479,17 +484,11 @@ export async function checkPreferences({
           try {
             await tab.evaluate(() => {
               window.__inventoryTransitions = 0
-              Object.defineProperty(document, 'visibilityState', {
-                configurable: true,
-                value: 'hidden',
-              })
-              document.dispatchEvent(new Event('visibilitychange'))
-              Object.defineProperty(document, 'visibilityState', {
-                configurable: true,
-                value: 'visible',
-              })
-              document.dispatchEvent(new Event('visibilitychange'))
-              window.dispatchEvent(new Event('focus'))
+              const inventory =
+                document.querySelector('#__nuxt').__vue_app__.config
+                  .globalProperties.$inventory
+              inventory.clear()
+              void inventory.load('products')
             })
             await expect(tab.locator('.inventory-content')).toHaveAttribute(
               'aria-busy',

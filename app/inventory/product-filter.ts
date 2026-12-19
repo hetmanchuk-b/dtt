@@ -28,6 +28,7 @@ export function reconcileProductType(
   if (
     inventory.resource !== 'products' ||
     inventory.status !== 'ready' ||
+    inventory.activity !== undefined ||
     type === 'all'
   )
     return type

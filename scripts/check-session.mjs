@@ -11,6 +11,7 @@ import { checkInventorySsr } from './check-ssr.mjs'
 import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkProducts } from './check-products.mjs'
+import { checkInventoryRefresh } from './check-inventory-refresh.mjs'
 import { checkOverview } from './check-overview.mjs'
 import { checkDemoReset } from './check-demo-reset.mjs'
 import {
@@ -329,6 +330,7 @@ try {
         .click()
     },
   )
+  await checkInventoryRefresh({ browser, origin, check })
   await checkProducts({
     browser,
     origin,

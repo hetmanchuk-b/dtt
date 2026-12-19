@@ -5,6 +5,20 @@ See [Task 5.3 and stage-gate evidence](../acceptance.md#task-53-and-stage-5-gate
 Tasks 5.1–5.2 are merged (`c75b6ff`, `83eaf99`); Task 5.3 merge status is separate
 from local acceptance. Stage 6 and public deployment have not started.
 
+## User-requested post-stage refinement
+
+Smooth inventory refresh is implemented/verified locally on
+`codex/smooth-inventory-refresh` (base `e253cb1`); publication/squash merge is
+user-authorized. [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
+merge-status source. Ordinary wake reads
+retain the ready list with delayed status/error feedback; client navigation stages
+the destination while retaining the outgoing presentation. Initial/reset/auth
+clearing, fresh HTTP reads and mutation guards remain. This supersedes the earlier
+ordinary clear/error presentation described below, not the Stage 5 acceptance
+history or functional scope. See
+[follow-up evidence](../acceptance.md#smooth-inventory-refresh-follow-up) and
+[ADR 0007](../adr/0007-client-mutations-and-inventory-reconciliation.md#user-requested-smooth-inventory-refresh).
+
 ## Dependencies, boundaries and existing foundation
 
 - Stages 1–4 are complete locally. Reuse the authenticated layout, request-local

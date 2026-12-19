@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAppI18n } from '~/composables/useAppI18n'
+import { useInventoryView } from '~/composables/useInventoryView'
 import { overviewSummary } from '~/inventory/overview'
 import InventoryContent from './InventoryContent.vue'
 import ProductTypeChart from './ProductTypeChart.vue'
 import WarehouseMap from './WarehouseMap.vue'
 import DemoReset from './DemoReset.vue'
 
-const { $store } = useNuxtApp()
+const { inventory } = useInventoryView()
 const { message } = useAppI18n()
-const summary = computed(() => overviewSummary($store.state.inventory))
+const summary = computed(() => overviewSummary(inventory.value))
 </script>
 
 <template>
   <section data-testid="protected-overview">
     <h1 class="h3 mb-4">{{ message('OVERVIEW_TITLE') }}</h1>
     <DemoReset />
-    <InventoryContent resource="products">
+    <InventoryContent resource="products" :state="inventory">
       <section v-if="summary" class="overview-card border rounded bg-white p-3">
         <h2 class="h5 mb-3">{{ message('PRODUCT_TYPES_TITLE') }}</h2>
         <div data-testid="overview-summary">

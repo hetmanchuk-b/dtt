@@ -214,7 +214,7 @@ it('disables new reset during destination middleware and only unlocks the latest
   expect(
     wrapper.get('[data-testid="open-demo-reset"]').attributes('disabled'),
   ).toBeUndefined()
-  expect(load).toHaveBeenCalledExactlyOnceWith('products')
+  expect(load).toHaveBeenCalledExactlyOnceWith('products', { preserve: true })
   await wrapper.get('[data-testid="open-demo-reset"]').trigger('click')
   await wrapper.get('[data-testid="confirm-demo-reset"]').trigger('click')
   await flushPromises()

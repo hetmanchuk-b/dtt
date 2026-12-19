@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createAppStore } from '../app/store'
 import { createInventoryController } from '../app/inventory/controller'
 import {
@@ -213,6 +213,275 @@ describe('inventory state and lifecycle', () => {
       status: 'idle',
       orders: [],
       products: [],
+    })
+  })
+
+  it('retains the exact ready data through background refresh, reports failure, and recovers', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let next = Promise.resolve({
+      status: 200,
+      body: { orders: [order] },
+    }) as Promise<{ status: number; body: unknown }>
+    const { controller, store } = setup(() => next)
+    await controller.load('orders')
+    const rows = store.state.inventory.orders
+    next = held.promise
+    const updating = controller.load('orders', { preserve: true })
+    expect(store.state.inventory.orders).toBe(rows)
+    expect(store.state.inventory).toMatchObject({
+      status: 'ready',
+      activity: { status: 'pending', navigation: false },
+    })
+    held.resolve({ status: 503, body: {} })
+    expect(await updating).toBe(false)
+    expect(store.state.inventory.orders).toBe(rows)
+    expect(store.state.inventory.activity?.status).toBe('error')
+    next = Promise.resolve({ status: 200, body: { orders: [] } })
+    expect(await controller.load('orders', { preserve: true })).toBe(true)
+    expect(store.state.inventory).toMatchObject({ status: 'ready', orders: [] })
+    expect(store.state.inventory.activity).toBeUndefined()
+  })
+
+  it('stages a navigation without replacing the displayed resource until that exact route commits', async () => {
+    const { controller, store } = setup(async (resource) => ({
+      status: 200,
+      body:
+        resource === 'orders' ? { orders: [order] } : { products: [product] },
+    }))
+    await controller.load('orders')
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    await controller.load('products', { navigation: to, preserve: true })
+    expect(store.state.inventory.resource).toBe('orders')
+    expect(store.state.inventory.orders).toHaveLength(1)
+    expect(controller.requestedResource()).toBe('products')
+    expect(controller.finishNavigation({}, true)).toBeNull()
+    expect(store.state.inventory.resource).toBe('orders')
+    expect(controller.finishNavigation(to, true)).toBeNull()
+    expect(store.state.inventory.resource).toBe('products')
+    expect(store.state.inventory.products).toHaveLength(1)
+    expect(store.state.inventory.activity).toBeUndefined()
+  })
+
+  it('discards cancelled and older same-resource navigation results without unlocking newer intent', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, store } = setup(async () =>
+      ++calls === 1
+        ? { status: 200, body: { products: [product] } }
+        : held.promise,
+    )
+    await controller.load('products')
+    const first = {},
+      latest = {}
+    controller.beginNavigation(first, 'products')
+    const old = controller.load('products', {
+      navigation: first,
+      preserve: true,
+    })
+    controller.beginNavigation(latest, 'products')
+    expect(controller.finishNavigation(first, false)).toBeNull()
+    expect(store.state.inventory.activity?.navigation).toBe(true)
+    controller.finishNavigation(latest, false)
+    expect(store.state.inventory.activity).toBeUndefined()
+    held.resolve({ status: 200, body: { products: [] } })
+    expect(await old).toBe(false)
+    expect(store.state.inventory.products).toHaveLength(1)
+  })
+
+  it('does not commit a staged pre-hide response and publishes only the fresh destination read', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, store } = setup(async (resource) =>
+      resource === 'orders'
+        ? { status: 200, body: { orders: [order] } }
+        : ++calls === 1
+          ? { status: 200, body: { products: [product] } }
+          : held.promise,
+    )
+    await controller.load('orders')
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    await controller.load('products', { navigation: to, preserve: true })
+    controller.invalidate()
+    expect(controller.finishNavigation(to, true)).toBe('products')
+    const fresh = controller.load('products', { preserve: true })
+    expect(store.state.inventory.products).toEqual([])
+    held.resolve({ status: 200, body: { products: [] } })
+    expect(await fresh).toBe(true)
+    expect(store.state.inventory).toMatchObject({
+      resource: 'products',
+      status: 'ready',
+      products: [],
+    })
+  })
+
+  it('publishes a destination read failure as an initial error, never an unrelated retained list', async () => {
+    const { controller, store } = setup(async (resource) =>
+      resource === 'orders'
+        ? { status: 200, body: { orders: [order] } }
+        : { status: 503, body: {} },
+    )
+    await controller.load('orders')
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    expect(
+      await controller.load('products', { navigation: to, preserve: true }),
+    ).toBe(false)
+    expect(store.state.inventory.resource).toBe('orders')
+    controller.finishNavigation(to, true)
+    expect(store.state.inventory).toMatchObject({
+      resource: 'products',
+      status: 'error',
+      orders: [],
+      products: [],
+    })
+  })
+
+  it('clear/reset discards retained snapshots and staged navigation even if old transport finishes', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, store } = setup(async () =>
+      ++calls === 1
+        ? { status: 200, body: { products: [product] } }
+        : held.promise,
+    )
+    await controller.load('products')
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    const old = controller.load('products', { navigation: to, preserve: true })
+    controller.clear()
+    held.resolve({ status: 200, body: { products: [product] } })
+    expect(await old).toBe(false)
+    controller.finishNavigation(to, true)
+    expect(store.state.inventory).toMatchObject({
+      status: 'idle',
+      products: [],
+      orders: [],
+    })
+    expect(controller.requestedResource()).toBeNull()
+  })
+
+  it('a late middleware cannot retake ownership from a newer navigation or after it committed', async () => {
+    const send = vi.fn(async (resource: 'orders' | 'products') => ({
+      status: 200,
+      body:
+        resource === 'orders' ? { orders: [order] } : { products: [product] },
+    }))
+    const { controller, store } = setup(send)
+    const old = {},
+      latest = {}
+    controller.beginNavigation(old, 'orders')
+    controller.beginNavigation(latest, 'products')
+    expect(await controller.load('orders', { navigation: old })).toBe(false)
+    expect(send).not.toHaveBeenCalled()
+    await controller.load('products', { navigation: latest })
+    controller.finishNavigation(latest, true)
+    expect(await controller.load('orders', { navigation: old })).toBe(false)
+    expect(store.state.inventory.resource).toBe('products')
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('a fresh same-resource request failing after navigation confirmation becomes an initial error', async () => {
+    const stale = deferred<{ status: number; body: unknown }>()
+    const fresh = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, store } = setup(async () =>
+      ++calls === 1
+        ? { status: 200, body: { products: [product] } }
+        : calls === 2
+          ? stale.promise
+          : fresh.promise,
+    )
+    await controller.load('products')
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    const old = controller.load('products', { navigation: to, preserve: true })
+    controller.invalidate()
+    const loading = controller.load('products', { preserve: true })
+    expect(controller.finishNavigation(to, true)).toBe('products')
+    fresh.resolve({ status: 503, body: {} })
+    await loading
+    expect(store.state.inventory).toMatchObject({
+      status: 'error',
+      products: [],
+    })
+    stale.resolve({ status: 200, body: { products: [product] } })
+    expect(await old).toBe(false)
+    expect(store.state.inventory.products).toEqual([])
+  })
+
+  it('resumes an interrupted background read after a cancelled departure without a stuck pending flag', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, store } = setup(async () =>
+      ++calls === 1 ? { status: 200, body: { orders: [order] } } : held.promise,
+    )
+    await controller.load('orders')
+    const background = controller.load('orders', { preserve: true })
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    expect(controller.finishNavigation(to, false)).toBe('orders')
+    expect(store.state.inventory.activity).toBeUndefined()
+    expect(store.state.inventory.orders).toHaveLength(1)
+    held.resolve({ status: 200, body: { orders: [] } })
+    expect(await background).toBe(false)
+    await controller.load('orders', { preserve: true })
+    expect(store.state.inventory.orders).toEqual([])
+    expect(store.state.inventory.activity).toBeUndefined()
+  })
+
+  it('coalesces wakes with a prepared navigation until a fresh visibility generation invalidates it', async () => {
+    const send = vi.fn(async () => ({
+      status: 200,
+      body: { products: [product] },
+    }))
+    const { controller } = setup(send)
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    await controller.load('products', { navigation: to })
+    await controller.load('products', { preserve: true })
+    expect(send).toHaveBeenCalledOnce()
+    controller.invalidate()
+    await controller.load('products', { preserve: true })
+    expect(send).toHaveBeenCalledTimes(2)
+    controller.finishNavigation(to, true)
+  })
+
+  it('cannot commit or reuse prepared protected data after authentication was lost', async () => {
+    const { controller, store } = setup(async () => ({
+      status: 200,
+      body: { products: [product] },
+    }))
+    const to = {}
+    controller.beginNavigation(to, 'products')
+    await controller.load('products', { navigation: to })
+    store.commit('patchSession', { status: 'anonymous' })
+    controller.finishNavigation(to, true)
+    expect(store.state.inventory).toMatchObject({
+      status: 'idle',
+      products: [],
+      orders: [],
+    })
+    expect(await controller.load('products', { preserve: true })).toBe(false)
+  })
+
+  it('records a non-fetching destination while session is unknown and loads it after successful validation', async () => {
+    const send = vi.fn(async () => ({ status: 200, body: { orders: [order] } }))
+    const { controller, store } = setup(send)
+    store.commit('patchSession', { status: 'unknown' })
+    const to = {}
+    controller.beginNavigation(to, 'orders')
+    expect(send).not.toHaveBeenCalled()
+    expect(controller.requestedResource()).toBe('orders')
+    expect(store.state.inventory.orders).toEqual([])
+    store.commit('patchSession', { status: 'authenticated' })
+    expect(await controller.load('orders', { navigation: to })).toBe(true)
+    controller.finishNavigation(to, true)
+    expect(store.state.inventory).toMatchObject({
+      status: 'ready',
+      resource: 'orders',
+      orders: [order],
     })
   })
 

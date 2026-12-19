@@ -262,8 +262,15 @@ clear pending protected UI and ignore stale completions.
 
 Other tabs refetch on navigation or return to visibility; overlapping wake events
 share work, while a new hidden→visible cycle starts fresh rather than accepting a
-pre-hide response. Products and Overview derive from freshly loaded product data,
-not domain Socket.io broadcasts. Details: [ADR 0007](docs/adr/0007-client-mutations-and-inventory-reconciliation.md).
+pre-hide response. Ordinary background refresh keeps the existing rows, chart,
+focus and table scroll instead of flashing a full loading message. A quiet status
+appears after 200ms; failure explicitly warns that retained data may be outdated
+and offers GET Retry. During navigation the current page stays intact until the
+destination response is prepared, with old mutation/detail controls disabled.
+There is no TTL or persistent per-page cache: every navigation/wake still reads
+HTTP. First/no-snapshot loads, reset reconciliation and auth invalidation retain
+blocking loading/error/clearing behavior. Details:
+[ADR 0007](docs/adr/0007-client-mutations-and-inventory-reconciliation.md#user-requested-smooth-inventory-refresh).
 
 ## Active tab counter
 
@@ -306,13 +313,16 @@ Other tabs still refresh on navigation/wake; there are no domain socket broadcas
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–8 are complete locally;
-Stages 1–7 are merged, including the Overview gate as `4cfd549`
-([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)). Stage 8 publication/squash
-merge is user-authorized through [PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–8 are complete locally
+and merged, including the Overview gate `4cfd549` (PR #13) and Stage 8 `e253cb1`
+([PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)). The user-requested
+[smooth-refresh follow-up](docs/acceptance.md#smooth-inventory-refresh-follow-up)
+is verified locally on `codex/smooth-inventory-refresh`; publication/squash merge
+is user-authorized through [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15)
 (the merge-status source).
-Its [quality-gate evidence](docs/acceptance.md#stage-8-quality-gate) records current
-commands, strict console checks, isolated data/browser coverage and limitations.
+The follow-up evidence records current commands and limits;
+[Stage 8's quality gate](docs/acceptance.md#stage-8-quality-gate) remains separate
+historical proof of the earlier baseline.
 Local acceptance is separate from public deployment. Stages 9–10 (free hosting,
 monitoring, clean README-only startup and final handoff) remain later work.
 

@@ -1,11 +1,9 @@
 # Stage 8 — Quality checks and acceptance evidence
 
-Status: **Completed locally**, including the agreed coverage additions and a fresh
-full quality gate, on `codex/stage-08-coverage-audit` (base `main` `4cfd549`).
-Publication/squash merge is user-authorized;
-[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14) is the merge-status source.
-Browser coverage remains
-Chromium desktop/390px with existing keyboard/focus/reduced-motion checks.
+Status: **Completed locally and merged** as `e253cb1` via
+[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14), including the agreed coverage
+additions and full local gate. Browser coverage remains Chromium desktop/390px
+with existing keyboard/focus/reduced-motion checks.
 See [gate evidence](../acceptance.md#stage-8-quality-gate) and the preceding
 [audit and agreed criteria](../acceptance.md#stage-8-coverage-audit-and-agreed-criteria).
 Stages 9–10 and public deployment have not started.

@@ -18,6 +18,12 @@ import {
   type InventoryState,
 } from '../app/inventory/state'
 
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  onBeforeRouteLeave: vi.fn(),
+  useRouter: () => ({ afterEach: () => () => {} }),
+}))
+
 const products = ['Monitors', 'Laptops', 'Keyboards'].map((type, index) => ({
   id: index + 1,
   title: `Long ${type} product title`,
@@ -68,6 +74,7 @@ function setup(
     $store: store,
     $preferences: preferences,
     $inventory: { load },
+    $session: { onInvalidated: () => () => {} },
   }))
   const wrapper = mount(ProductsWorkspace, { attachTo: document.body })
   wrappers.push(wrapper)
@@ -75,6 +82,45 @@ function setup(
 }
 
 describe('product filtering and fallback', () => {
+  it('keeps an explicit option for a restored absent type during a retained failed read', async () => {
+    const initial = {
+      ...ready(products.filter((product) => product.type === 'Monitors')),
+      activity: {
+        resource: 'products' as const,
+        status: 'error' as const,
+        navigation: false,
+      },
+    }
+    const { wrapper, store } = setup(initial)
+    store.commit('patchPreferences', { productType: 'Laptops' })
+    await nextTick()
+    expect(wrapper.get('select').element.value).toBe('Laptops')
+    expect(wrapper.find('option[value="Laptops"]').exists()).toBe(true)
+    expect(store.state.preferences.productType).toBe('Laptops')
+    store.commit(
+      'replaceInventory',
+      ready(products.filter((product) => product.type === 'Monitors')),
+    )
+    await nextTick()
+    expect(store.state.preferences.productType).toBe('all')
+  })
+
+  it('does not repair a missing saved type from a retained pending or failed snapshot', () => {
+    const partial = ready(
+      products.filter((product) => product.type === 'Monitors'),
+    )
+    for (const status of ['pending', 'error'] as const)
+      expect(
+        reconcileProductType(
+          {
+            ...partial,
+            activity: { resource: 'products', status, navigation: false },
+          },
+          'Laptops',
+        ),
+      ).toBe('Laptops')
+    expect(reconcileProductType(partial, 'Laptops')).toBe('all')
+  })
   it('derives available types from the full inventory in stable order and never mutates it', () => {
     const inventory = ready()
     const before = JSON.stringify(inventory)

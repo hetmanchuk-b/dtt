@@ -1,10 +1,115 @@
 # Acceptance evidence
 
+## Smooth inventory refresh follow-up
+
+Status: Implemented and verified locally on `codex/smooth-inventory-refresh`, based
+on updated `main` `e253cb1` (Stage 8 / PR #14 merged). This is the user's requested
+post-stage UX fix, not Stage 9 or a public deployment. Publication/squash merge is
+user-authorized; [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
+merge-status source. PostgreSQL/API/dependencies/lockfile remain unchanged.
+
+### Behavior and safeguards
+
+- Ordinary same-resource wake reads keep ready rows, product filter, chart instance,
+  focus and horizontal table scroll. Public `activity` metadata tracks pending/error
+  separately from the last displayed ready resource. A quiet translated status
+  appears only after 200ms of continuous waiting, without replacing the list or
+  restarting its entry transition; fast reads do not flash a loader. Metadata
+  updates during one operation do not restart that delay. Failure retains the
+  snapshot with an explicit RU/EN/UK may-be-outdated warning and GET Retry, not a
+  false empty list or a silent failure. Retry repairs only its own disappearing
+  focus target. Initial/no-snapshot and reset/auth clearing remain blocking.
+- Client navigation prepares one bounded response while the old page remains
+  displayed. Nuxt global middleware establishes exact destination identity before
+  named auth/inventory awaits, including unknown-session recovery; recording intent
+  does not fetch or publish protected data. Matching successful afterEach commits
+  the stage. Cancelled/older route identities and stale revisions cannot overwrite
+  newer work; invalidated prepared results require a fresh read. An interrupted
+  background read resumes after cancellation rather than keeping a pending flag.
+- Outgoing workspace presentations survive Nuxt's out-in leave interval without a
+  persistent per-page cache. Orders selection/detail/delete intent is suspended and
+  old controls, including close/Escape, are blocked until departure resolves. The
+  old Orders page-level clear guard was replaced so selected details no longer
+  vanish while waiting. Session invalidation/changed expiry drops outgoing data;
+  reset clear still forgets lastReady/staging. Successful detail revalidation keeps
+  its ready content; missing/failed/auth-invalid detail states remain explicit.
+- Reads still occur on route/wake, with existing overlap coalescing and fresh
+  hidden→visible generations. No TTL, KeepAlive, data storage, polling or domain
+  socket events. Saved-type repair waits for a successful full response, not
+  activity metadata/frozen outgoing data; a restored absent preference retains an
+  explicit option during pending/error. Exact prices/dates and initial SSR/hydration
+  remain unchanged. Decision details: ADR 0007's smooth-refresh section.
+
+### Tests and review
+
+- Unit/component additions cover retained slot DOM/value/focus, fast/slow indicator,
+  continuous pending status, translated failure/Retry, supplied outgoing views,
+  timer/disposal/SSR behavior, temporary view identity/cancellation/session cleanup,
+  staged routing, late middleware, invalidation, unknown→authenticated intent,
+  rejected auth commit, resuming a cancelled read, retained selected details,
+  departure controls and successful-only filter repair.
+- New `scripts/check-inventory-refresh.mjs` extends the existing isolated production
+  harness: held Orders → Products GET keeps outgoing rows/details, disables old
+  controls and records no blocking loader insertion; live same-table focus/scroll
+  survives held wake/503/translated warning/GET Retry. It also checks cancelled and
+  newer same-resource destinations, an unknown-session history/programmatic
+  transition with a real valid cookie, and logout during a held pre-logout GET.
+  No normal/public inventory mutation. Existing reset/deletion, stale-response,
+  preferences, lazy chunk/widget lifecycle and session regressions remain active.
+- Existing browser expectations deliberately changed only for ordinary retained
+  refresh: chart identity now survives wake; stale read warnings retain the table/
+  summary; component-entry motion is tested after explicit initial/reset-style
+  invalidation, not an ordinary wake. Reset/read-failure and 401/logout still assert
+  old protected data is absent. A map late-import login fixture now explicitly
+  waits for hydration before filling the form; its first no-wait run failed before
+  reaching Orders. The new unknown-state test uses router/history navigation since
+  that layout deliberately hides navigation links until authentication resolves.
+- Initial read-only design advice identified the need for staging and outgoing
+  view scoping. Independent code review found an unknown-session navigation intent
+  gap (P1) and unguarded outgoing detail close/Escape (P2); both were fixed with
+  dedicated unit/browser regressions. Focused read-only follow-up found no remaining
+  defects; reviewers did not execute suites. A delegated UI worker hit a Codex
+  usage limit; its retained patch was inspected, integrated and completed directly,
+  without switching providers or relying on unrun worker checks.
+
+### Checks actually run
+
+- Node **26.15.0**, pnpm **12.29.0**. Frozen install, lint, format:check, typecheck,
+  **247 tests / 37 files**, production build and diff checks passed. Existing Nuxt
+  css.devSourcemap build deprecation remains. Seventeen checkout files initially
+  failed formatting solely due to local core.autocrlf=true; verified that
+  normalization changed no tracked content. No line-ending policy or dependencies
+  were changed to hide a failure.
+- Extended `pnpm test:session` passed against the final build, with strict browser
+  console/runtime/hydration diagnostics and all existing SSR/ownership/exact-money/
+  locale/keyboard/motion/mutation/widget/session cases. New held-GET cases above
+  passed, including unknown-session recovery and blocked detail Escape.
+- `pnpm test:db`, `pnpm test:api`, full `pnpm test:realtime` passed against owned
+  random schemas/ephemeral production processes. Normal/public inventory and the
+  existing PostgreSQL volume were preserved. Test URLs were supplied through child
+  environment from ignored local configuration, never printed.
+- `docker compose up --build -d` rebuilt local production. An immediate SSR probe
+  failed before readiness had been checked; after explicitly verifying health,
+  `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets` passed. No check was
+  disabled or automatically retried in application code. Compose is left running
+  at localhost:3000 for user inspection; reload the browser to load the new bundle.
+- Inspected fresh OS-temp `inventory-refresh-navigation.png` and
+  `inventory-refresh-stale-narrow.png`: outgoing list/details stay visible, the
+  delayed status is quiet, and a readable warning/Retry precedes the retained table.
+  All map tiles were mocked. Production lazy assertions passed: Chart.js
+  `/_nuxt/CT26ORVa.js`, Leaflet `/_nuxt/CvoVkcqw.js`, map CSS
+  `/_nuxt/warehouse-map.B6brusav.css` remain absent on unrelated idle routes.
+
+Coverage remains agreed Chromium desktop/390px with existing keyboard/focus and
+reduced-motion checks; no Firefox/WebKit, screen reader, added zoom matrix or
+public HTTPS/proxy/free-hosting/monitoring/README-only clean start claim. Stage 8's
+historical evidence below remains separate from this application UX change.
+
 ## Stage 8 — Quality gate
 
 Status: **Completed locally**, based on `main` `4cfd549`, on
-`codex/stage-08-coverage-audit`; publication/squash merge is user-authorized.
-[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14) is the merge-status source.
+`codex/stage-08-coverage-audit`; subsequently merged as `e253cb1` through
+[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14).
 Audit and criteria were agreed before implementation (recorded below). The fresh gate covers the implemented mandatory
 and Junior+ scope through Stage 7, not public deployment or README-only clean
 startup. Stages 9–10 remain pending. No production application code, dependency,

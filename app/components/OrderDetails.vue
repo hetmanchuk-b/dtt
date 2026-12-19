@@ -8,6 +8,7 @@ const props = defineProps<{
   state: OrderDetailState
   title: string
   panelId: string
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ close: []; retry: [] }>()
 const { message } = useAppI18n()
@@ -36,7 +37,7 @@ defineExpose({
     :aria-labelledby="`${panelId}-title`"
     :aria-busy="state.status === 'pending' || state.status === 'idle'"
     data-testid="order-details"
-    @keydown.esc.stop.prevent="emit('close')"
+    @keydown.esc.stop.prevent="!disabled && emit('close')"
   >
     <header class="details-header">
       <h2 :id="`${panelId}-title`" ref="heading" class="h5 mb-0" tabindex="-1">
@@ -45,6 +46,7 @@ defineExpose({
       <button
         type="button"
         class="close-details btn btn-outline-secondary"
+        :disabled="disabled"
         :aria-label="message('CLOSE_ORDER_DETAILS')"
         @click="emit('close')"
       >
@@ -55,6 +57,7 @@ defineExpose({
       <p role="alert">{{ message('ORDER_DETAILS_UNAVAILABLE') }}</p>
       <button
         ref="retry"
+        :disabled="disabled"
         type="button"
         class="btn btn-outline-secondary"
         @click="emit('retry')"

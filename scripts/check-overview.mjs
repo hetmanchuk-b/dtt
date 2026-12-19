@@ -354,25 +354,25 @@ export async function checkOverview({
       },
     )
     await check(
-      'Overview pending/error/empty states stay distinct in RU/EN/UK while map and reset survive',
+      'Overview retained refresh/error and successful empty states stay distinct in RU/EN/UK',
       async () => {
         for (const [locale, loading, unavailable, empty] of [
           [
             'ru',
-            'Загрузка данных…',
-            'Не удалось загрузить данные.',
+            'Обновление данных…',
+            'Не удалось обновить данные.',
             'Продуктов пока нет.',
           ],
           [
             'en',
-            'Loading data…',
-            'Could not load data.',
+            'Updating data…',
+            'Could not update data.',
             'There are no products yet.',
           ],
           [
             'uk',
-            'Завантаження даних…',
-            'Не вдалося завантажити дані.',
+            'Оновлення даних…',
+            'Не вдалося оновити дані.',
             'Продуктів поки немає.',
           ],
         ]) {
@@ -410,13 +410,14 @@ export async function checkOverview({
             await expect(first.locator('.inventory-content')).toContainText(
               loading,
             )
-            await expect(first.getByTestId('overview-summary')).toHaveCount(0)
-            await expect(chart(first)).toHaveCount(0)
+            await summary(first, all)
+            await rendered(first)
             release()
             await expect(
-              first.locator('.inventory-content [role="alert"]'),
+              first.locator('.inventory-content .alert-warning'),
             ).toContainText(unavailable)
-            await expect(first.getByTestId('overview-summary')).toHaveCount(0)
+            await summary(first, all)
+            await rendered(first)
             mode = 'empty'
             await first.locator('.inventory-content button').click()
             await summary(first, [])
@@ -515,8 +516,8 @@ export async function checkOverview({
           await chart(tab)
             .locator('canvas')
             .evaluate((element, old) => element === old, canvas),
-          false,
-          'Existing inventory wake hides the pending read and disposes the old chart',
+          true,
+          'Background inventory refresh updates the existing chart without unmounting it',
         )
         await expect
           .poll(async () => (await pixels(tab)).hash)

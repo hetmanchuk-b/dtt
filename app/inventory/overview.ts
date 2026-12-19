@@ -9,7 +9,8 @@ export interface OverviewSummary {
   groups: ProductTypeCount[]
 }
 
-// A null model is not an empty inventory. Never group an unrelated/stale read.
+// A null model is not an empty inventory. Never group an unrelated/unready read.
+// Retained ready data during refresh is paired with activity/stale feedback by the UI.
 export function overviewSummary(state: InventoryState): OverviewSummary | null {
   if (state.resource !== 'products' || state.status !== 'ready') return null
   const counts = new Map<string, number>()
