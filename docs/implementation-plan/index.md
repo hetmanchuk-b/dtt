@@ -1,13 +1,12 @@
 # Implementation Plan
 
-Status: Stages 1–7 completed locally. Stages 1–6 and Tasks 7.1–7.3 are merged:
+Status: Stages 1–7 completed locally and merged. Overview task merges:
 `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)),
-`50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)) and
-`b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)).
-Task 7.4 passed the local stage gate on `codex/overview-stage-gate`;
-publication/squash merge is authorized. Merge-status source:
-[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13).
-Stages 8–10 not started. Deployment remains pending.
+`50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)),
+`b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)) and
+`4cfd549` ([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)).
+Stage 8 coverage audit performed; user decisions, implementation and fresh gate
+remain pending. Stages 9–10 not started. Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -73,8 +72,8 @@ dependency order; tasks within a stage follow its explicit dependencies.
 | 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally             |
 | 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally             |
 | 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally             |
-| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally; 7.4 PR #13 |
-| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Not started                   |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally and merged  |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Audit done; decisions pending |
 | 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Not started                   |
 | 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                   |
 

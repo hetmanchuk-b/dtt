@@ -2,83 +2,87 @@
 
 ## Current state
 
-**Stages 1–7 are complete locally. Stages 1–6 and Tasks 7.1–7.3 are merged;
-Task 7.4 passed the local Stage 7 gate.** Publication/squash merge is authorized;
-[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) is the merge-status source.
-Stages 8–10 and public
-deployment have not started. Communicate in Russian; documentation is English.
+**Stages 1–7 are complete locally and merged. Stage 8 coverage audit is performed;
+user decisions, gap implementation and a fresh Stage 8 gate remain pending.**
+Stages 9–10 and public deployment have not started. Communicate in Russian;
+documentation is English.
 
-Task 7.3 is confirmed merged as `b35dd98` (PR #12); earlier Overview merges:
-`5f581f0` (PR #10), `50d4a7d` (PR #11). Stage 6 gate: `7ce947c` (PR #8).
-Current implementation branch: `codex/overview-stage-gate`, based on updated main
-`b35dd98`. Initial tree was clean and `git fetch origin` confirmed main current.
-Task 7.4 was published through PR #13 with user-authorized squash merge.
-Preserve any subsequent work; after confirmed merge, update main and remove the
-local/remote task branch.
-Scope/status: `docs/implementation-plan/index.md` and
-`docs/implementation-plan/stage-07-overview.md`. Detailed current evidence:
-`docs/acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate`.
+Latest main: `4cfd549`, Task 7.4 squash merge via PR #13; its local/remote task
+branches were deleted after confirmed merge. Earlier Overview merges: `5f581f0`
+(PR #10), `50d4a7d` (PR #11), `b35dd98` (PR #12). Stage 6 gate: `7ce947c` (PR #8).
 
-## Task 7.4 implementation
+Current branch: `codex/stage-08-coverage-audit`, based on fetched/current main
+`4cfd549`; initial tree clean. Audit changes are documentation only. No publication
+or merge of this audit branch authorized. Preserve subsequent work.
+Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md` and
+`docs/implementation-plan/stage-08-quality.md`. Detailed audit:
+`docs/acceptance.md#stage-8-coverage-audit-decisions-pending`.
 
-- Extended existing focused production browser helpers only; application code,
-  dependencies, baseline and lockfile unchanged. Full real UI flow in one SPA:
-  delete order/four products → Overview total 16/real chart → confirmed reset →
-  total 20/groups 6/7/7/real chart/one map marker → Products 20/Orders 6. Exact
-  public baseline fields, ownership, independent prices, dates, counts/totals and
-  empty order verified through the same scenario's API assertions.
-- New RU/EN/UK browser checks distinguish held loading, 503 failure and empty
-  Overview without stale chart/summary; map/reset remain independent. Map tile
-  denial now checks translated fallback, unaffected chart/reset and Enter Retry in
-  all languages. Reset uncertainty survives current-data reads and language changes.
-- Build check explicitly rejects co-bundled chart/map libraries. Existing idle
-  unrelated-route/prefetch and activation/error/Retry/late-import/teardown tests
-  pass. Actual production artifacts: Chart.js `CT26ORVa.js`, Leaflet `DSmGzEcL.js`,
-  Leaflet CSS `warehouse-map.B6brusav.css`; no widget assets/tiles fetched on cold
-  Login/Orders/Products, including idle link prefetch.
-- First extended browser run exposed new test locale leakage into a later Russian
-  assertion; restored Russian at scenario end and reran the full suite successfully.
-  Independent focused read-only review found no defects; reviewer ran no tests.
-- Updated stage/index, acceptance and README. No later-stage implementation.
+## Stage 8 audit result
 
-## Checks actually run — Task 7.4
+- Parent and two independent read-only reviewers mapped actual assertions against
+  scope/Stage 8, not merely test filenames or past PASS statements. No application
+  defect was established; no application code, dependencies or test logic changed.
+- Existing coverage is extensive: exact independent money/empty orders/dates,
+  Vuex hydration/controllers/preferences, protected API/SSR, sessions/expiry,
+  delete/reset integrity/races, UI/keyboard/motion, lazy widgets and real realtime
+  heartbeat/reconnect/restarts. No disabled/only/todo tests were found by the
+  inspected-pattern search. Absence of CI/coverage percentage is not automatically
+  a scope defect.
+- Proposed proof gaps: actual chart-adapter labels/counts/options on create/update;
+  positive normal-motion component-entry transition; direct protected SSR using
+  saved expired/revoked cookies; known auth messages/notice rendering across all
+  locales/reactive switches; inspection of non-hydration console diagnostics.
+  These are not confirmed product bugs, and fixes have not been authorized.
+- Rejected a preliminary reviewer finding: concurrent locale isolation already
+  exists in the 24 mixed-locale/session requests in `check-preferences.mjs`.
+  Do not add a duplicate test just because the standalone SSR rounds each use
+  one locale.
+- Plan wording does not exactly match implementation: no Vuex actions exist;
+  tested asynchronous work lives in controllers, and exact aggregation lives in
+  PostgreSQL rather than a JS unit. Propose clarifying the plan, not inventing
+  duplicate production aggregation/actions. Await user confirmation.
 
-- Frozen install, lint, format:check, typecheck, **186 tests / 32 files**, build and
-  diff checks passed. Node 26.15.0 / pnpm 12.29.0. Existing Nuxt css.devSourcemap
-  deprecation warning remains. Initial format check required LF normalization of
-  11 CRLF checkout artifacts from local core.autocrlf=true; no tracked content
-  change in those files. Full format check passed after normalization.
-- Extended isolated production Chromium `pnpm test:session` passed, including
-  direct protected SSR/30 concurrent isolation requests, all existing widgets,
-  inventory/mutations/preferences/session/tab scenarios and new cases above.
-  No runtime/hydration errors. Inspected OS-temp Overview/map/reset narrow PNGs;
-  all OSM tiles mocked, no real-provider traffic. Prior bounded provider evidence
-  remains Task 7.2/ADR 0008, not a new deployment check.
-- `pnpm test:db`, `pnpm test:api` and full `pnpm test:realtime` passed: exact
-  seed/reset, constraints/cascade/rollback/concurrency, CSRF/auth/safe errors,
-  actual WebSocket 101, heartbeat loss/reconnect, two production restarts,
-  independent browsers/cross-tab logout/server JWT expiry. Child environment used
-  ignored local DATABASE_URL as TEST_DATABASE_URL without printing configuration.
-  Only disposable random test schemas mutated/cleaned; normal inventory untouched.
-- `docker compose up --build -d` rebuilt local production. Against localhost:3000,
-  `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets` passed. Compose left
-  running; existing DB volume preserved.
-- No Firefox/WebKit, assistive technology, public HTTPS/proxy/free-hosting,
-  monitoring or deployment checks. Stage 7 local gate is complete; deployment
-  remains separate, not inferred from these results.
+## Open user decisions / next action
 
-## Contracts and next action
+- Confirm browser/interaction coverage baseline: existing Chromium desktop/390px
+  keyboard/focus/reduced-motion evidence versus bounded extra Firefox/WebKit,
+  narrower/zoom or screen-reader checks. No full cross-browser/WCAG promise.
+- Confirm plan wording reflecting Vuex mutations/controllers and SQL aggregation
+  checks plus unit money-formatting coverage, without unnecessary refactoring.
+- Confirm console gate policy: collect/report unexpected warnings/errors or fail
+  the gate, with scoped expected diagnostics for injected failure cases.
+- Wait for answers before formalizing implementation tasks or changing tests/code.
+  Then agree gap fixes and execute a fresh complete gate; do not declare Stage 8
+  complete from this audit. Stages 9/10 do not start automatically.
+
+## Checks and evidence boundaries
+
+- This audit did not rerun application suites or mutate local/public inventory.
+  Only documentation formatting/diff checks apply to its changes.
+- Historical Task 7.4 evidence on `4cfd549`: frozen install, lint/format/typecheck,
+  186 tests / 32 files, production build, isolated test:session/db/api/realtime,
+  rebuilt Docker local production test:ssr/socket/secrets all passed. Full details
+  remain in acceptance evidence, not a fresh Stage 8 PASS. Node 26.15.0 / pnpm
+  12.29.0 at that run; Nuxt css.devSourcemap deprecation was documented.
+- Previous full browser run used mocked OSM tiles and inspected narrow Overview,
+  map and reset artifacts. One bounded real-provider viewport remains prior Task
+  7.2 evidence only. Firefox/WebKit, assistive technology and public HTTPS/proxy/
+  free-hosting/monitoring were not checked.
+- Local core.autocrlf=true previously caused format failures in freshly checked-out
+  files; normalization was line-ending-only. Do not suppress format checks. Any
+  durable repository line-ending policy change should be explicit.
+
+## Contracts and environment
 
 - PostgreSQL is authoritative. Preserve one inventory resource, route/wake and
   stale-response guards, request-local Vuex/explicit hydration, exact independent
-  USD/UAH strings, UTC/calendar dates and FK transactions. Socket.io is authenticated
-  active-tab-only; no domain events. JWT remains HttpOnly/eight hours/server-validated.
-- Chart/map stay browser-only lazy widgets; free best-effort OSM policy/privacy/
-  fictional location configuration: ADR 0008 and `app/inventory/warehouse.ts`.
-  Reset controller/uncertain mutation contracts: ADR 0007 and Task 7.3 evidence.
-- Next: confirm PR #13 merge status, update main and remove the Task 7.4 branches
-  after confirmed merge. Start Stage 8 only on a new user
-  request and fresh branch; do not start later tasks automatically.
-- Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,
-  Compose db:5432. Secrets remain in ignored `.env`. Ordinary shutdown is
-  `docker compose down`, never `-v`. Submission needs a short deployed-app video.
+  USD/UAH strings, UTC/calendar dates and FK transactions. Socket.io remains the
+  authenticated active-tab counter only. JWT remains HttpOnly/eight hours/server-
+  validated. No redundant baseline/cache, domain broadcasts or excluded features.
+- Chart/map stay browser-only lazy widgets; free best-effort OSM provider/privacy/
+  fictional point: ADR 0008 and `app/inventory/warehouse.ts`. Reset uncertainty:
+  ADR 0007. Public hosting is Stage 9; clean README startup and video are Stage 10.
+- Local Compose was left running by Task 7.4: http://localhost:3000/login, host DB
+  localhost:5433, Compose db:5432. This audit did not restart/rebuild it. Secrets
+  remain in ignored `.env`. Ordinary shutdown: `docker compose down`, never `-v`.

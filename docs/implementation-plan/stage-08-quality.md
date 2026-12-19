@@ -1,5 +1,13 @@
 # Stage 8 — Quality checks and acceptance evidence
 
+Status: Coverage audit performed against `main` `4cfd549`; implementation and
+final gate are pending user decisions. The audit did not rerun application suites
+or establish product defects. Existing coverage, proposed proof gaps and open
+browser/console/plan-wording questions are recorded in
+[acceptance evidence](../acceptance.md#stage-8-coverage-audit-decisions-pending).
+The work list below has not been redefined; do not treat audit proposals as
+approved scope changes or stage completion.
+
 Develop unit tests alongside the relevant stages; this stage consolidates checks
 and closes gaps rather than postponing all testing until the end.
 
