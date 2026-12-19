@@ -1,5 +1,104 @@
 # Acceptance evidence
 
+## Task 7.3 — Confirmed shared demo reset and reconciliation
+
+Status: Completed locally (2026-12-19) on `codex/overview-demo-reset`, based on
+updated main `50d4a7d` (Tasks 7.1–7.2 merged via PRs #10–11). Task 7.3 is not
+published/merged. Task 7.4 and public deployment are not started.
+
+### Implemented and verified
+
+- Overview now has an inventory-independent Restore demo data action and labelled
+  native confirmation dialog. RU/EN/UK warning explicitly names **every tab and
+  user**, loss of shared inventory changes and preservation of sessions/preferences.
+  Safe Cancel gets initial focus; native modality/Tab/Escape, viewport-bounded
+  layout and progressive overscroll containment follow Modern Web Guidance and
+  the existing deletion pattern. No custom focus trap, body scroll locking or
+  inert screenshot controls. Pending submission disables dismissal/double submit;
+  stable status content receives focus, with read-Retry focus repair.
+- A framework-independent local reset controller uses the existing exact
+  `{ confirm: true }` POST, same-origin cookie/custom-header/JSON contract,
+  eight-second deadline, no automatic retry and local session epoch. Navigation,
+  logout, changed expiry and disposal clear protected confirmation state, abort
+  transport and ignore late callbacks; abort is never presented as rollback.
+- Confirmed `{ restored: true }` clears both in-flight inventory reads and
+  lastReady before a new full products GET. No preserved pre-reset fallback,
+  synthetic baseline, second cache or permanent deletion tombstone. A failed read
+  keeps the known reset-success notice distinct and offers GET Retry without
+  showing the old summary/chart as current. Map failure remains local/unrelated.
+- Ordinary validation/origin/rate rejections preserve reads and require a new
+  confirmation. 401 invalidates the session. Timeouts, lost/malformed responses,
+  unexpected statuses and **all 5xx including 503** are explicitly uncertain: a
+  server error can hide a lost COMMIT acknowledgement. Unknown outcomes retain a
+  may-be-outdated warning until explicit current-data reading, which also clears
+  old requests/snapshots. Even successful baseline-matching GETs never establish
+  what happened to the earlier POST or whether it can still finish later. A new
+  mutation requires a successful read plus a separate new confirmation; the
+  unknown-outcome warning remains visible. No operation-tracking service added.
+- Route departure revokes intent **before** destination middleware's GET wait, not
+  just at unmount. Open/submit/read stay disabled/guarded throughout that interval.
+  Only failure of the matching latest destination unlocks the action and restores
+  Overview's products read resource; older cancelled navigation cannot unlock a
+  newer pending departure. The router completion hook is removed on disposal.
+- Existing navigation/wake refresh revalidates surviving detail/confirmation in
+  other tabs; valid saved filters survive reset, missing types repair only after
+  successful full reads. A selection already cleared as absent stays closed when
+  reset restores its numeric ID. Sessions/socket count are not reset; no live
+  inventory push, polling or domain Socket.io events. Server/API/database/baseline
+  implementation and dependencies/lockfile/workspace/Vuex patch are unchanged.
+- Independent reviews found and resolved route-leave timing, new-reset-during-leave,
+  503 uncertainty and reopened unknown-warning issues. Follow-up found no remaining
+  concrete defects; reviewers checked code/scenarios but did not run tests.
+  Decisions are recorded in ADR 0007's shared-reset section.
+
+### Checks actually run
+
+- `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm format:check`,
+  `pnpm typecheck`, `pnpm test` (**186 tests / 32 files**) and `pnpm build` passed.
+  Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
+- New controller/component coverage: cancel/no POST, exact transport, duplicate
+  submission/pending focus, rejection/401/service errors, deadline/malformed/5xx
+  uncertainty, fresh-read requirement/separate confirmation, success vs failed
+  read Retry, invalidated GET/lastReady, late POST/read after session/disposal,
+  route-departure lock and latest-only cancellation recovery. Existing tests pass.
+- Full production Chromium `test:session` passed with the new focused
+  `scripts/check-demo-reset.mjs`, which refuses non-`session_<uuid>` schemas.
+  Real UI reset restores the versioned baseline: six orders, twenty products,
+  three types, exact independent currency prices/totals, ownership/dates/titles,
+  original product fields and zero totals for the empty order. Orders/Products/
+  Overview agree after navigation. Old chart/map/session regressions remain passing.
+- Browser cases: all-locale shared warning/cancel/focus, 390px/reduced motion,
+  pending Escape/duplicate block, held pre-reset GET plus failed new read/Retry,
+  malformed successful POST followed by matching-baseline GET still unknown,
+  actual reset POST executing **after timeout and an earlier current GET**, stale
+  detail/confirmation/filter in other tabs, cleared IDs not reopening, late delete
+  response after reset, 400/503/401, logout, old POST released during held Orders
+  middleware GET, blocked new action in that wait and cancelled navigation recovery.
+  No runtime/hydration errors. Inspected OS-temp `inventory-demo-reset-narrow.png`.
+- Isolated `pnpm test:db` and `pnpm test:api` passed, including exact seed/reset,
+  constraints/cascade, reset failure rollback, reset/delete concurrency, auth/CSRF,
+  safe errors, expiry/restart/socket/cookie contracts. Their normal test schemas
+  and the session harness's random schema/process are cleaned up. Normal/public
+  inventory was not reset/deleted; local ignored `.env` supplies DATABASE_URL as
+  TEST_DATABASE_URL only in child environment, with no credential output.
+- `docker compose up --build --quiet-build -d` preserved the existing volume and
+  rebuilt local production. `pnpm test:ssr` (30 mixed requests), `pnpm test:socket`
+  and `pnpm test:secrets` passed against port 3000. Compose remains running.
+- Harness-only corrections stopped waiting on a previous reset's already-ready
+  state (now await the new POST response), model distinct hidden→visible returns,
+  use supported known type preferences and model real cookie loss with mocked 401.
+  The completed browser suite passes without weakening application assertions.
+
+### Limits and next action
+
+- Local Chromium/HTTP evidence, not Firefox/WebKit, assistive technology, public
+  HTTPS/proxy/free-hosting or deployment verification. Map tiles are mocked in
+  this task; no additional requests to the real OSM provider were necessary.
+- Full `test:realtime` was not rerun. The Stage 7 gate remains 7.4 even though the
+  focused reset tests and DB/API integrity checks pass. No later task started.
+- Publication/merge needs user authorization. Start 7.4 only after confirmed merge,
+  updated main and a new implementation request on a fresh branch.
+
 ## Task 7.2 — Lazy demonstration warehouse map
 
 Status: Completed locally (2026-12-19) on `codex/overview-warehouse-map`, based

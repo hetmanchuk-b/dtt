@@ -4,7 +4,8 @@ Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
 Stages 1–4 are implemented locally: runtime, PostgreSQL domain layer, cookie-JWT
 authentication, protected REST, cross-tab session lifecycle and an authenticated
 RU/EN/UK shell. Orders/Products render real inventory through SSR and
-isolated Vuex hydration; Overview has a full product-type summary and lazy chart (Task 7.1). The shell has
+isolated Vuex hydration; Overview has a full product-type summary, lazy chart/map
+and confirmed shared demo reset (Tasks 7.1–7.3). The shell has
 language persistence, a browser-local 24-hour clock, responsive keyboard navigation
 and reduced-motion-aware transitions. `/` redirects to Orders or Login.
 Task 5.1 adds the Orders desktop layout, two UTC creation-date formats and
@@ -166,6 +167,11 @@ Chart.js rendering, saved-filter independence, narrow/reduced-motion layouts,
 import/render failure and Retry, delayed imports after navigation/logout, resource
 teardown, and real deletion followed by wake/navigation refresh. Production chart
 chunks must stay absent from idle Login/Orders/Products, including link prefetch.
+Map checks use mocked tiles by default; `MAP_REAL_PROVIDER=1` opts into one small
+real OSM viewport without cache bypass, panning or bulk requests. Reset checks
+cover the exact baseline, shared warning, cancel/pending/focus, stale GETs,
+reconciliation failure/Retry, uncertain/later-finishing POSTs, session/route races,
+and other tabs' details/confirmation/filter without resetting sessions.
 The helpers refuse non-test schemas. Tab-counter checks cover three authenticated
 tabs across two browser sessions, SSR placeholders, no socket on login, the same
 WebSocket across protected navigation and hidden/visible lifecycle events, RU/EN/UK,
@@ -262,7 +268,7 @@ Socket.io retries transport failures; terminal denials revalidate the existing
 session before a bounded reconnect attempt. Inventory still refreshes via HTTP,
 not socket broadcasts. See the [contract](docs/api.md#socketio-active-tab-contract).
 
-## Overview summary and chart
+## Overview summary, chart, map and shared demo reset
 
 Overview uses the current unfiltered products already loaded through Vuex. A
 semantic table and total are available in SSR; domain type names are not translated.
@@ -272,18 +278,31 @@ Loading or chart failure never hides the summary; a failed chart has its own Ret
 The chart chunk is not fetched on other pages, even during navigation-link prefetch.
 Empty inventory shows a textual empty state without importing the renderer. The
 existing inventory loading/error states remain distinct from an empty dataset.
-Map and shared demo-reset UI are not implemented yet.
+
+Leaflet 1.9.4 and its styles load only for the browser map. SSR retains the public
+Trafalgar Square location and fictional-warehouse warning. Free OSM Standard tiles
+have visible attribution and no SLA; denied/unavailable tiles have a local Retry.
+No geolocation, directions or offline/bulk downloads. Provider terms/privacy:
+[ADR 0008](docs/adr/0008-demonstration-map-and-free-osm-tiles.md).
+
+**Restore demo data affects every tab and user.** Overview requires explicit native
+confirmation before one POST to the existing endpoint. Sessions/preferences are
+preserved. Confirmed success discards pre-reset reads and cached inventory before
+loading fresh products; read failure offers read Retry, not another reset.
+Timeout/lost/malformed/5xx responses are explicitly uncertain. Loading current data
+cannot prove that the earlier POST finished or cannot finish later. A new reset
+requires a successful current read and a separate explicit confirmation.
+Other tabs still refresh on navigation/wake; there are no domain socket broadcasts.
 
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
 including the authenticated tab counter and Stage 6 integration gate. Local
-acceptance is separate from merge/public deployment. Task 7.1 (Overview summary
-and lazy chart) is complete locally; [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)
-tracks its merge status. The rest of Stage 7 is pending.
-Next is Task 7.2 (demonstration map), only after 7.1 is merged and a new implementation
-request. Free-hosting deployment remains later-stage work.
+acceptance is separate from merge/public deployment. Tasks 7.1–7.2 are merged
+(`5f581f0`, `50d4a7d`); Task 7.3 is complete locally, not published/merged.
+The Stage 7 integration gate remains Task 7.4, only after 7.3 is merged and a new
+implementation request. Free-hosting deployment remains later-stage work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions

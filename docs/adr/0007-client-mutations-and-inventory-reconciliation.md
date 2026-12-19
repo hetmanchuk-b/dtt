@@ -56,6 +56,42 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   pending/retry controls disappear. Use CSS overscroll containment with progressive
   degradation, not root overflow locking. No invoker-command/polyfill dependency.
 
+## Task 7.3 — Shared demo reset
+
+- Reuse `POST /api/demo/reset` with exactly `{ confirm: true }`, the same deadline,
+  cookie/custom-header protocol, local mutation controller and session epoch.
+  No new endpoint, baseline copy, cache or domain socket broadcast is introduced.
+  A native translated confirmation explicitly warns that inventory is shared by
+  every tab/user; safe Cancel receives initial focus, pending dismissal is blocked
+  and read Retry retains stable focus. Modern Web Guidance informed native dialog
+  semantics and progressive overscroll containment without root scroll locking.
+- A confirmed `{ restored: true }` response is different from deletion: call
+  `inventory.clear()` to cancel earlier GETs **and discard lastReady**, then load
+  full products without preserve. Never publish a synthetic baseline. A failed
+  read retains a known reset-success notice but no pre-reset chart; Retry is GET.
+- Timeouts, lost/malformed responses, unexpected statuses and **all 5xx responses**
+  are uncertain, including 503. A database failure can mean rollback, but a lost
+  COMMIT acknowledgement can also be wrapped as 503: the client cannot distinguish
+  them. Ordinary validation/origin/rate rejections do not mutate the read model;
+  401 invalidates the session. Never render internal response diagnostics.
+- On uncertainty, explicitly warn that any retained snapshot may be stale. Require
+  an explicit fresh read (clear old GETs/snapshot first) before enabling a separate
+  **new** confirmation. Read success does not prove that the earlier reset ran,
+  rolled back, finished or cannot finish later, even if it matches the baseline.
+  Preserve the unknown-outcome warning after reading; no automatic mutation retry
+  or operation-tracking service. Navigation/logout discards local protected state.
+- Revoke mutation intent in `onBeforeRouteLeave`, before destination middleware
+  awaits its GET, not just at unmount. Disable and guard open/submit/read throughout
+  that wait so a new reset cannot cancel the destination read either. On a matching
+  failed navigation, unlock and restore Overview's products resource; do not unlock
+  for an older failed navigation while a newer destination is pending. Remove the
+  route-completion hook on disposal.
+- Other tabs retain normal navigation/wake refresh: revalidate surviving selected
+  details/confirmation and repair missing saved types only after successful full
+  product reads. Never reconstruct a selection that was already cleared when a
+  baseline ID reappears. Existing reset/delete transaction ordering stays server
+  owned. No persistent deletion tombstones or forced session/counter reset.
+
 ## Consequences
 
 - Failed/uncertain mutations do not optimistically delete data, and late work

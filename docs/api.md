@@ -68,9 +68,14 @@ not only the selected type. Unknown/empty/repeated filters or extra query keys
 are invalid. Orders list accepts no query keys. IDs must be canonical positive
 PostgreSQL integers (maximum 2147483647).
 
-Reset affects the shared inventory for **every tab and user**. The future UI must
-warn explicitly and confirm before sending the request. It restores the one
-baseline atomically, but does not revoke sessions. Missing/already deleted orders
+Reset affects the shared inventory for **every tab and user**. Overview's native
+confirmation warns explicitly before sending one request. It restores the one
+baseline atomically, but does not revoke sessions. Confirmed success reloads fresh
+inventory; a failed follow-up read is retried separately. Timeout/lost/malformed
+or 5xx responses are uncertain (even 503 cannot rule out lost COMMIT confirmation).
+A later GET is only a current snapshot, never proof that an earlier POST finished
+or cannot finish later. A new reset requires read reconciliation and a new explicit
+confirmation; see [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md). Missing/already deleted orders
 return 404; clients should refetch rather than treating stale data as fatal.
 
 ## Errors
