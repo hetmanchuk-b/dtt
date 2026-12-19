@@ -38,6 +38,16 @@ const ru = {
   CHART_UNAVAILABLE:
     'Не удалось показать диаграмму. Данные доступны в таблице выше.',
   CHART_RETRY: 'Повторить загрузку диаграммы',
+  WAREHOUSE_TITLE: 'Демонстрационный склад',
+  WAREHOUSE_TEST_DATA:
+    'Тестовые данные: вымышленный склад в общественном месте, не реальный объект.',
+  MAP_KEYBOARD_HINT:
+    'Карта: Tab для перехода, стрелки для перемещения, +/− для масштаба. Tab выводит с карты. Колесо прокручивает страницу.',
+  MAP_LOADING: 'Загрузка карты…',
+  MAP_UNAVAILABLE: 'Карта недоступна. Местоположение указано выше.',
+  MAP_RETRY: 'Повторить загрузку карты',
+  MAP_ZOOM_IN: 'Приблизить',
+  MAP_ZOOM_OUT: 'Отдалить',
   LANGUAGE: 'Язык',
   NAVIGATION: 'Навигация',
   MAIN_NAVIGATION: 'Основная навигация',
@@ -139,6 +149,16 @@ const en: Record<keyof typeof ru, string> = {
   CHART_UNAVAILABLE:
     'Could not display the chart. Data is available in the table above.',
   CHART_RETRY: 'Retry chart',
+  WAREHOUSE_TITLE: 'Demonstration warehouse',
+  WAREHOUSE_TEST_DATA:
+    'Test data: a fictional warehouse in a public place, not a real facility.',
+  MAP_KEYBOARD_HINT:
+    'Map: Tab to focus, arrow keys to pan, +/− to zoom. Tab leaves the map. The wheel scrolls the page.',
+  MAP_LOADING: 'Loading map…',
+  MAP_UNAVAILABLE: 'Map unavailable. The location is listed above.',
+  MAP_RETRY: 'Retry map',
+  MAP_ZOOM_IN: 'Zoom in',
+  MAP_ZOOM_OUT: 'Zoom out',
   LANGUAGE: 'Language',
   NAVIGATION: 'Navigation',
   MAIN_NAVIGATION: 'Main navigation',
@@ -240,6 +260,16 @@ const uk: Record<keyof typeof ru, string> = {
   CHART_UNAVAILABLE:
     'Не вдалося показати діаграму. Дані доступні в таблиці вище.',
   CHART_RETRY: 'Повторити завантаження діаграми',
+  WAREHOUSE_TITLE: 'Демонстраційний склад',
+  WAREHOUSE_TEST_DATA:
+    'Тестові дані: вигаданий склад у громадському місці, не реальний об’єкт.',
+  MAP_KEYBOARD_HINT:
+    'Карта: Tab для переходу, стрілки для переміщення, +/− для масштабу. Tab виводить із карти. Колесо прокручує сторінку.',
+  MAP_LOADING: 'Завантаження карти…',
+  MAP_UNAVAILABLE: 'Карта недоступна. Місцеположення вказано вище.',
+  MAP_RETRY: 'Повторити завантаження карти',
+  MAP_ZOOM_IN: 'Наблизити',
+  MAP_ZOOM_OUT: 'Віддалити',
   LANGUAGE: 'Мова',
   NAVIGATION: 'Навігація',
   MAIN_NAVIGATION: 'Основна навігація',

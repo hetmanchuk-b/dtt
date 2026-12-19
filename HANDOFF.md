@@ -2,81 +2,91 @@
 
 ## Current state
 
-**Stages 1–6 are complete locally and merged. Stage 7 is in progress: Task 7.1
-is implemented and verified locally; Tasks 7.2–7.4 are not started.**
-Publication/squash merge is user-authorized; [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)
-is the source of truth for merge status.
+**Stages 1–6 are complete locally and merged. Stage 7 is in progress: Tasks
+7.1–7.2 are implemented and verified locally; Tasks 7.3–7.4 are not started.**
+Task 7.1 is confirmed merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
 Stage 6 gate: `7ce947c` (PR #8); Stage 7 plan: `75b4187` (PR #9).
-Public deployment has not started. Communicate in Russian; documentation is English.
+Task 7.2 publication/squash merge is user-authorized; [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)
+is the source of truth for merge status. Public deployment has not started.
+Communicate in Russian; documentation is English.
 
-Implementation branch: `codex/overview-summary-chart`, based on main `75b4187`.
-After confirmed merge, return to updated `main` and remove the task branch.
-Inspect `git status --short` before editing;
-preserve any subsequent work. Scope/status: `docs/implementation-plan/index.md`
-and `docs/implementation-plan/stage-07-overview.md`.
-Current evidence: `docs/acceptance.md#task-71-overview-summary-and-lazy-chart`.
+Implementation branch: `codex/overview-warehouse-map`, based on updated main
+`5f581f0`. Initial worktree was clean; preserve any subsequent staged/unstaged
+work. Publish/merge through PR #11, not a direct task push to main.
+After confirmed merge, update main and remove the task branch.
+Scope/status: `docs/implementation-plan/index.md` and
+`docs/implementation-plan/stage-07-overview.md`.
+Current evidence: `docs/acceptance.md#task-72-lazy-demonstration-warehouse-map`.
 
-## Task 7.1 implementation
+## Task 7.2 implementation
 
-- Existing protected `/overview` now uses OverviewWorkspace. One deterministic
-  model groups the full ready products resource; a semantic SSR table and total
-  remain independent of Products' saved filter. Idle/pending/error/unrelated
-  inventory never becomes a false empty summary. Empty success does not load a chart.
-- Chart.js 4.6.3 is pinned; only bar/controller/element/category/linear modules are
-  registered. A dynamic import runs only from ProductTypeChart's mounted lifecycle.
-  No whole-page ClientOnly, SSR disablement, new API/cache or routing/prefetch changes.
-  Canvas is decorative because the visible table is the complete equivalent.
-- Stable sizing, narrow layout and live reduced-motion preference supported;
-  current data/locale updates the instance. Cleanup destroys it and removes the
-  media listener; disposal ignores late imports. Failure/Retry is local to the
-  chart. Context-less constructor results are destroyed directly, not only by
-  canvas lookup (independent review P2, fixed with real-registry regression test).
-- Extended isolated `test:session` with `scripts/check-overview.mjs`: real SSR and
-  chart/network/failure/teardown/deletion checks. It refuses non-session schemas.
-  An existing navigation/wake test now awaits the shared session refresh before
-  releasing its held GET, ensuring it tests overlap rather than a later refresh.
-  No runtime session/inventory-controller behavior changed.
-- No map, reset UI, deployment or unrelated dependency changes. pnpm workspace,
-  Vuex patch and other dependency resolutions are preserved.
+- Authenticated Overview now has an SSR-visible, translated fictional warehouse
+  label and public location/coordinates, independent of inventory/map readiness.
+  One config in `app/inventory/warehouse.ts`: Trafalgar Square, London, UK,
+  **51.508, -0.128**, zoom 14. Not a real facility or private/user location.
+- Leaflet **1.9.4** stable and types **1.9.21** pinned; no unrelated lockfile
+  changes. Browser-mounted import loads the renderer/library/CSS only on Overview.
+  One CSS divIcon pin avoids default marker asset detection. Visible linked OSM
+  attribution, localized image/map/control labels and keyboard instructions.
+- Strictly free, no-key/account/billing OSM Standard raster tiles selected after
+  official policy/terms/reference checks. Best effort, limited capacity, no SLA.
+  Provider/privacy/attribution trade-offs: ADR 0008. Browser cache/UA/Referer
+  preserved; anonymous image CORS, no app credentials, proxy or cache bypass.
+  No bulk prefetch, offline download, geolocation, directions or paid fallback.
+- Keyboard arrows/+/- and controls work; Tab leaves. Wheel zoom and coarse-pointer
+  dragging/pinch disabled to preserve page scrolling; no animated transitions.
+  Library/render/tile error and a 15-second tile deadline retain text/chart and
+  offer local Retry. Delayed imports/events cannot revive disposed/failed widgets.
+- Disposal clears deadline, tile/map events and instance. Browser probes found
+  Leaflet remove() leaves its container scroll handler: explicit DomEvent.off fixes
+  it. Independent initial P2 (marker was an inert keyboard button) fixed with
+  noninteractive image semantics. Follow-up review found no remaining defects;
+  reviewers did not run tests independently.
+- New unit/real-Leaflet tests and `scripts/check-warehouse-map.mjs` extend existing
+  tests/session harness. All regression contexts mock tiles, including incidental
+  Overview visits. Optional MAP_REAL_PROVIDER=1 uses a separate un-routed context
+  for one bounded actual-provider viewport. No reset UI or task 7.3 work.
 
-## Checks actually run — Task 7.1
+## Checks actually run — Task 7.2
 
-- Frozen install, lint, format:check, typecheck, **151 tests / 28 files** and build
-  passed. Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap deprecation remains.
-- Full isolated Chromium session suite passed after fixing the test synchronization.
-  Overview checks include RU/EN/UK direct SSR and hydration, filter independence,
-  actual canvas pixels, 390px/reduced-motion behavior, route return, import failure
-  and Retry, real null-context render failures and Retry, late imports after
-  navigation/logout, native observer/listener teardown, deletion/wake/navigation.
-- Production library chunk `/_nuxt/CT26ORVa.js` (142,483 bytes) loads on Overview,
-  never during idle Login/Orders/Products including automatic link prefetch.
-  Narrow screenshot inspected: OS temp `inventory-overview-narrow.png`.
-- Independent read-only follow-up review found no remaining concrete defects;
-  reviewer did not independently run tests.
-- Compose rebuilt/restarted with frozen installs and existing DB volume preserved.
-  Rebuilt port-3000 production passed test:ssr (30 locale/auth/anonymous requests),
-  test:socket and test:secrets. Compose is left running.
-- Integration wrapper loads ignored `.env` and supplies DATABASE_URL as
-  TEST_DATABASE_URL only to the child; credentials are never printed. Destructive
-  deletion/reset only uses the harness's random session schema, not normal data.
-- Full test:realtime, test:db and test:api were not rerun for this UI-only task;
-  previous evidence is historical. No Firefox/WebKit, assistive-technology or public
-  HTTPS/free-hosting verification. Full Stage 7 gate remains Task 7.4.
+- Frozen install, lint, format:check, typecheck, **158 tests / 30 files**, build and
+  diff checks passed. Node 26.15.0 / pnpm 12.29.0. Existing css.devSourcemap warning.
+- Full isolated Chromium session suite passed on final production build: map
+  RU/EN/UK SSR/hydration, actual Leaflet pin/attribution/code/styles, 390px keyboard/
+  wheel/no overflow, repeated navigation/native listener cleanup, tile denial,
+  failed import/Retry and late imports after navigation/genuine independent logout.
+  Existing chart/inventory/deletion/preferences/session/tab-counter checks passed.
+- Final production library/adapter `/_nuxt/BegzxC5H.js` (149,743 bytes) and
+  `/_nuxt/warehouse-map.B6brusav.css` (14,697 bytes) load on Overview, not idle
+  Login/Orders/Products including automatic navigation prefetch; no marker-image or
+  tile requests on unrelated routes. Narrow mocked-tile screenshot inspected:
+  OS temp `inventory-warehouse-narrow.png` (not a real-provider basemap screenshot).
+- One opt-in real OSM check passed: single 390px viewport, four tile requests,
+  actual Referer/UA, no app credentials/no-cache headers. No panning, zooming,
+  routing or bulk requests. This preceded the final marker image-role-only change;
+  final regression deliberately uses mocked tiles instead of repeatedly hitting OSM.
+- Docker Desktop was stopped; started it and existing DB, then Compose rebuilt/
+  restarted with frozen installs and volume preserved. Rebuilt port-3000 production
+  passed test:ssr (30 requests), test:socket and test:secrets. Compose left running.
+- Integration wrapper reads ignored `.env` and supplies DATABASE_URL as
+  TEST_DATABASE_URL only to the child; secrets never printed. Only random session
+  schemas were deleted/reset; normal inventory/public demo untouched.
+- Full test:realtime, test:db and test:api not rerun for this UI-only task. No
+  Firefox/WebKit, assistive-technology, public HTTPS/proxy/referrer or deployment
+  checks. One OSM viewport is not an availability promise. Stage 7 gate is 7.4.
 
 ## Contracts and next action
 
-- PostgreSQL is authoritative. One inventory list resource; preserve route/wake
-  refresh and stale-response guards. No domain Socket.io events or extra cache.
-  Exact independent USD/UAH strings, UTC/calendar dates and FK transactions remain.
-- Vuex remains request-local with explicit hydration; no browser globals or chart
-  library execution on the server. JWT stays HttpOnly/eight hours/server validated;
-  existing session coordination and authenticated active-tab lifecycle are unchanged.
-- Task 7.2 chooses a strictly free map/provider and fictional public warehouse point
-  after verifying current policies. Task 7.3 reuses the transactional reset endpoint
-  and session/mutation guards; never infer a timed-out POST's completion from a GET.
-- Next: confirm PR #10 is merged and local `main` is updated, then start 7.2
-  only on a new implementation request and a fresh branch from updated main.
-  Do not begin later tasks automatically.
+- PostgreSQL is authoritative. One inventory resource; preserve route/wake refresh,
+  stale-response guards, exact independent USD/UAH strings, UTC/calendar dates and
+  FK transactions. Vuex stays request-local with explicit hydration.
+- JWT remains HttpOnly/eight hours/server-validated. Session coordination and
+  Socket.io's authenticated active-tab-only lifecycle are unchanged.
+- Next: complete the authorized squash merge of PR #11, then update main and
+  remove the task branch. Confirm PR status first if resuming. Begin 7.3 only
+  with a new user request and fresh implementation branch.
+  Reuse transactional reset endpoint and session/mutation guards. Never infer a
+  timed-out POST's completion from a GET. Do not begin later tasks automatically.
 - Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,
   Compose db:5432. Secrets remain in ignored `.env`. Ordinary shutdown is
   `docker compose down`, never `-v`. Submission also needs a short deployed-app video.

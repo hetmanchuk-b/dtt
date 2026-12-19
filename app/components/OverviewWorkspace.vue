@@ -4,6 +4,7 @@ import { useAppI18n } from '~/composables/useAppI18n'
 import { overviewSummary } from '~/inventory/overview'
 import InventoryContent from './InventoryContent.vue'
 import ProductTypeChart from './ProductTypeChart.vue'
+import WarehouseMap from './WarehouseMap.vue'
 
 const { $store } = useNuxtApp()
 const { message } = useAppI18n()
@@ -51,6 +52,7 @@ const summary = computed(() => overviewSummary($store.state.inventory))
         <ProductTypeChart v-if="summary.total > 0" :groups="summary.groups" />
       </section>
     </InventoryContent>
+    <WarehouseMap />
   </section>
 </template>
 
