@@ -12,6 +12,7 @@ import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkProducts } from './check-products.mjs'
 import { checkOverview } from './check-overview.mjs'
+import { checkDemoReset } from './check-demo-reset.mjs'
 import {
   checkWarehouseMap,
   mockWarehouseTiles,
@@ -340,6 +341,14 @@ try {
     cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
     check,
     clientErrors,
+  })
+  await checkDemoReset({
+    browser,
+    origin,
+    database,
+    check,
+    clientErrors,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
   })
   await checkDeletion({
     browser,
@@ -849,7 +858,7 @@ try {
     'No browser runtime/hydration errors expected',
   )
   console.log(
-    'PASS: isolated Chromium session/inventory/tab-counter checks (SSR isolation, three live tabs, socket lifecycle/navigation/logout, login/logout/expiry, Orders details, Products filter, confirmed deletion/cascade, uncertain outcomes, stale GET/navigation/logout races, visibility generations, keyboard focus/scrolling, RU/EN/UK, preferences, motion and no token exposure)',
+    'PASS: isolated Chromium session/inventory/tab-counter checks (SSR isolation, three live tabs, socket lifecycle/navigation/logout, login/logout/expiry, Orders details, Products filter, confirmed deletion/cascade and shared demo reset/exact baseline, uncertain outcomes and late POSTs, stale GET/navigation/logout races, visibility generations, keyboard focus/scrolling, RU/EN/UK, preferences, motion and no token exposure)',
   )
 } catch (error) {
   if (clientErrors.length)

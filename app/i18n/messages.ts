@@ -38,6 +38,28 @@ const ru = {
   CHART_UNAVAILABLE:
     'Не удалось показать диаграмму. Данные доступны в таблице выше.',
   CHART_RETRY: 'Повторить загрузку диаграммы',
+  DEMO_DATA_TITLE: 'Демонстрационные данные',
+  RESTORE_DEMO_DATA: 'Восстановить демоданные',
+  RESET_CONFIRM_TITLE: 'Восстановить демонстрационные данные?',
+  RESET_SHARED_WARNING:
+    'Общая база приходов и продуктов будет заменена исходными демоданными для всех вкладок и всех пользователей приложения. Текущие изменения будут потеряны. Сессии и настройки сохранятся.',
+  RESET_PENDING:
+    'Восстановление… Дождитесь результата; закрытие временно недоступно.',
+  RESET_FAILED:
+    'Запрос отклонён, восстановление не подтверждено. Закройте окно и подтвердите заново, если хотите повторить.',
+  RESET_UNCERTAIN:
+    'Результат восстановления неизвестен: сервер мог выполнить запрос или ещё выполнять его. Показанные данные могут быть устаревшими. Сначала загрузите текущие данные; снимок базы не доказывает завершение этого запроса.',
+  RESET_UNKNOWN_REFRESH_FAILED:
+    'Текущие данные загрузить не удалось. Результат восстановления остаётся неизвестным; повторите загрузку, не восстановление.',
+  RESET_CHECKING:
+    'Загрузка текущих данных… Результат запроса восстановления остаётся неизвестным.',
+  RESET_CHECKED_UNKNOWN:
+    'Текущие данные загружены, но результат прежнего запроса восстановления неизвестен: он всё ещё может завершиться позже. Для нового восстановления потребуется отдельное подтверждение.',
+  RESET_READ_CURRENT: 'Загрузить текущие данные',
+  RESET_REFRESHING: 'Демоданные восстановлены. Загрузка обновлённого списка…',
+  RESET_REFRESH_FAILED:
+    'Демоданные восстановлены, но обновлённый список загрузить не удалось. Повторите загрузку данных, не восстановление.',
+  RESET_SUCCEEDED: 'Демоданные восстановлены, список обновлён.',
   WAREHOUSE_TITLE: 'Демонстрационный склад',
   WAREHOUSE_TEST_DATA:
     'Тестовые данные: вымышленный склад в общественном месте, не реальный объект.',
@@ -149,6 +171,28 @@ const en: Record<keyof typeof ru, string> = {
   CHART_UNAVAILABLE:
     'Could not display the chart. Data is available in the table above.',
   CHART_RETRY: 'Retry chart',
+  DEMO_DATA_TITLE: 'Demonstration data',
+  RESTORE_DEMO_DATA: 'Restore demo data',
+  RESET_CONFIRM_TITLE: 'Restore demonstration data?',
+  RESET_SHARED_WARNING:
+    'The shared orders and products database will be replaced with the original demo data for every tab and every user of this application. Current changes will be lost. Sessions and preferences will be preserved.',
+  RESET_PENDING:
+    'Restoring… Wait for the result; closing is temporarily disabled.',
+  RESET_FAILED:
+    'The request was rejected; restoration is not confirmed. Close this dialog and confirm again if you want to retry.',
+  RESET_UNCERTAIN:
+    'The restoration outcome is unknown: the server may have completed the request or may still be processing it. Displayed data may be outdated. Load current data first; a database snapshot cannot prove this request has finished.',
+  RESET_UNKNOWN_REFRESH_FAILED:
+    'Could not load current data. The restoration outcome remains unknown; retry loading, not restoration.',
+  RESET_CHECKING:
+    'Loading current data… The restoration request outcome remains unknown.',
+  RESET_CHECKED_UNKNOWN:
+    'Current data loaded, but the earlier restoration outcome is unknown: that request may still finish later. Restoring again requires a separate new confirmation.',
+  RESET_READ_CURRENT: 'Load current data',
+  RESET_REFRESHING: 'Demo data restored. Loading the updated list…',
+  RESET_REFRESH_FAILED:
+    'Demo data restored, but the updated list could not be loaded. Retry loading data, not restoration.',
+  RESET_SUCCEEDED: 'Demo data restored and the list updated.',
   WAREHOUSE_TITLE: 'Demonstration warehouse',
   WAREHOUSE_TEST_DATA:
     'Test data: a fictional warehouse in a public place, not a real facility.',
@@ -260,6 +304,28 @@ const uk: Record<keyof typeof ru, string> = {
   CHART_UNAVAILABLE:
     'Не вдалося показати діаграму. Дані доступні в таблиці вище.',
   CHART_RETRY: 'Повторити завантаження діаграми',
+  DEMO_DATA_TITLE: 'Демонстраційні дані',
+  RESTORE_DEMO_DATA: 'Відновити демодані',
+  RESET_CONFIRM_TITLE: 'Відновити демонстраційні дані?',
+  RESET_SHARED_WARNING:
+    'Спільну базу надходжень і продуктів буде замінено початковими демоданими для всіх вкладок і всіх користувачів застосунку. Поточні зміни буде втрачено. Сесії та налаштування збережуться.',
+  RESET_PENDING:
+    'Відновлення… Дочекайтеся результату; закриття тимчасово недоступне.',
+  RESET_FAILED:
+    'Запит відхилено, відновлення не підтверджено. Закрийте вікно та підтвердьте заново, якщо хочете повторити.',
+  RESET_UNCERTAIN:
+    'Результат відновлення невідомий: сервер міг виконати запит або ще виконувати його. Показані дані можуть бути застарілими. Спочатку завантажте поточні дані; знімок бази не доводить завершення цього запиту.',
+  RESET_UNKNOWN_REFRESH_FAILED:
+    'Не вдалося завантажити поточні дані. Результат відновлення залишається невідомим; повторіть завантаження, не відновлення.',
+  RESET_CHECKING:
+    'Завантаження поточних даних… Результат запиту відновлення залишається невідомим.',
+  RESET_CHECKED_UNKNOWN:
+    'Поточні дані завантажено, але результат попереднього запиту відновлення невідомий: він ще може завершитися пізніше. Для нового відновлення потрібне окреме підтвердження.',
+  RESET_READ_CURRENT: 'Завантажити поточні дані',
+  RESET_REFRESHING: 'Демодані відновлено. Завантаження оновленого списку…',
+  RESET_REFRESH_FAILED:
+    'Демодані відновлено, але оновлений список завантажити не вдалося. Повторіть завантаження даних, не відновлення.',
+  RESET_SUCCEEDED: 'Демодані відновлено, список оновлено.',
   WAREHOUSE_TITLE: 'Демонстраційний склад',
   WAREHOUSE_TEST_DATA:
     'Тестові дані: вигаданий склад у громадському місці, не реальний об’єкт.',

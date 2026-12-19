@@ -1,9 +1,10 @@
 # Stage 7 — Overview, chart, map and demo reset
 
-Status: In progress. **Tasks 7.1–7.2 are complete locally**; Tasks 7.3–7.4
-are not started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 publication/squash merge is authorized; [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11) is the merge-status source. Evidence:
+Status: In progress. **Tasks 7.1–7.3 are complete locally**; Task 7.4 is not
+started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 as `50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)). Task 7.3 publication/squash merge is authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) is the merge-status source. Evidence:
 [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
-[Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map).
+[Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map),
+[Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation).
 Stages 1–6 are complete locally and merged; Stage 6 gate merge is `7ce947c`
 (PR #8). Execute **7.1 → 7.2 → 7.3 → 7.4**, each with its own task
 branch/PR. Start the next from updated main after the preceding task is merged.
@@ -81,8 +82,7 @@ error/Retry and lifecycle checks passed; see [acceptance evidence](../acceptance
 
 ## Task 7.2 — Lazy demonstration warehouse map
 
-Status: Completed locally on `codex/overview-warehouse-map`, based on merged
-Task 7.1 (`5f581f0`). Publication/squash merge authorized; merge status:
+Status: Completed locally and merged as `50d4a7d` via
 [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11). Selected Leaflet **1.9.4** and free,
 best-effort OSM Standard raster tiles; fictional point: Trafalgar Square,
 London (**51.508, -0.128**). Provider policy/constraints:
@@ -129,7 +129,13 @@ real-provider viewport; see [evidence](../acceptance.md#task-72-lazy-demonstrati
 
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
-Status: Not started. Depends on completed and merged Tasks 7.1 and 7.2.
+Status: Completed locally on `codex/overview-demo-reset`, based on updated main
+`50d4a7d` (Tasks 7.1–7.2 merged). Publication/squash merge authorized; merge status:
+[PR #12](https://github.com/hetmanchuk-b/dtt/pull/12). Existing reset API reused;
+local confirmation/uncertainty/read reconciliation, route/session guards and
+isolated multi-tab/baseline/concurrency checks passed. Decisions:
+[ADR 0007](../adr/0007-client-mutations-and-inventory-reconciliation.md#task-73--shared-demo-reset).
+Evidence: [Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation).
 
 ### Work
 

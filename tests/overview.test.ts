@@ -19,6 +19,11 @@ vi.mock('../app/inventory/product-type-chart', () => ({
 vi.mock('../app/inventory/warehouse-map', () => ({
   createWarehouseMap: () => ({ update: vi.fn(), destroy: vi.fn() }),
 }))
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  onBeforeRouteLeave: vi.fn(),
+  useRouter: () => ({ afterEach: () => () => {} }),
+}))
 const wrappers: ReturnType<typeof mount>[] = []
 const ready = (types: string[] = ['Monitors', 'Laptops', 'Monitors']) =>
   ({
@@ -33,8 +38,14 @@ function environment(initial = ready()) {
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useNuxtApp', () => ({
     $store: store,
-    $inventory: { load: vi.fn() },
+    $inventory: { load: vi.fn(), clear: vi.fn() },
+    $session: {
+      contextVersion: () => 0,
+      onInvalidated: () => () => {},
+      unauthenticated: vi.fn(),
+    },
   }))
+  vi.stubGlobal('useRequestFetch', () => ({ raw: vi.fn() }))
   const media = {
     matches: false,
     addEventListener: vi.fn(),

@@ -5,6 +5,7 @@ import { overviewSummary } from '~/inventory/overview'
 import InventoryContent from './InventoryContent.vue'
 import ProductTypeChart from './ProductTypeChart.vue'
 import WarehouseMap from './WarehouseMap.vue'
+import DemoReset from './DemoReset.vue'
 
 const { $store } = useNuxtApp()
 const { message } = useAppI18n()
@@ -14,6 +15,7 @@ const summary = computed(() => overviewSummary($store.state.inventory))
 <template>
   <section data-testid="protected-overview">
     <h1 class="h3 mb-4">{{ message('OVERVIEW_TITLE') }}</h1>
+    <DemoReset />
     <InventoryContent resource="products">
       <section v-if="summary" class="overview-card border rounded bg-white p-3">
         <h2 class="h5 mb-3">{{ message('PRODUCT_TYPES_TITLE') }}</h2>
