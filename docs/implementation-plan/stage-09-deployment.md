@@ -1,32 +1,83 @@
 # Stage 9 — Free deployment and monitoring
 
-## Work
+Status: Not started. The user approved the task breakdown below, not execution
+of Stage 9. Each task requires a separate user request.
 
-- Configure Neon Free PostgreSQL, migrations and initial seed using server-only
-  connection credentials. Use the provider's required TLS/pooling settings.
-- Configure one Render Free application service from the repository Dockerfile.
-  Serve Nuxt, REST and Socket.io under one origin and public port.
-- Set runtime secrets, public origin, host/port and proxy-aware cookie behavior.
-- Keep build configuration independent of database availability where feasible;
-  run migrations through a documented deployment/startup procedure that does not
-  rely on paid one-off jobs or reset data during redeploys.
+## Dependencies and workflow
+
+Proceed in order: **9.1 → 9.2 → 9.3**. Use a separate branch/PR for each task;
+start the next task from updated main after the preceding task is merged.
+Configuration readiness alone does not prove public deployment or monitoring.
+Use free plans only; do not enable paid upgrades or automatic overages.
+
+## Task 9.1 — Deployment preparation
+
+### Work
+
+- Check the repository Dockerfile and runtime for one Render Free application
+  service serving Nuxt, REST and Socket.io under one origin and public port.
+- Prepare and document migration and initial seed procedures that do not rely on
+  paid one-off jobs or reset existing data during startup or redeploys.
+- Keep builds independent of database availability where feasible.
+- Document Neon Free PostgreSQL connection requirements, including the provider's
+  required TLS/pooling settings, and Render runtime configuration: server-only
+  secrets, public origin, host/port and proxy-aware cookie behavior.
+- Verify the deployable configuration locally and submit a separate PR. Do not
+  provision services or claim a public deployment as part of this task.
+
+### Ready when
+
+- Deployment configuration and procedures are documented and locally verified.
+- Initial setup is distinguished from ordinary startup/redeploy and explicit demo
+  reset; existing data is not silently reseeded.
+- Missing account access or provider-only checks are listed explicitly.
+
+## Task 9.2 — Publication and hosted verification
+
+Depends on Task 9.1 being merged.
+
+### Work
+
+- With the user's participation, configure Neon Free and Render Free accounts and
+  services. Request specific missing access only after deployable configuration
+  is ready; enter secrets through provider settings, never through chat or Git.
+- Verify current free-tier quotas and available spend controls. Avoid enabling
+  paid upgrades or automatic overages; record account setup requirements.
+- Apply migrations and initial seed safely, then deploy the application.
 - Verify HTTPS, direct nested-route SSR, authentication cookies, REST mutations,
-  Socket.io upgrades and reconnection on the published application.
-- Configure UptimeRobot Free for the public health endpoint at the agreed check
-  interval. Do not query Neon from this endpoint or count monitoring as a tab.
-- Select free plans only. Use available spend controls and avoid enabling paid
-  upgrades or automatic overages. Record quotas and account setup requirements.
-- Confirm that a Render redeploy preserves PostgreSQL changes and that reset
-  remains available to the reviewer.
-- Record the public URL and monitoring setup outcome. If account access is needed,
-  complete the deployable configuration first, then request the specific missing
-  access; do not mark deployment complete before verification.
+  Socket.io upgrades and reconnection through the hosting proxy.
+- Confirm that a Render redeploy preserves PostgreSQL changes and that the demo
+  reset remains available to the reviewer.
+- Record the public URL and actual hosted verification evidence. Keep destructive
+  checks isolated from the public demo data.
 
-## Ready when
+### Ready when
 
 - The published URL works through the required workflows using persistent data.
-- HTTPS WebSocket connections work through the hosting proxy.
-- Monitoring is configured and observed; free-tier limitations are documented
-  without promising uninterrupted availability.
+- HTTPS WebSocket connections and reconnection work through the hosting proxy.
+- Data persistence across a redeploy is verified, not inferred from configuration.
+- Account/access blockers are resolved; deployment is not marked complete based
+  only on a local build or prepared configuration.
+
+## Task 9.3 — Monitoring and stage acceptance
+
+Depends on Task 9.2 being merged and its public URL being available.
+
+### Work
+
+- Configure UptimeRobot Free for the public `/api/health` endpoint at the agreed
+  five-minute interval, subject to verified current free-plan availability.
+- Verify that health checks do not query Neon, establish Socket.io connections or
+  count as active application tabs.
+- Observe monitoring checks and record the outcome, public URL, free-tier quotas
+  and limitations without promising uninterrupted availability.
+- Update acceptance evidence, stage status and HANDOFF with the actual results
+  and any remaining blockers.
+
+### Ready when
+
+- Monitoring is configured and observed against the public deployment.
+- Hosted workflow, persistence and monitoring evidence is recorded.
+- Free-tier limitations and account setup requirements are documented.
 
 [Back to plan index](index.md).

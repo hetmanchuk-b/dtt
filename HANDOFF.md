@@ -2,15 +2,18 @@
 
 ## Current state
 
-**Stages 1–8 are complete locally and merged. The user-requested smooth inventory
-refresh follow-up is implemented and verified locally.** Publication/squash merge
-is user-authorized; [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
-merge-status source. Stages 9–10 and public deployment have not started. Communicate in Russian; docs are English.
+**Stages 1–8 and the user-requested smooth inventory refresh follow-up are
+implemented, verified locally and merged.** The follow-up is `045e2a8`
+([PR #15](https://github.com/hetmanchuk-b/dtt/pull/15)); local main matches
+origin/main and the follow-up task branch is absent locally and remotely.
+Stages 9–10 and public deployment have not started. Communicate in Russian;
+docs are English.
 
-Implementation branch: `codex/smooth-inventory-refresh`, based on main `e253cb1`
-(Stage 8 squash merge, PR #14). Initial tree was clean. Published through PR #15
-for the user-authorized squash merge. After confirmed merge, update main and remove
-the local/remote task branch. Preserve subsequent work. Current evidence:
+Current documentation branch: `codex/docs-stage-9-plan`, based on main `045e2a8`;
+initial tree was clean. The user approved recording Stage 9 as three sequential
+tasks: 9.1 preparation, 9.2 publication/hosted verification, 9.3 monitoring and
+acceptance. This is planning only, not authorization to execute Stage 9.
+Current implementation evidence:
 `docs/acceptance.md#smooth-inventory-refresh-follow-up`; decision: ADR 0007's
 user-requested smooth-refresh section. Scope remains `docs/scope.md`.
 
@@ -91,10 +94,21 @@ user-requested smooth-refresh section. Scope remains `docs/scope.md`.
   status and readable warning/Retry with old rows/details intact. Existing lazy
   network gates passed. Historical Stage 8 evidence remains separate.
 
+## Stage 9 planning checks
+
+- Documentation only: recorded sequential tasks, dependencies and readiness gates
+  in the Stage 9 plan and linked the breakdown from the plan index.
+- Prettier checks for all three changed Markdown files and `git diff --check`
+  passed. Repository-wide `pnpm format:check` failed with warnings in 38 files
+  before formatting the changed documents; unrelated files were left untouched.
+- No implementation, provider provisioning, deployment or monitoring was started.
+
 ## Next action / boundaries
 
-- Confirm PR #15 merge status, update main and remove the task branches after
-  confirmed merge. Stage 9 requires a new user request; do not start it automatically.
+- Review/merge the documentation-only Stage 9 breakdown when authorized. Stage 9
+  remains not started. Wait for a separate user request for Task 9.1; then follow
+  9.1 → 9.2 → 9.3 with a separate branch/PR for each task, starting the next only
+  after the previous task is merged. See `docs/implementation-plan/stage-09-deployment.md`.
 - Browser scope stays Chromium desktop/390px with existing keyboard/reduced-motion
   checks, not Firefox/WebKit/screen-reader/full WCAG. Public HTTPS/proxy/free hosts/
   monitoring are Stage 9; clean README startup/video/final handoff are Stage 10.

@@ -6,9 +6,8 @@ Status: Stages 1–8 completed locally and merged. Overview task merges:
 `b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)) and
 `4cfd549` ([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)).
 Stage 8 is merged as `e253cb1` ([PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)).
-The user-requested smooth-refresh follow-up is implemented/verified locally on
-`codex/smooth-inventory-refresh`; publication/squash merge is user-authorized.
-[PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the merge-status source;
+The user-requested smooth-refresh follow-up is implemented/verified locally and
+merged as `045e2a8` ([PR #15](https://github.com/hetmanchuk-b/dtt/pull/15));
 see [acceptance evidence](../acceptance.md#smooth-inventory-refresh-follow-up).
 Stages 9–10 not started.
 Deployment remains pending.
@@ -92,6 +91,13 @@ lazy demonstration map, confirmed shared demo reset, then integration/lazy-loadi
 evidence and the stage gate. Details and acceptance criteria are in
 [Stage 7](stage-07-overview.md). Planning does not start implementation; each task
 needs a user request and follows the branch/merge dependencies in that file.
+
+Stage 9 follows **9.1 → 9.2 → 9.3**: deployment preparation and local
+verification, publication and hosted verification, then monitoring and stage
+acceptance. Each task has its own branch/PR; start the next from updated main
+after the preceding task is merged. The user approved this breakdown, not Stage 9
+execution: each task requires a separate user request. See
+[Stage 9](stage-09-deployment.md) for scope and acceptance criteria.
 
 ## Requirement coverage
 
