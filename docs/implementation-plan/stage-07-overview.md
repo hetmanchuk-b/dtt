@@ -4,7 +4,8 @@ Status: **Completed locally: Tasks 7.1–7.4 and the stage gate passed.**
 Tasks 7.1–7.3 are merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)),
 `50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)) and
 `b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)).
-Task 7.4 is on `codex/overview-stage-gate`, not merged. Evidence:
+Task 7.4 is on `codex/overview-stage-gate`; publication/squash merge authorized.
+Merge-status source: [PR #13](https://github.com/hetmanchuk-b/dtt/pull/13). Evidence:
 [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
 [Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map),
 [Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation),
@@ -191,7 +192,9 @@ Evidence: [Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-re
 ## Task 7.4 — Integration, lazy-loading evidence and stage gate
 
 Status: Completed locally on `codex/overview-stage-gate`, based on updated main
-`b35dd98`; not merged. All required gates passed, including extended isolated
+`b35dd98`; publication/squash merge authorized through
+[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) (merge-status source).
+All required gates passed, including extended isolated
 Chromium session coverage and the full realtime regression. Production artifacts
 confirm distinct deferred Chart.js and Leaflet JS/CSS. See
 [acceptance evidence](../acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate).

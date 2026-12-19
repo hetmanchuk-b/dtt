@@ -3,14 +3,18 @@
 ## Current state
 
 **Stages 1–7 are complete locally. Stages 1–6 and Tasks 7.1–7.3 are merged;
-Task 7.4 passed the local Stage 7 gate but is not merged.** Stages 8–10 and public
+Task 7.4 passed the local Stage 7 gate.** Publication/squash merge is authorized;
+[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) is the merge-status source.
+Stages 8–10 and public
 deployment have not started. Communicate in Russian; documentation is English.
 
 Task 7.3 is confirmed merged as `b35dd98` (PR #12); earlier Overview merges:
 `5f581f0` (PR #10), `50d4a7d` (PR #11). Stage 6 gate: `7ce947c` (PR #8).
 Current implementation branch: `codex/overview-stage-gate`, based on updated main
 `b35dd98`. Initial tree was clean and `git fetch origin` confirmed main current.
-No Task 7.4 push/PR/merge authorized or performed. Preserve any subsequent work.
+Task 7.4 was published through PR #13 with user-authorized squash merge.
+Preserve any subsequent work; after confirmed merge, update main and remove the
+local/remote task branch.
 Scope/status: `docs/implementation-plan/index.md` and
 `docs/implementation-plan/stage-07-overview.md`. Detailed current evidence:
 `docs/acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate`.
@@ -72,8 +76,8 @@ Scope/status: `docs/implementation-plan/index.md` and
 - Chart/map stay browser-only lazy widgets; free best-effort OSM policy/privacy/
   fictional location configuration: ADR 0008 and `app/inventory/warehouse.ts`.
   Reset controller/uncertain mutation contracts: ADR 0007 and Task 7.3 evidence.
-- Next: obtain authorization to publish Task 7.4 branch/PR and merge. After confirmed
-  merge, update main and remove task branches. Start Stage 8 only on a new user
+- Next: confirm PR #13 merge status, update main and remove the Task 7.4 branches
+  after confirmed merge. Start Stage 8 only on a new user
   request and fresh branch; do not start later tasks automatically.
 - Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,
   Compose db:5432. Secrets remain in ignored `.env`. Ordinary shutdown is

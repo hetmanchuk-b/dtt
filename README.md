@@ -300,7 +300,8 @@ See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–7 are complete locally,
 including the authenticated tab counter and Overview integration/lazy-loading gate.
 Local acceptance is separate from merge/public deployment. Tasks 7.1–7.3 are merged
-(`5f581f0`, `50d4a7d`, `b35dd98`); Task 7.4 is not merged. Its
+(`5f581f0`, `50d4a7d`, `b35dd98`); Task 7.4 publication/squash merge is authorized
+through [PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) (merge-status source). Its
 [acceptance evidence](docs/acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate)
 records production chunks, isolated browser/database checks and limitations.
 Stages 8–10 and free-hosting deployment remain later work.

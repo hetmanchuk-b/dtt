@@ -4,8 +4,9 @@
 
 Status: Completed locally (2026-12-19) on `codex/overview-stage-gate`, based on
 updated main `b35dd98` (Task 7.3 squash merge, PR #12). **Stage 7 passed its local
-completion gate.** Task 7.4 is not merged; Stages 8–10 and public deployment have
-not started.
+completion gate.** Task 7.4 publication/squash merge is user-authorized;
+[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) is the merge-status source.
+Stages 8–10 and public deployment have not started.
 
 ### Integration and failure evidence
 
@@ -95,8 +96,8 @@ not started.
 Coverage is headless Chromium on Windows, not Firefox/WebKit or an assistive-
 technology audit. No public HTTPS, hosting/proxy/cold-start/free-tier/monitoring
 checks were performed. Those remain Stage 9; Stage 8 consolidates project-wide
-quality evidence. Publish/merge Task 7.4 only with authorization; do not start a
-later stage automatically.
+quality evidence. Task 7.4 publication/squash merge is authorized through PR #13;
+do not start a later stage automatically.
 
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
