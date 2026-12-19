@@ -4,8 +4,9 @@
 
 Status: Implemented and verified locally on `codex/smooth-inventory-refresh`, based
 on updated `main` `e253cb1` (Stage 8 / PR #14 merged). This is the user's requested
-post-stage UX fix, not Stage 9 or a public deployment. No publication/merge of this
-branch is authorized. PostgreSQL/API/dependencies/lockfile remain unchanged.
+post-stage UX fix, not Stage 9 or a public deployment. Publication/squash merge is
+user-authorized; [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
+merge-status source. PostgreSQL/API/dependencies/lockfile remain unchanged.
 
 ### Behavior and safeguards
 

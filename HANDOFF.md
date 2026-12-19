@@ -3,12 +3,14 @@
 ## Current state
 
 **Stages 1–8 are complete locally and merged. The user-requested smooth inventory
-refresh follow-up is implemented and verified locally, not merged.** Stages 9–10
-and public deployment have not started. Communicate in Russian; docs are English.
+refresh follow-up is implemented and verified locally.** Publication/squash merge
+is user-authorized; [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
+merge-status source. Stages 9–10 and public deployment have not started. Communicate in Russian; docs are English.
 
-Branch: `codex/smooth-inventory-refresh`, based on fetched/current main `e253cb1`
-(Stage 8 squash merge, PR #14). Initial tree was clean. No publication/merge of this
-follow-up is authorized. Preserve subsequent work. Current evidence:
+Implementation branch: `codex/smooth-inventory-refresh`, based on main `e253cb1`
+(Stage 8 squash merge, PR #14). Initial tree was clean. Published through PR #15
+for the user-authorized squash merge. After confirmed merge, update main and remove
+the local/remote task branch. Preserve subsequent work. Current evidence:
 `docs/acceptance.md#smooth-inventory-refresh-follow-up`; decision: ADR 0007's
 user-requested smooth-refresh section. Scope remains `docs/scope.md`.
 
@@ -91,8 +93,8 @@ user-requested smooth-refresh section. Scope remains `docs/scope.md`.
 
 ## Next action / boundaries
 
-- Let the user try this separate branch locally. Obtain explicit publication/merge
-  authorization before pushing/opening a PR/merging. Do not start Stage 9.
+- Confirm PR #15 merge status, update main and remove the task branches after
+  confirmed merge. Stage 9 requires a new user request; do not start it automatically.
 - Browser scope stays Chromium desktop/390px with existing keyboard/reduced-motion
   checks, not Firefox/WebKit/screen-reader/full WCAG. Public HTTPS/proxy/free hosts/
   monitoring are Stage 9; clean README startup/video/final handoff are Stage 10.

@@ -8,7 +8,9 @@ from local acceptance. Stage 6 and public deployment have not started.
 ## User-requested post-stage refinement
 
 Smooth inventory refresh is implemented/verified locally on
-`codex/smooth-inventory-refresh` (base `e253cb1`), not merged. Ordinary wake reads
+`codex/smooth-inventory-refresh` (base `e253cb1`); publication/squash merge is
+user-authorized. [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the
+merge-status source. Ordinary wake reads
 retain the ready list with delayed status/error feedback; client navigation stages
 the destination while retaining the outgoing presentation. Initial/reset/auth
 clearing, fresh HTTP reads and mutation guards remain. This supersedes the earlier

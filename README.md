@@ -317,7 +317,9 @@ See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index
 and merged, including the Overview gate `4cfd549` (PR #13) and Stage 8 `e253cb1`
 ([PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)). The user-requested
 [smooth-refresh follow-up](docs/acceptance.md#smooth-inventory-refresh-follow-up)
-is verified locally on `codex/smooth-inventory-refresh`, not merged.
+is verified locally on `codex/smooth-inventory-refresh`; publication/squash merge
+is user-authorized through [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15)
+(the merge-status source).
 The follow-up evidence records current commands and limits;
 [Stage 8's quality gate](docs/acceptance.md#stage-8-quality-gate) remains separate
 historical proof of the earlier baseline.

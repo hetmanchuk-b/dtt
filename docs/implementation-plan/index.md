@@ -7,8 +7,9 @@ Status: Stages 1–8 completed locally and merged. Overview task merges:
 `4cfd549` ([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)).
 Stage 8 is merged as `e253cb1` ([PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)).
 The user-requested smooth-refresh follow-up is implemented/verified locally on
-`codex/smooth-inventory-refresh`, not merged; see
-[acceptance evidence](../acceptance.md#smooth-inventory-refresh-follow-up).
+`codex/smooth-inventory-refresh`; publication/squash merge is user-authorized.
+[PR #15](https://github.com/hetmanchuk-b/dtt/pull/15) is the merge-status source;
+see [acceptance evidence](../acceptance.md#smooth-inventory-refresh-follow-up).
 Stages 9–10 not started.
 Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
