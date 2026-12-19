@@ -3,8 +3,9 @@
 ## Stage 8 — Quality gate
 
 Status: **Completed locally**, based on `main` `4cfd549`, on
-`codex/stage-08-coverage-audit`; not merged. Audit and criteria were agreed before
-implementation (recorded below). The fresh gate covers the implemented mandatory
+`codex/stage-08-coverage-audit`; publication/squash merge is user-authorized.
+[PR #14](https://github.com/hetmanchuk-b/dtt/pull/14) is the merge-status source.
+Audit and criteria were agreed before implementation (recorded below). The fresh gate covers the implemented mandatory
 and Junior+ scope through Stage 7, not public deployment or README-only clean
 startup. Stages 9–10 remain pending. No production application code, dependency,
 lockfile, baseline, SQL aggregation or Vuex architecture changes were needed.
@@ -127,8 +128,8 @@ narrow/zoom or full WCAG audit was added. All OSM tiles in these runs were mocke
 no provider traffic or load tests. Prior bounded real-provider evidence remains
 Task 7.2/ADR 0008. No public HTTPS/proxy/free-tier/monitoring or clean README-only
 startup verification: these remain Stages 9–10. No paid service, broad testing
-framework, mandatory CI or coverage percentage added. Publication/merge requires
-user authorization; do not start later stages automatically.
+framework, mandatory CI or coverage percentage added. Publication/squash merge is
+user-authorized through PR #14; do not start later stages automatically.
 
 ## Stage 8 — Coverage audit and agreed criteria
 

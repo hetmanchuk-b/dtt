@@ -2,14 +2,17 @@
 
 ## Current state
 
-**Stages 1–8 are complete locally. Stages 1–7 are merged; Stage 8 is not merged.**
+**Stages 1–8 are complete locally. Stages 1–7 are merged.** Stage 8 publication/
+squash merge is user-authorized; [PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)
+is the merge-status source.
 Stages 9–10 and public deployment have not started. Communicate in Russian;
 documentation is English.
 
-Current branch: `codex/stage-08-coverage-audit`, based on updated main `4cfd549`
-(Task 7.4 squash merge, PR #13). Initial tree was clean. This branch contains the
-coverage audit, user-approved criteria and their implementation. No Stage 8
-publication/merge authorized or performed. Preserve any subsequent work.
+Implementation branch: `codex/stage-08-coverage-audit`, based on updated main
+`4cfd549` (Task 7.4 squash merge, PR #13). Initial tree was clean. The branch
+contains the coverage audit, user-approved criteria and implementation, published
+through PR #14 for the authorized squash merge. After confirmed merge, update
+main and remove the local/remote task branch. Preserve any subsequent work.
 Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md`,
 `docs/implementation-plan/stage-08-quality.md`. Current gate evidence:
 `docs/acceptance.md#stage-8-quality-gate`; historical audit/decisions below it.
@@ -79,8 +82,9 @@ Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md`,
 
 ## Next action and boundaries
 
-- Obtain authorization to publish the Stage 8 branch/PR and merge. After confirmed
-  merge, update main and clean up task branches. Do not start Stage 9 automatically.
+- Confirm PR #14 merge status, then update main and clean up the Stage 8 task
+  branches after confirmed merge. Stage 9 requires a new user request; do not
+  start it automatically.
 - No Firefox/WebKit, screen-reader, extra narrow/zoom or full WCAG audit added, as
   agreed. Public HTTPS/proxy/free-tier/monitoring remain Stage 9. Clean README-only
   startup/video/final handoff remain Stage 10; these requirements are not declared

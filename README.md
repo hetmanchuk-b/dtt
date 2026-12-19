@@ -1,7 +1,7 @@
 # Inventory demonstration
 
 Nuxt 4 / Vue 3 / TypeScript / Vuex / Bootstrap / PostgreSQL / Socket.io.
-Stages 1–8 are implemented and verified locally (Stage 8 is not merged): runtime,
+Stages 1–8 are implemented and verified locally: runtime,
 PostgreSQL domain layer, cookie-JWT
 authentication, protected REST, cross-tab session lifecycle and an authenticated
 RU/EN/UK shell. Orders/Products render real inventory through SSR and
@@ -308,7 +308,9 @@ Other tabs still refresh on navigation/wake; there are no domain socket broadcas
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
 [handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–8 are complete locally;
 Stages 1–7 are merged, including the Overview gate as `4cfd549`
-([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)). Stage 8 is not merged.
+([PR #13](https://github.com/hetmanchuk-b/dtt/pull/13)). Stage 8 publication/squash
+merge is user-authorized through [PR #14](https://github.com/hetmanchuk-b/dtt/pull/14)
+(the merge-status source).
 Its [quality-gate evidence](docs/acceptance.md#stage-8-quality-gate) records current
 commands, strict console checks, isolated data/browser coverage and limitations.
 Local acceptance is separate from public deployment. Stages 9–10 (free hosting,
