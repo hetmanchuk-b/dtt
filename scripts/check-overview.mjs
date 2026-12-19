@@ -346,6 +346,89 @@ export async function checkOverview({
         }
       },
     )
+    await check(
+      'Overview pending/error/empty states stay distinct in RU/EN/UK while map and reset survive',
+      async () => {
+        for (const [locale, loading, unavailable, empty] of [
+          [
+            'ru',
+            'Загрузка данных…',
+            'Не удалось загрузить данные.',
+            'Продуктов пока нет.',
+          ],
+          [
+            'en',
+            'Loading data…',
+            'Could not load data.',
+            'There are no products yet.',
+          ],
+          [
+            'uk',
+            'Завантаження даних…',
+            'Не вдалося завантажити дані.',
+            'Продуктів поки немає.',
+          ],
+        ]) {
+          const ctx = await context({ locale, reducedMotion: 'reduce' })
+          const first = await page(ctx)
+          let release
+          const held = new Promise((resolve) => {
+            release = resolve
+          })
+          try {
+            await first.goto(`${origin}/overview`)
+            await rendered(first)
+            await first.waitForLoadState('networkidle')
+            let mode = 'error'
+            await first.route('**/api/products', async (route) => {
+              if (mode === 'error') {
+                await held
+                return route.fulfill({
+                  status: 503,
+                  contentType: 'application/json',
+                  body: '{}',
+                })
+              }
+              return route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                  products: [],
+                  types: [],
+                  countsByType: {},
+                }),
+              })
+            })
+            await wake(first)
+            await expect(first.locator('.inventory-content')).toContainText(
+              loading,
+            )
+            await expect(first.getByTestId('overview-summary')).toHaveCount(0)
+            await expect(chart(first)).toHaveCount(0)
+            release()
+            await expect(
+              first.locator('.inventory-content [role="alert"]'),
+            ).toContainText(unavailable)
+            await expect(first.getByTestId('overview-summary')).toHaveCount(0)
+            mode = 'empty'
+            await first.locator('.inventory-content button').click()
+            await summary(first, [])
+            await expect(first.getByTestId('overview-summary')).toContainText(
+              empty,
+            )
+            await expect(chart(first)).toHaveCount(0)
+            await expect(first.getByTestId('warehouse-map')).toHaveAttribute(
+              'data-map-status',
+              'ready',
+            )
+            await expect(first.getByTestId('open-demo-reset')).toBeEnabled()
+          } finally {
+            release()
+            await ctx.close()
+          }
+        }
+      },
+    )
     await installCleanupProbe(main)
     const tab = await page(main)
     await check(

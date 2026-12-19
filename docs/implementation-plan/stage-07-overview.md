@@ -1,10 +1,15 @@
 # Stage 7 — Overview, chart, map and demo reset
 
-Status: In progress. **Tasks 7.1–7.3 are complete locally**; Task 7.4 is not
-started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 as `50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)). Task 7.3 publication/squash merge is authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) is the merge-status source. Evidence:
+Status: **Completed locally: Tasks 7.1–7.4 and the stage gate passed.**
+Tasks 7.1–7.3 are merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)),
+`50d4a7d` ([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)) and
+`b35dd98` ([PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)).
+Task 7.4 is on `codex/overview-stage-gate`; publication/squash merge authorized.
+Merge-status source: [PR #13](https://github.com/hetmanchuk-b/dtt/pull/13). Evidence:
 [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
 [Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map),
-[Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation).
+[Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-reconciliation),
+[Task 7.4 / stage gate](../acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate).
 Stages 1–6 are complete locally and merged; Stage 6 gate merge is `7ce947c`
 (PR #8). Execute **7.1 → 7.2 → 7.3 → 7.4**, each with its own task
 branch/PR. Start the next from updated main after the preceding task is merged.
@@ -129,8 +134,7 @@ real-provider viewport; see [evidence](../acceptance.md#task-72-lazy-demonstrati
 
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
-Status: Completed locally on `codex/overview-demo-reset`, based on updated main
-`50d4a7d` (Tasks 7.1–7.2 merged). Publication/squash merge authorized; merge status:
+Status: Completed locally and merged as `b35dd98` via
 [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12). Existing reset API reused;
 local confirmation/uncertainty/read reconciliation, route/session guards and
 isolated multi-tab/baseline/concurrency checks passed. Decisions:
@@ -187,7 +191,14 @@ Evidence: [Task 7.3](../acceptance.md#task-73-confirmed-shared-demo-reset-and-re
 
 ## Task 7.4 — Integration, lazy-loading evidence and stage gate
 
-Status: Not started. Depends on completed and merged Tasks 7.1–7.3.
+Status: Completed locally on `codex/overview-stage-gate`, based on updated main
+`b35dd98`; publication/squash merge authorized through
+[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) (merge-status source).
+All required gates passed, including extended isolated
+Chromium session coverage and the full realtime regression. Production artifacts
+confirm distinct deferred Chart.js and Leaflet JS/CSS. See
+[acceptance evidence](../acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate).
+Public deployment remains Stage 9; Stages 8–10 are not started.
 
 ### Work and verification
 

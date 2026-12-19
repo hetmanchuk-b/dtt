@@ -27,6 +27,10 @@ async function mapChunks() {
     if (!/\.(js|css)$/.test(file)) continue
     const source = await readFile(`.output/public/_nuxt/${file}`, 'utf8')
     if (source.includes('Map container is already initialized.')) {
+      assert.ok(
+        !source.includes('Canvas is already in use'),
+        'Leaflet and Chart.js must remain separate lazy library chunks',
+      )
       files.add(`/_nuxt/${file}`)
       libraries.add(`/_nuxt/${file}`)
     }
@@ -284,23 +288,34 @@ export async function checkWarehouseMap({
     await check(
       'tile denial preserves text/chart, removes failed map and supports explicit Retry',
       async () => {
-        const ctx = await context()
-        await ctx.route(tilePattern, (route) => route.abort('blockedbyclient'))
-        const tab = await page(ctx)
-        await tab.goto(`${origin}/overview`)
-        await expect(widget(tab)).toHaveAttribute('data-map-status', 'error')
-        await expect(tab.getByTestId('warehouse-location')).toBeVisible()
-        await expect(tab.getByTestId('product-type-chart')).toHaveAttribute(
-          'data-chart-status',
-          'ready',
-        )
-        await expect(widget(tab).locator('.warehouse-pin')).toHaveCount(0)
-        await ctx.unroute(tilePattern)
-        await mockWarehouseTiles(ctx)
-        await tab.getByTestId('map-retry').click()
-        await ready(tab)
-        await expect(widget(tab).locator('.warehouse-pin')).toHaveCount(1)
-        await ctx.close()
+        for (const [locale, failure] of [
+          ['ru', 'Карта недоступна.'],
+          ['en', 'Map unavailable.'],
+          ['uk', 'Карта недоступна.'],
+        ]) {
+          const ctx = await context({ locale, reducedMotion: 'reduce' })
+          await ctx.route(tilePattern, (route) =>
+            route.abort('blockedbyclient'),
+          )
+          const tab = await page(ctx)
+          await tab.goto(`${origin}/overview`)
+          await expect(widget(tab)).toHaveAttribute('data-map-status', 'error')
+          await expect(widget(tab)).toContainText(failure)
+          await expect(tab.getByTestId('warehouse-location')).toBeVisible()
+          await expect(tab.getByTestId('open-demo-reset')).toBeEnabled()
+          await expect(tab.getByTestId('product-type-chart')).toHaveAttribute(
+            'data-chart-status',
+            'ready',
+          )
+          await expect(widget(tab).locator('.warehouse-pin')).toHaveCount(0)
+          await ctx.unroute(tilePattern)
+          await mockWarehouseTiles(ctx)
+          await tab.getByTestId('map-retry').focus()
+          await tab.keyboard.press('Enter')
+          await ready(tab)
+          await expect(widget(tab).locator('.warehouse-pin')).toHaveCount(1)
+          await ctx.close()
+        }
       },
     )
     await check(

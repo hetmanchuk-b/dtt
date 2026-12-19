@@ -1,11 +1,110 @@
 # Acceptance evidence
 
+## Task 7.4 — Integration, lazy-loading evidence and stage gate
+
+Status: Completed locally (2026-12-19) on `codex/overview-stage-gate`, based on
+updated main `b35dd98` (Task 7.3 squash merge, PR #12). **Stage 7 passed its local
+completion gate.** Task 7.4 publication/squash merge is user-authorized;
+[PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) is the merge-status source.
+Stages 8–10 and public deployment have not started.
+
+### Integration and failure evidence
+
+- Extended the existing production Chromium `test:session` helpers; no new test
+  framework, application feature, dependency or baseline copy. One authenticated
+  SPA now deletes order 1 through its real confirmation UI (four products), shows
+  five remaining orders, navigates to Overview with 16 products and a ready real
+  chart, confirms the exact single reset POST, then shows 20 products with grouped
+  counts **Keyboards 6 / Laptops 7 / Monitors 7**, a ready chart and exactly one map
+  marker. Products/Orders navigation shows 20/6 rows. The same scenario verifies
+  every public product field/ownership/date/independent exact price and all order
+  counts/totals against the versioned baseline, including the empty order.
+- Added RU/EN/UK browser checks for held inventory reads (loading, not zero), 503
+  failure (no stale summary/chart), successful empty responses (zero with translated
+  empty text, no canvas), and surviving independent map/reset controls. Chart
+  grouping/readiness/unit tests, real deletion/wake pixel changes and existing
+  failed import/render Retry/late import/disposal checks remain passing.
+- Tile denial now checks translated local failure in all three languages, visible
+  location, usable reset and unaffected real chart. Keyboard Enter retries the map
+  with deterministic local tiles; exactly one marker returns. Existing map keyboard,
+  attribution, route return, delayed import/logout and listener cleanup checks pass.
+- Reset's successful-read-but-still-unknown warning is checked in RU/EN/UK without
+  dismissing the native modal (via the existing preferences controller). No automatic
+  POST retry or certainty inferred from a matching baseline. Existing timeout with
+  actual later POST execution, failed reads, pre-reset GET invalidation, multi-tab
+  detail/filter/selection repair, reset/delete overlap and session guards pass.
+- The first extended session run failed because the new locale loop left Ukrainian
+  selected for a later Russian assertion. Restored Russian at scenario end; the full
+  suite then passed. This was test isolation, not an application change. Focused
+  independent read-only review of the three changed helpers reported no defects;
+  the reviewer did not execute tests.
+
+### Production lazy-loading artifacts
+
+- Build inspection identified Chart.js **`/_nuxt/CT26ORVa.js`**, Leaflet
+  **`/_nuxt/DSmGzEcL.js`** and Leaflet styles
+  **`/_nuxt/warehouse-map.B6brusav.css`**. Runtime diagnostic signatures and the
+  production client manifest locate the actual minified dependencies rather than
+  assuming filenames; a new assertion rejects co-bundled chart/map libraries.
+- Cold contexts for Login, Orders and Products record requests through hydration,
+  network idle and a further two-second opportunity for automatic link prefetch:
+  **no chart/map library, map styles, marker assets or tiles requested**. Overview
+  activation fetches the discovered libraries/styles and renders the real widgets.
+  Repeated SPA visits, held imports after leave/logout, import/render/tile failure,
+  explicit Retry and native observer/listener teardown pass without duplicate
+  canvases/markers. SSR remains enabled for the page/text summary/location.
+- Chart.js 4.6.3 / Leaflet 1.9.4 remain pinned. Free best-effort OSM provider,
+  fictional Trafalgar Square point (51.508, -0.128), visible attribution/privacy and
+  request policy remain as recorded in ADR 0008; no provider/configuration changes.
+  This run mocked **all tiles** and did not contact OSM. Task 7.2's bounded real
+  four-tile viewport is prior provider evidence, not a repeated or deployment test.
+
+### Commands and environment actually verified
+
+- Node **26.15.0**, pnpm **12.29.0**; clean initial tree, `git fetch origin` confirmed
+  current main before branch creation. Frozen install passed.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`
+  (**186 tests / 32 files**), `pnpm build`, and `git diff --check` passed.
+  Existing Nuxt css.devSourcemap deprecation remains; no build failure. Initial
+  format check flagged 11 freshly checked-out Task 7.3 files: local
+  `core.autocrlf=true` had converted LF to CRLF. Verified all differences were
+  line endings only, normalized those working copies to LF (no tracked content
+  change), then the full formatting check passed.
+- Extended `pnpm test:session` passed against the fresh production build, including
+  direct protected SSR, 30 concurrent authenticated/anonymous locale-isolation
+  requests, hydration, exact money/calendar dates, preferences, keyboard/scrolling,
+  narrow viewport/reduced motion, session/logout/expiry and active tabs. No browser
+  runtime/hydration errors. Inspected OS-temp `inventory-overview-narrow.png`,
+  `inventory-warehouse-narrow.png` and `inventory-demo-reset-narrow.png`: readable
+  content, bounded dialog and attribution; mocked tiles are not a real basemap.
+- `pnpm test:db` and `pnpm test:api` passed (migration/seed/exact totals, FK/cascade,
+  rollback and reset/delete concurrency, CSRF/auth/safe errors, expiry and restart).
+  `pnpm test:realtime` passed the full regression: same-browser/independent-browser
+  sockets, actual HTTP 101, no monitoring count, tab close/replacement, unmodified
+  heartbeat loss/reconnect, two production restarts, cross-tab logout and server
+  JWT expiry despite a delayed client clock. No runtime/hydration errors.
+- Database commands received ignored `.env`'s DATABASE_URL as TEST_DATABASE_URL in
+  child environment only, without printing configuration. Each harness created
+  and cleaned its own random test schema; normal local/public inventory was not
+  reset. Existing PostgreSQL volume preserved.
+- `docker compose up --build -d` rebuilt/recreated local production. Against
+  localhost:3000, `pnpm test:ssr`, `pnpm test:socket` and `pnpm test:secrets` passed.
+  Compose is left running. This is local production, not public deployment.
+
+### Limits and next boundary
+
+Coverage is headless Chromium on Windows, not Firefox/WebKit or an assistive-
+technology audit. No public HTTPS, hosting/proxy/cold-start/free-tier/monitoring
+checks were performed. Those remain Stage 9; Stage 8 consolidates project-wide
+quality evidence. Task 7.4 publication/squash merge is authorized through PR #13;
+do not start a later stage automatically.
+
 ## Task 7.3 — Confirmed shared demo reset and reconciliation
 
 Status: Completed locally (2026-12-19) on `codex/overview-demo-reset`, based on
-updated main `50d4a7d` (Tasks 7.1–7.2 merged via PRs #10–11). Publication/squash
-merge is user-authorized; [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12)
-is the merge-status source. Task 7.4 and public deployment are not started.
+updated main `50d4a7d` (Tasks 7.1–7.2 merged via PRs #10–11). Subsequently merged
+as `b35dd98` via [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12).
+Task 7.4's later stage-gate evidence is above; public deployment is not started.
 
 ### Implemented and verified
 

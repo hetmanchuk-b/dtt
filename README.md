@@ -297,13 +297,14 @@ Other tabs still refresh on navigation/wake; there are no domain socket broadcas
 ## Scope and next work
 
 See [scope](docs/scope.md), [implementation plan](docs/implementation-plan/index.md),
-[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–6 are complete locally,
-including the authenticated tab counter and Stage 6 integration gate. Local
-acceptance is separate from merge/public deployment. Tasks 7.1–7.2 are merged
-(`5f581f0`, `50d4a7d`); Task 7.3 is complete locally with publication/squash merge
-authorized. [PR #12](https://github.com/hetmanchuk-b/dtt/pull/12) tracks merge status.
-The Stage 7 integration gate remains Task 7.4, only after 7.3 is merged and a new
-implementation request. Free-hosting deployment remains later-stage work.
+[handoff](HANDOFF.md) and [glossary](GLOSSARY.md). Stages 1–7 are complete locally,
+including the authenticated tab counter and Overview integration/lazy-loading gate.
+Local acceptance is separate from merge/public deployment. Tasks 7.1–7.3 are merged
+(`5f581f0`, `50d4a7d`, `b35dd98`); Task 7.4 publication/squash merge is authorized
+through [PR #13](https://github.com/hetmanchuk-b/dtt/pull/13) (merge-status source). Its
+[acceptance evidence](docs/acceptance.md#task-74-integration-lazy-loading-evidence-and-stage-gate)
+records production chunks, isolated browser/database checks and limitations.
+Stages 8–10 and free-hosting deployment remain later work.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
 Groups/Users/Settings or individual product-delete controls. Order-delete actions

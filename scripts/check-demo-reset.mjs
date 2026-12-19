@@ -243,9 +243,20 @@ export async function checkDemoReset({
     await check(
       'reset sends one exact POST, blocks pending dismissal and restores the versioned baseline',
       async () => {
-        await remove(ctx, 1)
-        await visit(tab)
+        // Stage gate: keep one authenticated SPA through the full UI flow.
+        await visit(tab, 'orders')
+        await tab.locator('[data-delete-order-id="1"]').click()
+        await expect(tab.getByTestId('delete-product-count')).toHaveText('4')
+        await expect(tab.getByTestId('confirm-order-delete')).toBeEnabled()
+        await tab.getByTestId('confirm-order-delete').click()
+        await expect(tab.getByTestId('order-delete-dialog')).not.toBeVisible()
+        await expect(tab.locator('[data-order-id]')).toHaveCount(5)
+        await navigate(tab, 'overview')
         await expect(tab.getByTestId('overview-total')).toHaveText('16')
+        await expect(tab.getByTestId('product-type-chart')).toHaveAttribute(
+          'data-chart-status',
+          'ready',
+        )
         const started = gate(),
           release = gate(),
           handled = gate()
@@ -283,6 +294,18 @@ export async function checkDemoReset({
             'ready',
           )
           await expect(tab.getByTestId('overview-total')).toHaveText('20')
+          await expect(tab.getByTestId('product-type-chart')).toHaveAttribute(
+            'data-chart-status',
+            'ready',
+          )
+          await expect(
+            tab.locator('[data-product-type] [data-testid="type-count"]'),
+          ).toHaveText(['6', '7', '7'])
+          await expect(tab.getByTestId('warehouse-map')).toHaveAttribute(
+            'data-map-status',
+            'ready',
+          )
+          await expect(tab.locator('.warehouse-pin')).toHaveCount(1)
           assert.equal(posts, 1)
           await exactBaseline(ctx)
         } finally {
@@ -405,7 +428,22 @@ export async function checkDemoReset({
           'data-reset-outcome',
           'unknown',
         )
-        await expect(dialog(tab)).toContainText('может завершиться позже')
+        for (const [locale, warning] of [
+          ['ru', 'может завершиться позже'],
+          ['en', 'may still finish later'],
+          ['uk', 'може завершитися пізніше'],
+        ]) {
+          // The native modal makes the background selector inert. Exercise the
+          // existing controller without closing/replacing uncertain intent.
+          await tab.evaluate((locale) => {
+            document
+              .querySelector('#__nuxt')
+              .__vue_app__.config.globalProperties.$preferences.setLocale(
+                locale,
+              )
+          }, locale)
+          await expect(dialog(tab)).toContainText(warning)
+        }
         await expect(confirm(tab)).toBeDisabled()
         assert.equal(posts, 1)
         await exactBaseline(ctx)
@@ -413,6 +451,7 @@ export async function checkDemoReset({
         await open(tab)
         await expect(confirm(tab)).toBeEnabled() // New explicit confirmation, not automatic mutation.
         await tab.getByTestId('cancel-demo-reset').click()
+        await tab.getByTestId('locale-select').selectOption('ru')
         await tab.unroute('**/api/demo/reset')
       },
     )
