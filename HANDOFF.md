@@ -6,12 +6,13 @@
 7.1–7.2 are implemented and verified locally; Tasks 7.3–7.4 are not started.**
 Task 7.1 is confirmed merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
 Stage 6 gate: `7ce947c` (PR #8); Stage 7 plan: `75b4187` (PR #9).
-Task 7.2 is local only, not published/merged. Public deployment has not started.
+Task 7.2 publication/squash merge is user-authorized; [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)
+is the source of truth for merge status. Public deployment has not started.
 Communicate in Russian; documentation is English.
 
 Implementation branch: `codex/overview-warehouse-map`, based on updated main
 `5f581f0`. Initial worktree was clean; preserve any subsequent staged/unstaged
-work. Publication/merge of this task needs user authorization. Do not push to main.
+work. Publish/merge through PR #11, not a direct task push to main.
 After confirmed merge, update main and remove the task branch.
 Scope/status: `docs/implementation-plan/index.md` and
 `docs/implementation-plan/stage-07-overview.md`.
@@ -81,8 +82,9 @@ Current evidence: `docs/acceptance.md#task-72-lazy-demonstration-warehouse-map`.
   FK transactions. Vuex stays request-local with explicit hydration.
 - JWT remains HttpOnly/eight hours/server-validated. Session coordination and
   Socket.io's authenticated active-tab-only lifecycle are unchanged.
-- Next: obtain publication/merge authorization for 7.2. After confirmed merge,
-  update main; begin 7.3 only with a new user request and fresh implementation branch.
+- Next: complete the authorized squash merge of PR #11, then update main and
+  remove the task branch. Confirm PR status first if resuming. Begin 7.3 only
+  with a new user request and fresh implementation branch.
   Reuse transactional reset endpoint and session/mutation guards. Never infer a
   timed-out POST's completion from a GET. Do not begin later tasks automatically.
 - Local stack: http://localhost:3000/login; host PostgreSQL localhost:5433,

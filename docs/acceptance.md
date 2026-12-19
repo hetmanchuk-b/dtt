@@ -3,8 +3,9 @@
 ## Task 7.2 — Lazy demonstration warehouse map
 
 Status: Completed locally (2026-12-19) on `codex/overview-warehouse-map`, based
-on updated `main` at `5f581f0` (Task 7.1 / PR #10 merged). Task 7.2 is not
-published/merged. Tasks 7.3–7.4 and public deployment are not started.
+on updated `main` at `5f581f0` (Task 7.1 / PR #10 merged). Publication/squash
+merge is user-authorized; [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11)
+is the merge-status source. Tasks 7.3–7.4 and public deployment are not started.
 
 ### Implemented and verified
 
@@ -95,7 +96,7 @@ published/merged. Tasks 7.3–7.4 and public deployment are not started.
 - Full `test:db`, `test:api` and `test:realtime` were not rerun for this UI-only
   task. The Stage 7 gate remains 7.4; reset UI is exclusively 7.3. No API/database,
   domain socket, geolocation, directions or unrelated features were added.
-- Publish/merge Task 7.2 only with user authorization. Begin 7.3 only after its
+- User authorized publication/squash merge of Task 7.2 via PR #11. Begin 7.3 only after its
   confirmed merge, updated main, a fresh task branch and a new user request.
 
 ## Task 7.1 — Overview summary and lazy chart

@@ -2,7 +2,9 @@
 
 Status: Stages 1–6 completed locally and merged; Stage 7 in progress.
 Task 7.1 merged (`5f581f0`, [PR #10](https://github.com/hetmanchuk-b/dtt/pull/10));
-Task 7.2 completed locally, not published/merged. Tasks 7.3–7.4 and
+Task 7.2 completed locally; publication/squash merge authorized
+([PR #11](https://github.com/hetmanchuk-b/dtt/pull/11) is the merge-status source).
+Tasks 7.3–7.4 and
 Stages 8–10 not started. Deployment remains pending.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.

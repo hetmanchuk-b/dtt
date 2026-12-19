@@ -1,7 +1,7 @@
 # Stage 7 — Overview, chart, map and demo reset
 
 Status: In progress. **Tasks 7.1–7.2 are complete locally**; Tasks 7.3–7.4
-are not started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 is not published/merged. Evidence:
+are not started. Task 7.1 is merged as `5f581f0` ([PR #10](https://github.com/hetmanchuk-b/dtt/pull/10)); Task 7.2 publication/squash merge is authorized; [PR #11](https://github.com/hetmanchuk-b/dtt/pull/11) is the merge-status source. Evidence:
 [Task 7.1](../acceptance.md#task-71-overview-summary-and-lazy-chart),
 [Task 7.2](../acceptance.md#task-72-lazy-demonstration-warehouse-map).
 Stages 1–6 are complete locally and merged; Stage 6 gate merge is `7ce947c`
@@ -82,7 +82,8 @@ error/Retry and lifecycle checks passed; see [acceptance evidence](../acceptance
 ## Task 7.2 — Lazy demonstration warehouse map
 
 Status: Completed locally on `codex/overview-warehouse-map`, based on merged
-Task 7.1 (`5f581f0`). Not published/merged. Selected Leaflet **1.9.4** and free,
+Task 7.1 (`5f581f0`). Publication/squash merge authorized; merge status:
+[PR #11](https://github.com/hetmanchuk-b/dtt/pull/11). Selected Leaflet **1.9.4** and free,
 best-effort OSM Standard raster tiles; fictional point: Trafalgar Square,
 London (**51.508, -0.128**). Provider policy/constraints:
 [ADR 0008](../adr/0008-demonstration-map-and-free-osm-tiles.md).
