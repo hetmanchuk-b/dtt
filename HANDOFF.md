@@ -2,91 +2,94 @@
 
 ## Current state
 
-**Stages 1–7 are complete locally and merged. Stage 8 coverage audit is performed;
-criteria are agreed, while gap implementation and a fresh gate remain pending.**
+**Stages 1–8 are complete locally. Stages 1–7 are merged; Stage 8 is not merged.**
 Stages 9–10 and public deployment have not started. Communicate in Russian;
 documentation is English.
 
-Latest main: `4cfd549`, Task 7.4 squash merge via PR #13; its local/remote task
-branches were deleted after confirmed merge. Earlier Overview merges: `5f581f0`
-(PR #10), `50d4a7d` (PR #11), `b35dd98` (PR #12). Stage 6 gate: `7ce947c` (PR #8).
+Current branch: `codex/stage-08-coverage-audit`, based on updated main `4cfd549`
+(Task 7.4 squash merge, PR #13). Initial tree was clean. This branch contains the
+coverage audit, user-approved criteria and their implementation. No Stage 8
+publication/merge authorized or performed. Preserve any subsequent work.
+Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md`,
+`docs/implementation-plan/stage-08-quality.md`. Current gate evidence:
+`docs/acceptance.md#stage-8-quality-gate`; historical audit/decisions below it.
 
-Current branch: `codex/stage-08-coverage-audit`, based on fetched/current main
-`4cfd549`; initial tree clean. Audit changes are documentation only. No publication
-or merge of this audit branch authorized. Preserve subsequent work.
-Scope/status: `docs/scope.md`, `docs/implementation-plan/index.md` and
-`docs/implementation-plan/stage-08-quality.md`. Detailed audit:
-`docs/acceptance.md#stage-8-coverage-audit-and-agreed-criteria`.
+## Stage 8 implementation
 
-## Stage 8 audit result
+- Actual chart-adapter constructor/update dataset mapping, translated label/locale,
+  motion/update mode, empty updates, reuse/destroy are tested independently of the
+  widget's mocked renderer. Existing real Chart.js failure cleanup stays covered.
+- Parameterized literal RU/EN/UK known errors/safe fallback and reactive translations
+  in LoginForm; real Login page/LanguageSelect tests expiry/logout notices outside
+  the form. Delegated focused test commit was integrated as `bc79816`; parent
+  reviewed the actual tests and ran the full suite.
+- Direct raw expired/revoked-cookie SSR rejects Orders/Products/Overview without
+  protected content/token, including revocation after restart. Isolated test:api
+  exercises it; client cookie removal cannot substitute for server validation.
+- Controlled pending → ready Products reads prove actual component-entry motion
+  separately from route transitions and prove no entry motion under reduce.
+- Strict browser-diagnostics collector covers every session/realtime page, even
+  early fixture scripts. Unexpected warnings/errors, hydration and page errors
+  fail; reports suppress raw text/arguments/query strings. Exact single-use
+  URL/type/status/network-code expectations are bound to page and originating
+  scenario for explicit route injections, with failure cleanup/unroute identity.
+  Known anonymous/login/logout/expiry probes explicitly scope only auth/session
+  401; intentional server restart scopes only its connection-refused diagnostic.
+  Canvas denial has an exact scoped Chart.js error expectation. No global console
+  suppression, disable flag or automated retry. Ten unit tests verify boundaries.
+- Early collectors exposed fixture about:blank storage initialization and noisy
+  canvas readback; fixed fixtures/probes rather than ignoring page errors/warnings.
+  One run failed on ERR_NETWORK_CHANGED during logout/import; cause unestablished,
+  no exemption added. Subsequent complete runs passed. Visual review added settled
+  page-width polling and ready-confirmation waits before narrow/reset and desktop
+  deletion screenshots; full session rerun passed after these changes.
+- Application code, architecture, baseline, dependencies and lockfile unchanged.
+  User-approved wording reflects tested Vuex mutations/controllers and actual SQL
+  aggregation, not artificial actions or duplicate JS sums. Browser scope stays
+  Chromium desktop/390px with existing keyboard/focus/reduced-motion checks.
+- Independent focused read-only review found no defects in new tests/diagnostics/
+  SSR/motion proof; reviewer did not execute suites. Updated plan/evidence/README.
 
-- Parent and two independent read-only reviewers mapped actual assertions against
-  scope/Stage 8, not merely test filenames or past PASS statements. No application
-  defect was established; no application code, dependencies or test logic changed.
-- Existing coverage is extensive: exact independent money/empty orders/dates,
-  Vuex hydration/controllers/preferences, protected API/SSR, sessions/expiry,
-  delete/reset integrity/races, UI/keyboard/motion, lazy widgets and real realtime
-  heartbeat/reconnect/restarts. No disabled/only/todo tests were found by the
-  inspected-pattern search. Absence of CI/coverage percentage is not automatically
-  a scope defect.
-- Proposed proof gaps: actual chart-adapter labels/counts/options on create/update;
-  positive normal-motion component-entry transition; direct protected SSR using
-  saved expired/revoked cookies; known auth messages/notice rendering across all
-  locales/reactive switches; inspection of non-hydration console diagnostics.
-  These are not confirmed product bugs; implementation has not started.
-- Rejected a preliminary reviewer finding: concurrent locale isolation already
-  exists in the 24 mixed-locale/session requests in `check-preferences.mjs`.
-  Do not add a duplicate test just because the standalone SSR rounds each use
-  one locale.
-- Plan wording does not exactly match implementation: no Vuex actions exist;
-  tested asynchronous work lives in controllers, and exact aggregation lives in
-  PostgreSQL rather than a JS unit. The user approved clarifying the plan without
-  inventing duplicate production aggregation/actions; wording is now updated.
+## Fresh checks actually run — Stage 8
 
-## Agreed criteria / next action
+- Frozen install, lint, format:check, typecheck, **212 tests / 35 files**, production
+  build and diff checks passed. Node 26.15.0 / pnpm 12.29.0. Existing Nuxt
+  css.devSourcemap build deprecation remains. Five CRLF checkout artifacts were
+  verified as line-ending-only and normalized without tracked content changes;
+  no repository line-ending policy was changed.
+- Extended production Chromium `pnpm test:session` passed repeatedly, including
+  the final build/snapshot changes, with no unexpected console/runtime/hydration
+  diagnostics. Existing SSR/locale isolation, inventory/mutation/race/preferences,
+  widget lazy/error/Retry/teardown, session and tab-counter coverage remains green.
+  Actual library chunks: Chart.js CT26ORVa.js, Leaflet CNgo7ny5.js, map CSS
+  warehouse-map.B6brusav.css; discovered from build, absent on unrelated idle routes.
+- `pnpm test:db`, `pnpm test:api`, full `pnpm test:realtime` passed against owned
+  random schemas/ephemeral production processes, including new invalid-cookie SSR,
+  exact money/empty orders/cascade/rollback/concurrency and real 101/heartbeat/
+  reconnect/restart/cross-tab logout/server expiry. Child environment supplied local
+  DATABASE_URL as TEST_DATABASE_URL without printing credentials. Normal/public
+  inventory untouched and test schemas cleaned.
+- `docker compose up --build -d` rebuilt/recreated local production; existing DB
+  volume preserved. Against localhost:3000, test:ssr/socket/secrets passed. Compose
+  left running. This is not a public deployment.
+- Inspected source screenshots 1–4 and fresh Orders/Products/delete/Overview/map/
+  reset desktop/narrow artifacts. Structure/exclusions remain as documented in
+  README, not pixel-perfect matching. All OSM tiles mocked; prior bounded real-
+  provider evidence remains Task 7.2/ADR 0008. No new provider traffic.
 
-- User confirmed keeping the existing Chromium desktop/390px keyboard/focus/
-  reduced-motion coverage. No extra Firefox/WebKit, narrower/zoom or screen-reader
-  passes in Stage 8; no full cross-browser/WCAG promise.
-- User approved architecture-aligned test wording: Vuex mutations/controllers/
-  components, unit money representation and real SQL aggregation/empty totals in
-  isolated PostgreSQL. No unnecessary production refactoring.
-- User approved strict console criteria: unexpected console.warn/error fail the
-  gate alongside existing page-error/hydration checks. Only specifically identified
-  expected messages in their individual fault-injection scenarios may be allowed;
-  no global suppression. This policy is documented, not implemented/verified.
-- Next: obtain the implementation request, close the agreed proof gaps with focused
-  tests, then execute a fresh complete gate. This update only records decisions;
-  no test/application changes or new gate run. Stage 8 is not complete. Stages 9/10
-  do not start automatically.
+## Next action and boundaries
 
-## Checks and evidence boundaries
-
-- This audit did not rerun application suites or mutate local/public inventory.
-  Only documentation formatting/diff checks apply to its changes.
-- Historical Task 7.4 evidence on `4cfd549`: frozen install, lint/format/typecheck,
-  186 tests / 32 files, production build, isolated test:session/db/api/realtime,
-  rebuilt Docker local production test:ssr/socket/secrets all passed. Full details
-  remain in acceptance evidence, not a fresh Stage 8 PASS. Node 26.15.0 / pnpm
-  12.29.0 at that run; Nuxt css.devSourcemap deprecation was documented.
-- Previous full browser run used mocked OSM tiles and inspected narrow Overview,
-  map and reset artifacts. One bounded real-provider viewport remains prior Task
-  7.2 evidence only. Firefox/WebKit, assistive technology and public HTTPS/proxy/
-  free-hosting/monitoring were not checked.
-- Local core.autocrlf=true previously caused format failures in freshly checked-out
-  files; normalization was line-ending-only. Do not suppress format checks. Any
-  durable repository line-ending policy change should be explicit.
-
-## Contracts and environment
-
-- PostgreSQL is authoritative. Preserve one inventory resource, route/wake and
-  stale-response guards, request-local Vuex/explicit hydration, exact independent
-  USD/UAH strings, UTC/calendar dates and FK transactions. Socket.io remains the
-  authenticated active-tab counter only. JWT remains HttpOnly/eight hours/server-
-  validated. No redundant baseline/cache, domain broadcasts or excluded features.
-- Chart/map stay browser-only lazy widgets; free best-effort OSM provider/privacy/
-  fictional point: ADR 0008 and `app/inventory/warehouse.ts`. Reset uncertainty:
-  ADR 0007. Public hosting is Stage 9; clean README startup and video are Stage 10.
-- Local Compose was left running by Task 7.4: http://localhost:3000/login, host DB
-  localhost:5433, Compose db:5432. This audit did not restart/rebuild it. Secrets
-  remain in ignored `.env`. Ordinary shutdown: `docker compose down`, never `-v`.
+- Obtain authorization to publish the Stage 8 branch/PR and merge. After confirmed
+  merge, update main and clean up task branches. Do not start Stage 9 automatically.
+- No Firefox/WebKit, screen-reader, extra narrow/zoom or full WCAG audit added, as
+  agreed. Public HTTPS/proxy/free-tier/monitoring remain Stage 9. Clean README-only
+  startup/video/final handoff remain Stage 10; these requirements are not declared
+  complete by the local quality gate.
+- Preserve PostgreSQL authority, exact independent USD/UAH strings, UTC/calendar
+  semantics, FK transactions, request-local Vuex/explicit hydration, one inventory
+  resource and stale-response guards. JWT stays HttpOnly/eight hours/server-
+  validated; Socket.io remains active-tab-only. No excluded features or paid hosts.
+- Chart/map policy/privacy/fictional location: ADR 0008 and warehouse config;
+  reset uncertainty: ADR 0007. Local stack: http://localhost:3000/login, host DB
+  localhost:5433, Compose db:5432. Secrets stay in ignored `.env`. Ordinary shutdown
+  is `docker compose down`, never `-v`.

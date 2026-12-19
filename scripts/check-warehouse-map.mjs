@@ -126,10 +126,10 @@ export async function checkWarehouseMap({
       async () => {
         for (const locale of ['ru', 'en', 'uk']) {
           const ctx = await context({ locale })
-          await ctx.addInitScript(
-            (locale) => localStorage.setItem('inventory:locale', locale),
-            locale,
-          )
+          await ctx.addInitScript((locale) => {
+            if (location.origin !== 'null')
+              localStorage.setItem('inventory:locale', locale)
+          }, locale)
           const response = await ctx.request.get(`${origin}/overview`)
           const html = await response.text()
           assert.ok(
@@ -338,7 +338,7 @@ export async function checkWarehouseMap({
         await ctx.close()
       },
     )
-    await check(
+    await check.withSignedOutSession(
       'late map imports after navigation/logout never initialize a detached widget',
       async () => {
         for (const destination of ['orders', 'logout']) {

@@ -7,6 +7,7 @@ import pg from 'pg'
 import { io } from 'socket.io-client'
 import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo } from '../server/database/demo.mjs'
+import { checkSignedOutSsr } from './check-ssr.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -537,6 +538,7 @@ try {
     })
     await request('/api/auth/session', { cookie: browserB })
     await socketConnection(browserA, origin, true)
+    await checkSignedOutSsr(origin, browserA)
     await request('/api/auth/logout', { method: 'POST', cookie: browserA })
   })
   await check(
@@ -563,6 +565,7 @@ try {
         code: 'UNAUTHENTICATED',
       })
       await socketConnection(cookie, origin, true)
+      await checkSignedOutSsr(origin, cookie)
       await request('/api/auth/session', { cookie: browserB })
     },
   )
@@ -578,6 +581,7 @@ try {
       })
       await request('/api/auth/session', { cookie: browserB })
       await socketConnection(browserA, origin, true)
+      await checkSignedOutSsr(origin, browserA)
       const restored = await socketConnection(browserB)
       await expectCount(restored, 1)
     },

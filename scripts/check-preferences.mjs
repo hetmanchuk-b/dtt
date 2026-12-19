@@ -111,7 +111,7 @@ export async function checkPreferences({
       }),
     )
   })
-  await check(
+  await check.withSignedOutSession(
     'cookie/storage disagreement reconciles only after hydration',
     async () => {
       const context = await browser.newContext()
@@ -119,6 +119,7 @@ export async function checkPreferences({
         await context.addCookies([{ name: mirror, value: 'en', url: origin }])
         await context.addInitScript(
           ({ localeKey, filterKey }) => {
+            if (location.origin === 'null') return
             localStorage.setItem(localeKey, 'uk')
             localStorage.setItem(filterKey, 'Monitors')
           },
@@ -146,7 +147,7 @@ export async function checkPreferences({
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'first Russian visit, saved language and all-language form validation/errors',
     async () => {
       const context = await browser.newContext()
@@ -213,7 +214,7 @@ export async function checkPreferences({
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'invalid/missing/blocked preference storage degrades safely',
     async () => {
       for (const mode of ['invalid', 'missing', 'blocked']) {
@@ -228,6 +229,7 @@ export async function checkPreferences({
           ])
           await context.addInitScript(
             ({ mode, localeKey, filterKey }) => {
+              if (location.origin === 'null') return
               if (mode === 'invalid') {
                 localStorage.setItem(localeKey, 'EN')
                 localStorage.setItem(filterKey, 'Cameras')
@@ -269,7 +271,7 @@ export async function checkPreferences({
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'localized shell/state messages, dates and browser-local 24-hour clock',
     async () => {
       const context = await browser.newContext({
@@ -450,6 +452,76 @@ export async function checkPreferences({
         await expect
           .poll(() => tab.evaluate(() => window.__navigationTransitions))
           .toBeGreaterThan(0)
+        // Prove component entry independently of route-root transitions: the
+        // route stays Products while a controlled wake read replaces pending.
+        await tab.waitForTimeout(200)
+        await tab.evaluate(() => {
+          window.__inventoryTransitions = 0
+          document.addEventListener('transitionrun', (event) => {
+            if (
+              event.target.matches('.inventory-results') &&
+              ['opacity', 'translate'].includes(event.propertyName)
+            )
+              window.__inventoryTransitions++
+          })
+        })
+        for (const motion of ['no-preference', 'reduce']) {
+          await tab.emulateMedia({ reducedMotion: motion })
+          let release
+          const held = new Promise((resolve) => {
+            release = resolve
+          })
+          const handler = async (route) => {
+            await held
+            await route.continue()
+          }
+          await context.route('**/api/products', handler)
+          try {
+            await tab.evaluate(() => {
+              window.__inventoryTransitions = 0
+              Object.defineProperty(document, 'visibilityState', {
+                configurable: true,
+                value: 'hidden',
+              })
+              document.dispatchEvent(new Event('visibilitychange'))
+              Object.defineProperty(document, 'visibilityState', {
+                configurable: true,
+                value: 'visible',
+              })
+              document.dispatchEvent(new Event('visibilitychange'))
+              window.dispatchEvent(new Event('focus'))
+            })
+            await expect(tab.locator('.inventory-content')).toHaveAttribute(
+              'aria-busy',
+              'true',
+            )
+            await expect(tab.locator('.inventory-results')).toHaveCount(0)
+            release()
+            await expect(tab.locator('[data-product-id]')).toHaveCount(20)
+            if (motion === 'no-preference') {
+              await expect
+                .poll(() => tab.evaluate(() => window.__inventoryTransitions))
+                .toBeGreaterThan(0)
+            } else {
+              assert.equal(
+                await tab
+                  .locator('.inventory-results')
+                  .evaluate(
+                    (node) => getComputedStyle(node).transitionDuration,
+                  ),
+                '0s',
+              )
+              await tab.waitForTimeout(200)
+              assert.equal(
+                await tab.evaluate(() => window.__inventoryTransitions),
+                0,
+              )
+            }
+          } finally {
+            release()
+            await context.unroute('**/api/products', handler)
+          }
+        }
       } finally {
         await context.close()
       }

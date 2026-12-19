@@ -1,11 +1,12 @@
 # Stage 8 — Quality checks and acceptance evidence
 
-Status: Coverage audit performed against `main` `4cfd549`; browser baseline,
-architecture-aligned test wording and strict console criteria are user-approved.
-Implementation of coverage additions and a fresh final gate have not started.
-The audit did not rerun application suites or establish product defects. See
-[acceptance evidence](../acceptance.md#stage-8-coverage-audit-and-agreed-criteria).
-Approved criteria are not implementation or stage completion.
+Status: **Completed locally**, including the agreed coverage additions and a fresh
+full quality gate, on `codex/stage-08-coverage-audit` (base `main` `4cfd549`).
+Not merged; publication/merge has not been authorized. Browser coverage remains
+Chromium desktop/390px with existing keyboard/focus/reduced-motion checks.
+See [gate evidence](../acceptance.md#stage-8-quality-gate) and the preceding
+[audit and agreed criteria](../acceptance.md#stage-8-coverage-audit-and-agreed-criteria).
+Stages 9–10 and public deployment have not started.
 
 Develop unit tests alongside the relevant stages; this stage consolidates checks
 and closes gaps rather than postponing all testing until the end.

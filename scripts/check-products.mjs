@@ -306,6 +306,7 @@ export async function checkProducts({
         try {
           await context.addInitScript(
             ({ key, mode }) => {
+              if (location.origin === 'null') return
               if (mode === 'invalid') localStorage.setItem(key, 'Cameras')
               if (mode === 'missing')
                 Object.defineProperty(window, 'localStorage', {
@@ -338,7 +339,7 @@ export async function checkProducts({
       }
     },
   )
-  await check(
+  await check.withSignedOutSession(
     'Products filter survives real logout/login in an independent session',
     async () => {
       const context = await browser.newContext()
