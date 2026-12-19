@@ -18,6 +18,7 @@ import {
 } from '~/inventory/order-deletion'
 import { withSessionDeadline } from '~/session/deadline'
 import { useAppI18n } from '~/composables/useAppI18n'
+import { useInventoryView } from '~/composables/useInventoryView'
 import InventoryContent from './InventoryContent.vue'
 import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
@@ -26,7 +27,7 @@ import OrderDeleteDialog from './OrderDeleteDialog.vue'
 const { $store, $inventory, $session } = useNuxtApp()
 const { message } = useAppI18n()
 const request = useRequestFetch()
-const inventory = computed(() => $store.state.inventory)
+const { inventory, leaving } = useInventoryView()
 const orders = computed(() => inventory.value.orders)
 const detail = ref(createOrderDetailState())
 const deletion = ref(createOrderDeletionState())
@@ -71,6 +72,7 @@ function clear() {
   removal.clear()
 }
 async function close() {
+  if (leaving.value) return
   const id = detail.value.id
   clearDetails()
   await nextTick()
@@ -80,10 +82,11 @@ async function close() {
 const controller = createOrderDetailController({
   authenticated: () => $store.state.session.status === 'authenticated',
   replace: (state) => {
-    detail.value = state
+    if (alive) detail.value = state
   },
   unauthenticated: () => $session.unauthenticated(),
   missing: () => {
+    if (leaving.value) return
     notice.value = 'ORDER_REMOVED'
     if (panel.value?.containsFocus()) heading.value?.focus()
     void $inventory.load('orders')
@@ -91,6 +94,7 @@ const controller = createOrderDetailController({
   send: (id, signal) => send(id, 'GET', signal),
 })
 async function reconcile() {
+  if (leaving.value) return false
   if (refreshRetry.value && refreshRetry.value === document.activeElement)
     heading.value?.focus()
   const version = ++reconcileVersion
@@ -111,7 +115,7 @@ const removal = createOrderDeletionController({
   authenticated: () => $store.state.session.status === 'authenticated',
   context: () => $session.contextVersion(),
   replace: (state) => {
-    deletion.value = state
+    if (alive) deletion.value = state
   },
   unauthenticated: () => $session.unauthenticated(),
   reconcile,
@@ -124,6 +128,7 @@ const removal = createOrderDeletionController({
   send,
 })
 async function select(id: number) {
+  if (leaving.value) return
   notice.value = null
   selectedTitle.value =
     orders.value.find((order) => order.id === id)?.title ?? ''
@@ -132,6 +137,7 @@ async function select(id: number) {
   if (alive && detail.value.id === id) panel.value?.focus()
 }
 function openDelete(id: number, event: MouseEvent) {
+  if (leaving.value) return
   notice.value = null
   restoreFocus = true
   returnId = id
@@ -160,6 +166,22 @@ async function dialogClosed() {
 }
 const stopInvalidation = $session.onInvalidated(clear)
 watch(
+  leaving,
+  (value) => {
+    if (value) {
+      reconcileVersion++
+      refreshing.value = false
+      controller.invalidate()
+      removal.clear()
+    } else if (detail.value.id !== null && inventory.value.status === 'ready') {
+      if (inventory.value.activity?.status === 'error') controller.pause(true)
+      else if (!inventory.value.activity)
+        void controller.load(detail.value.id, { preserve: true })
+    }
+  },
+  { flush: 'sync' },
+)
+watch(
   () => $store.state.session.expiresAt,
   (value, previous) => {
     if (previous && value !== previous) clear()
@@ -169,6 +191,17 @@ watch(
 watch(
   inventory,
   (value) => {
+    if (leaving.value) return
+    if (value.activity?.status === 'pending') {
+      controller.invalidate()
+      removal.pause()
+      return
+    }
+    if (value.activity?.status === 'error') {
+      controller.pause(true)
+      removal.unavailable()
+      return
+    }
     if (value.resource !== null && value.resource !== 'orders') {
       clear()
       return
@@ -194,7 +227,7 @@ watch(
       notice.value = 'ORDER_REMOVED'
     } else {
       selectedTitle.value = selected.title
-      void controller.load(id)
+      void controller.load(id, { preserve: true })
     }
   },
   { flush: 'sync' },
@@ -237,7 +270,11 @@ defineExpose({ clear })
       class="orders-workspace"
       :class="{ 'has-selection': detail.id !== null }"
     >
-      <InventoryContent resource="orders">
+      <InventoryContent
+        resource="orders"
+        :state="inventory"
+        :refresh-error-handled="refreshError"
+      >
         <p v-if="orders.length === 0" role="status">
           {{ message('EMPTY_ORDERS') }}
         </p>
@@ -245,6 +282,7 @@ defineExpose({ clear })
           v-else
           ref="list"
           :orders="orders"
+          :disabled="leaving"
           :selected-id="detail.id"
           :panel-id="panelId"
           @select="select"
@@ -255,10 +293,11 @@ defineExpose({ clear })
         v-if="detail.id !== null"
         ref="panel"
         :state="detail"
+        :disabled="leaving"
         :title="selectedTitle"
         :panel-id="panelId"
         @close="close"
-        @retry="detail.id !== null && controller.load(detail.id)"
+        @retry="!leaving && detail.id !== null && controller.load(detail.id)"
       />
     </div>
     <OrderDeleteDialog

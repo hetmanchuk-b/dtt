@@ -32,6 +32,28 @@ export default defineNuxtPlugin({
     if (import.meta.client) {
       nuxtApp.hook('app:mounted', () => {
         const router = useRouter()
+        let destination: object | undefined
+        // Nuxt's route middleware runs inside its own earlier beforeEach guard.
+        // Register a global middleware, before named session/inventory awaits,
+        // rather than a later router guard that would run after the GET.
+        const stopBeforeNavigation = addRouteMiddleware(
+          'inventory-navigation',
+          (to) => {
+            if (nuxtApp.isHydrating) return
+            const resource = inventoryResource(to.path)
+            if (resource) inventory.beginNavigation(to, resource)
+            else if (destination) inventory.finishNavigation(destination, false)
+            destination = to
+          },
+          { global: true },
+        )
+        const stopAfterNavigation = router.afterEach((to, _from, failure) => {
+          if (to !== destination) return
+          destination = undefined
+          const retry = inventory.finishNavigation(to, !failure)
+          if (retry && store.state.session.status === 'authenticated')
+            void inventory.load(retry, { preserve: true })
+        })
         const reload = createInventoryWake({
           visible: () => document.visibilityState !== 'hidden',
           refreshSession: () => nuxtApp.$session.refresh(),
@@ -39,10 +61,10 @@ export default defineNuxtPlugin({
             // Middleware may be loading a destination while the router still
             // exposes the old page. Never replace it with the old resource.
             const current = inventoryResource(router.currentRoute.value.path)
-            return current ? (store.state.inventory.resource ?? current) : null
+            return current ? (inventory.requestedResource() ?? current) : null
           },
           invalidate: () => inventory.invalidate(),
-          load: (resource) => inventory.load(resource),
+          load: (resource) => inventory.load(resource, { preserve: true }),
         })
         const wake = () => {
           void reload.run().catch(() => {
@@ -59,12 +81,14 @@ export default defineNuxtPlugin({
             if (status !== 'authenticated' || previous === 'authenticated')
               return
             const resource = inventoryResource(router.currentRoute.value.path)
-            if (resource) void inventory.load(resource)
+            if (resource) void inventory.load(resource, { preserve: true })
           },
         )
         stopBrowser = () => {
           reload.dispose()
           stopWatch()
+          stopBeforeNavigation()
+          stopAfterNavigation()
           window.removeEventListener('focus', wake)
           window.removeEventListener('pageshow', wake)
           document.removeEventListener('visibilitychange', wake)

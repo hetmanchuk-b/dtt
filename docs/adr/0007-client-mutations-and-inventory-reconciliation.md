@@ -37,8 +37,8 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   last successful snapshot inside the request-local inventory controller so a wake's
   temporarily cleared list can apply that known outcome. Reconciliation preserves
   the updated view on failure and returns a boolean outcome for an explicit warning
-  and retry. Ordinary navigation/wake failure retains its previous clear/error
-  behavior. Auth invalidation/disposal discards the snapshot.
+  and retry. Ordinary navigation/wake behavior is refined by the user-requested
+  smooth-refresh decision below. Auth invalidation/disposal discards the snapshot.
 - No persistent cache or permanent deletion tombstones: a later fresh server read
   may legitimately show restored baseline IDs. Products and the current Overview
   count refetch on navigation/wake; the future chart must derive from that product
@@ -91,6 +91,51 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   product reads. Never reconstruct a selection that was already cleared when a
   baseline ID reappears. Existing reset/delete transaction ordering stays server
   owned. No persistent deletion tombstones or forced session/counter reset.
+
+## User-requested smooth inventory refresh
+
+- Keep the last ready committed resource mounted during ordinary same-resource
+  refresh. Separate public `activity` metadata from the displayed ready data;
+  successful reads replace it, failed refreshes keep it with an explicit translated
+  may-be-outdated warning and GET Retry. Show a quiet status only after 200ms of
+  continuous pending activity; keep it visible across validation/read metadata
+  updates. Fast refreshes do not replace rows or move focus. Initial/no-snapshot
+  reads, confirmed/uncertain reset reconciliation and auth invalidation still clear
+  data and use blocking loading/error states. No automatic POST retry or TTL.
+- During client navigation, prepare/validate one temporary response without
+  replacing the committed resource. Register exact navigation identity in Nuxt
+  global middleware **before** named session/inventory awaits, including an unknown
+  session. Intent alone fetches/publishes nothing; loading and committing still
+  require validated authentication. Old resumed middleware cannot reclaim a newer
+  destination. Commit only the matching successful router completion; discard
+  failed/cancelled/redirected stages. If visibility invalidated a prepared response,
+  fetch fresh rather than publishing it. Resume an interrupted old read on a
+  cancelled departure instead of leaving a permanent pending state.
+- Resolve wake work against that pending destination, not the intentionally old
+  displayed resource. Coalesce overlapping work with its in-flight/prepared result;
+  a new hidden→visible generation explicitly invalidates pre-hide work. Session
+  invalidation, clear/reset and disposal discard protected stages/snapshots;
+  mutations invalidate pre-mutation work before updating the known local outcome.
+  Revision/abort guards remain. An error from the destination becomes
+  that page's error, never an unrelated resource shown under a new heading.
+- Nuxt's out-in transition can keep the outgoing subtree after router confirmation.
+  Each workspace therefore retains a temporary outgoing **presentation** until
+  unmount, including its slot data; this is not a cache for later route visits.
+  Drop it on session invalidation/changed expiry. Block outgoing selection,
+  confirmation, detail retry and close/Escape actions, cancel old detail/mutation intent,
+  and unlock only the matching failed departure. The old Orders page-level clear
+  is replaced by this workspace guard so details do not vanish during the wait.
+- Preserve a ready selected detail during successful background revalidation;
+  discard it on blocking invalidation, 401, missing selection and disposal. Keep
+  confirmation revalidation independent and authoritative before DELETE. Repair
+  saved product types only from a successful full response, not read metadata or
+  frozen outgoing data; retain an explicit option for pending/failed filter intent.
+- There is still one committed inventory resource, one bounded transient navigation
+  stage and the existing last-ready mutation fallback, not per-route persistent
+  caches, KeepAlive, domain sockets, polling or Web Storage inventory. PostgreSQL,
+  HttpOnly JWT validation, exact money/date parsing and lazy widget boundaries are
+  unchanged. Modern Web Guidance informed restrained loading semantics and motion
+  behavior without adding a spinner library or unsupported UI dependency.
 
 ## Consequences
 

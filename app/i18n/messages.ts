@@ -76,6 +76,10 @@ const ru = {
   SKIP_CONTENT: 'К содержимому',
   NO_JAVASCRIPT: 'Для работы приложения необходимо включить JavaScript.',
   LOADING_INVENTORY: 'Загрузка данных…',
+  UPDATING_INVENTORY: 'Обновление данных…',
+  NAVIGATING_INVENTORY: 'Загрузка следующей страницы…',
+  INVENTORY_REFRESH_FAILED:
+    'Не удалось обновить данные. Показанные данные сохранены и могут быть устаревшими.',
   INVENTORY_UNAVAILABLE: 'Не удалось загрузить данные. Попробуйте ещё раз.',
   RETRY_INVENTORY: 'Повторить загрузку',
   EMPTY_ORDERS: 'Приходов пока нет.',
@@ -209,6 +213,10 @@ const en: Record<keyof typeof ru, string> = {
   SKIP_CONTENT: 'Skip to content',
   NO_JAVASCRIPT: 'JavaScript must be enabled to use this application.',
   LOADING_INVENTORY: 'Loading data…',
+  UPDATING_INVENTORY: 'Updating data…',
+  NAVIGATING_INVENTORY: 'Loading the next page…',
+  INVENTORY_REFRESH_FAILED:
+    'Could not update data. Displayed data has been retained and may be outdated.',
   INVENTORY_UNAVAILABLE: 'Could not load data. Please try again.',
   RETRY_INVENTORY: 'Retry loading',
   EMPTY_ORDERS: 'There are no orders yet.',
@@ -342,6 +350,10 @@ const uk: Record<keyof typeof ru, string> = {
   SKIP_CONTENT: 'Перейти до вмісту',
   NO_JAVASCRIPT: 'Для роботи застосунку потрібно ввімкнути JavaScript.',
   LOADING_INVENTORY: 'Завантаження даних…',
+  UPDATING_INVENTORY: 'Оновлення даних…',
+  NAVIGATING_INVENTORY: 'Завантаження наступної сторінки…',
+  INVENTORY_REFRESH_FAILED:
+    'Не вдалося оновити дані. Показані дані збережено й вони можуть бути застарілими.',
   INVENTORY_UNAVAILABLE: 'Не вдалося завантажити дані. Спробуйте ще раз.',
   RETRY_INVENTORY: 'Повторити завантаження',
   EMPTY_ORDERS: 'Надходжень поки немає.',

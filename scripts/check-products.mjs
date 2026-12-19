@@ -201,10 +201,13 @@ export async function checkProducts({
         )
         await scroll.focus()
         await wake()
-        await expect(tab.getByRole('alert')).toContainText(
-          'Не удалось загрузить данные',
+        await expect(
+          tab.locator('.inventory-content .alert-warning'),
+        ).toContainText('Не удалось обновить данные')
+        await expect(scroll).toBeFocused()
+        await expect(rows).toHaveCount(
+          all.filter((product) => product.type === 'Monitors').length,
         )
-        await expect(select).toBeFocused()
         await expect(select).toHaveValue('Monitors')
         assert.equal(await saved(), 'Monitors')
         await tab.unroute('**/api/products')

@@ -6,7 +6,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!resource || nuxtApp.$store.state.session.status !== 'authenticated')
     return
   if (import.meta.client && nuxtApp.isHydrating) return
-  await nuxtApp.$inventory.load(resource)
+  await nuxtApp.$inventory.load(
+    resource,
+    import.meta.client ? { preserve: true, navigation: to } : {},
+  )
   if (nuxtApp.$store.state.session.status !== 'authenticated')
     return navigateTo('/login', { replace: true })
   if (import.meta.server && nuxtApp.$store.state.inventory.status === 'error') {

@@ -6,6 +6,17 @@ import OrdersWorkspace from '../app/components/OrdersWorkspace.vue'
 import { createAppStore } from '../app/store'
 import { parseInventory } from '../app/inventory/state'
 
+const routeHooks = vi.hoisted(() => ({
+  leave: undefined as undefined | ((to: object) => void),
+}))
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  onBeforeRouteLeave: (callback: typeof routeHooks.leave) => {
+    routeHooks.leave = callback
+  },
+  useRouter: () => ({ afterEach: () => () => {} }),
+}))
+
 const first = {
   id: 1,
   title: 'Long order title',
@@ -76,6 +87,37 @@ function setup() {
   }
 }
 describe('Orders workspace', () => {
+  it('keeps selected outgoing details while disabling old mutation actions', async () => {
+    const { wrapper, store, raw } = setup()
+    await wrapper.find('[data-order-id="1"] .order-select').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(true)
+    const to = {}
+    routeHooks.leave!(to)
+    store.commit('replaceInventory', {
+      ...store.state.inventory,
+      activity: { resource: 'products', status: 'pending', navigation: true },
+    })
+    await nextTick()
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(true)
+    expect(
+      wrapper
+        .find('[data-order-id="1"] .order-select')
+        .attributes('aria-expanded'),
+    ).toBe('true')
+    expect(
+      wrapper.find('[data-delete-order-id="1"]').attributes('disabled'),
+    ).toBeDefined()
+    expect(wrapper.find('.close-details').attributes('disabled')).toBeDefined()
+    await wrapper
+      .get('[data-testid="order-details"]')
+      .trigger('keydown', { key: 'Escape' })
+    await wrapper.get('.close-details').trigger('click')
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(true)
+    const calls = raw.mock.calls.length
+    await wrapper.find('[data-delete-order-id="1"]').trigger('click')
+    expect(raw.mock.calls).toHaveLength(calls)
+  })
   it('opens details independently, returns focus on close and translates reactively', async () => {
     const { wrapper, store } = setup()
     const trigger = wrapper.find('[data-order-id="1"] button')

@@ -6,12 +6,13 @@ import {
   reconcileProductType,
 } from '~/inventory/product-filter'
 import { useAppI18n } from '~/composables/useAppI18n'
+import { useInventoryView } from '~/composables/useInventoryView'
 import InventoryContent from './InventoryContent.vue'
 import ProductTable from './ProductTable.vue'
 
 const { $store, $preferences } = useNuxtApp()
 const { message } = useAppI18n()
-const inventory = computed(() => $store.state.inventory)
+const { inventory, leaving } = useInventoryView()
 const selected = computed(() => $store.state.preferences.productType)
 const ready = computed(
   () =>
@@ -20,19 +21,24 @@ const ready = computed(
 )
 const products = computed(() => inventory.value.products)
 const filtered = computed(() => filterProducts(products.value, selected.value))
-const options = computed(() =>
-  ready.value
-    ? availableProductTypes(products.value)
-    : selected.value === 'all'
-      ? []
-      : [selected.value],
-)
+const options = computed(() => {
+  if (!ready.value) return selected.value === 'all' ? [] : [selected.value]
+  const available = availableProductTypes(products.value)
+  // Preserve a restored preference while the retained read is pending/failed,
+  // including an option for that intent until a new successful response repairs it.
+  return (inventory.value.activity || leaving.value) &&
+    selected.value !== 'all' &&
+    !available.includes(selected.value)
+    ? [...available, selected.value]
+    : available
+})
 const id = useId()
 const select = useTemplateRef('select')
 const table = useTemplateRef('table')
 watch(
   [inventory, selected],
   ([value, type]) => {
+    if (leaving.value) return
     // A background refresh can remove the focused scroll region. The selector is
     // stable across pending/error/empty states; repair focus before DOM removal.
     if (
@@ -65,6 +71,7 @@ function change(event: Event) {
           :id="id"
           ref="select"
           :value="selected"
+          :disabled="leaving"
           class="form-select"
           data-testid="product-type-select"
           @change="change"
@@ -76,7 +83,7 @@ function change(event: Event) {
         </select>
       </div>
     </header>
-    <InventoryContent resource="products">
+    <InventoryContent resource="products" :state="inventory">
       <p
         :role="filtered.length > 0 ? 'status' : undefined"
         class="result-count"

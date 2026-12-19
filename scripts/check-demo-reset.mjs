@@ -575,7 +575,7 @@ export async function checkDemoReset({
         await wake(filtered)
         await expect(
           filtered.getByText(
-            'Не удалось загрузить данные. Попробуйте ещё раз.',
+            'Не удалось обновить данные. Показанные данные сохранены и могут быть устаревшими.',
             { exact: true },
           ),
         ).toBeVisible()

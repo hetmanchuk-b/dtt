@@ -346,6 +346,9 @@ export async function checkWarehouseMap({
           await ctx.clearCookies()
           const tab = await page(ctx)
           await tab.goto(`${origin}/login`)
+          await tab.waitForFunction(() =>
+            Boolean(document.querySelector('#__nuxt')?.__vue_app__),
+          )
           await tab.locator('#username').fill('demo')
           await tab.locator('#password').fill('demo-inventory-2026')
           await tab.locator('button[type="submit"]').click()

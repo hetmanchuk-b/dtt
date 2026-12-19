@@ -112,7 +112,7 @@ const stopNavigation = router.afterEach((to, _from, failure) => {
     router.currentRoute.value.name === 'overview' &&
     $store.state.session.status === 'authenticated'
   )
-    void $inventory.load('products')
+    void $inventory.load('products', { preserve: true })
 })
 const stopInvalidation = $session.onInvalidated(controller.clear)
 watch(

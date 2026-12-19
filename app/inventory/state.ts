@@ -20,6 +20,12 @@ export interface InventoryState {
   status: 'idle' | 'pending' | 'ready' | 'error'
   orders: OrderSummary[]
   products: InventoryProduct[]
+  // Read activity is separate from the last successfully displayed resource.
+  activity?: {
+    resource: InventoryResource
+    status: 'pending' | 'error'
+    navigation: boolean
+  }
 }
 export function createInventoryState(): InventoryState {
   return { resource: null, status: 'idle', orders: [], products: [] }
@@ -122,6 +128,7 @@ export function inventorySnapshot(state: InventoryState): InventoryState {
   return {
     resource: state.resource,
     status: state.status,
+    ...(state.activity ? { activity: { ...state.activity } } : {}),
     orders: state.orders.map((order) => ({
       ...order,
       totals: { ...order.totals },

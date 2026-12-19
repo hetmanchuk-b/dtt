@@ -90,6 +90,24 @@ describe('order detail snapshot', () => {
   })
 })
 describe('order detail request lifecycle', () => {
+  it('keeps a ready selected detail during background revalidation but never after clear/reset', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    let calls = 0
+    const { controller, state } = setup(async () =>
+      ++calls === 1 ? { status: 200, body } : held.promise,
+    )
+    await controller.load(1)
+    const before = state().order
+    const refreshing = controller.load(1, { preserve: true })
+    expect(state()).toMatchObject({ status: 'ready', id: 1 })
+    expect(state().order).toBe(before)
+    controller.invalidate()
+    expect(state().order).toBe(before)
+    controller.clear()
+    held.resolve({ status: 200, body })
+    await refreshing
+    expect(state()).toEqual(createOrderDetailState())
+  })
   it('keeps only the latest selection even if abort is ignored', async () => {
     const old = deferred<{ status: number; body: unknown }>()
     const signals: AbortSignal[] = []
