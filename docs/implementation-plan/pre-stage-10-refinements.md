@@ -42,9 +42,17 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 - Make the related-order (“Приход”) field in each Products row a real link.
 - Following it opens Orders and opens the corresponding order's details, not
   merely the unselected Orders list.
-- Before implementation, choose the route/selection contract and behavior when
-  the order has disappeared. Preserve native link/keyboard behavior and existing
-  SSR/session/navigation safeguards.
+- User requested query-based selection so an opened order can be shared by URL.
+  Use `/orders?order=<id>` as the proposed concrete URL contract. Products links
+  must use that same contract rather than a separate in-memory-only selection.
+- Keep the address in sync when opening/switching/closing details; a reload,
+  pasted link and browser Back/Forward must recover the addressed selection.
+  Closing removes the order-selection parameter, not unrelated query parameters.
+- Preserve native link/keyboard behavior, authenticated access, SSR/navigation
+  safeguards and existing missing-order recovery. The URL contains an order ID,
+  never session credentials or a copy of the order data.
+- Still to confirm: whether an anonymous shared-link visit should return to that
+  exact selected order after login rather than the current plain Orders default.
 
 ## 5. Investigate the Overview chart during navigation
 
@@ -64,8 +72,13 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   and end, and two independent prices in USD and UAH. Type is chosen only from
   existing types, with no new-type creation. No file uploads; use the standard
   product placeholder.
-- Field requiredness/defaults and validation details remain to be settled before
-  coding. No order reassignment or general product editing was requested.
+- Confirmed: all listed product fields are required. Title and serial number are
+  entered manually; type is selected from the existing choices. Condition defaults
+  to New. Prices and warranty dates start empty and must be filled in; zero prices
+  are allowed, negative prices are rejected. Preserve exact independent prices
+  and existing calendar warranty validation.
+- After successful creation, stay in the current order with its product list
+  refreshed. No order reassignment or general product editing was requested.
 - Successful creation must refresh the relevant list, order details/totals and
   Overview consistently without changing the original demo-reset baseline.
 
@@ -74,10 +87,11 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 - Add a plus button beside the Orders page heading (“Приходы”).
 - Confirmed interaction: a modal form with required title and optional description.
   The ID is generated automatically. The date defaults to the current date and
-  can be selected manually. Clarify date-only versus date/time entry before mapping
-  it to the existing UTC timestamp. No general editing workflow is implied.
-- Newly created orders must be usable by the existing selection/details and
-  product-addition workflow.
+  can be selected manually. Confirmed: **calendar day only**, no time picker;
+  preserve that selected day when mapping it to existing UTC date semantics.
+  No general editing workflow is implied.
+- After successful creation, immediately open the new order, using the same
+  query-based selection as item 4. It must support the product-addition workflow.
 
 ## 8. Product new/used flag
 
@@ -88,28 +102,31 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   rather than adding a duplicate status field.
 - Visible status for existing products is confirmed; this is not just a new-form
   checkbox or a filter. Choose an accessible status presentation during UI work.
-- The add-product form includes a new/used condition input; its default still
-  needs confirmation. Editing an existing product's flag has not been requested/
+- The add-product form includes a new/used condition input, confirmed to default
+  to **New**. Editing an existing product's flag has not been requested/
   confirmed and would need an explicit write decision; no general product editing.
 
 ## Suggested task boundaries and dependencies
 
 - **A — Presentation:** items 1–2 and confirmed item 8 status visibility. The
   spacing target is clarified; choose values/presentation during visual checks.
-- **B — Related-order navigation:** item 4; choose selection routing first.
+- **B — Related-order navigation:** item 4; query-based shared selection is
+  requested. Confirm post-login destination behavior before finalizing auth routing.
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.
 - **D — Individual deletion:** item 3; action placement/confirmation are agreed.
   Implement server/domain behavior and then UI/reconciliation with meaningful tests.
-- **E — Order creation:** item 7; agree fields/defaults, implement persistence/API,
-  then the plus-button/form workflow.
-- **F — Product creation and condition input:** item 6 and item 8's creation-form
-  condition/default decision; clarify fields, implement persistence/API, then the
-  opened-order action/form and refresh. Existing status visibility belongs to A.
+- **E — Order creation:** item 7; fields/defaults/date precision are agreed.
+  Implement persistence/API, then the plus-button/form workflow; reuse B's selected
+  order URL contract for opening the created order.
+- **F — Product creation and condition input:** item 6 and item 8's agreed
+  creation-form defaults; implement persistence/API, then the opened-order
+  action/form and refresh. Existing status visibility belongs to A.
   This can use existing orders and is not technically blocked by order creation.
 
-A–C are independent of the new write features. D's basic UX is agreed; E–F still
-need remaining date/input/default decisions settled before their write contracts. This is a suggested dependency-aware split, not approval
-to start work or a rigid schedule. No duration estimates are assigned.
+A–C are independent of the new write features. D–F's basic UX/fields/defaults are
+agreed; B's post-login behavior remains open, and E reuses B's URL contract.
+This is a suggested dependency-aware split, not approval to start work or a rigid
+schedule. No duration estimates are assigned.
 
 For each implemented task, follow the existing quality gates and update actual
 acceptance evidence. New authenticated mutations must preserve the architecture,

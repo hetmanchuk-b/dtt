@@ -24,18 +24,22 @@ superseded. Current request authorizes documentation, not implementation.
    content underneath. User clarified the target; choose smaller values visually.
 3. Confirmed: product trash actions in Products and opened-order contents, with
    confirmation. Deleting the last product leaves its order empty, not deleted.
-4. Make the related-order field a link that opens Orders with that order's details.
+4. User requested shareable query-based selection: proposed `/orders?order=<id>`.
+   Product links use it; opening/closing/reload/Back/Forward must match the URL.
+   Post-login return to the selected order is still to confirm.
 5. Investigate/fix the chart stutter on Overview → Products; cause unproven.
 6. Confirmed product modal in the opened order: title/type/serial/new-used/warranty
    dates/independent USD+UAH prices. Existing types only; no uploads, standard image.
-   Requiredness/defaults remain open; order context is fixed.
+   All listed fields required; manual title/serial, selected existing type, New
+   default, empty prices/warranty dates, zero prices allowed, negatives rejected.
+   Order context is fixed; after creation stay there with the list refreshed.
 7. Confirmed order modal via heading plus: required title, optional description,
-   automatic ID; current date by default with manual date choice. Date-only versus
-   date/time entry remains open.
+   automatic ID; current date by default with manual **day-only** choice (no time).
+   Immediately open the created order using item 4's URL contract.
 8. User clarified: show existing new/used status for every product wherever
    products are displayed, including Products and opened-order contents. Reuse
-   `products.is_new`. Creation-form condition input is confirmed; its default and
-   other form defaults are open. Existing product flag editing is not confirmed. Visible status can ship with presentation work.
+   `products.is_new`. Creation-form condition defaults to New. Existing product
+   flag editing is not confirmed. Visible status can ship with presentation work.
 
 Order/product creation and individual product deletion explicitly expand the old
 scope exclusions. General editing/search/specification filter remain excluded.
@@ -94,9 +98,9 @@ requirements-only task.
 
 ## Next action / boundaries
 
-- Spacing, status visibility, deletion placement/confirmation and modal interaction/
-  fields are clarified. Next settle product requiredness/defaults and order date
-  entry precision before their respective implementation tasks.
+- Spacing, visibility, deletion UX and creation fields/defaults/day-only entry/
+  post-create behavior are clarified. Query-based shareable selection is requested;
+  next confirm whether login returns to that exact selection for anonymous links.
   Wait for a separate bounded implementation request. Do not start Stage 10.
 - Publish/merge this documentation branch only when authorized. Resolve the
   follow-ups or obtain explicit deferrals before the Stage 10 final README/
