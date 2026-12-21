@@ -133,8 +133,15 @@ within the agreed scope. These are not additional product features.
 
 - Implement the explicitly requested Orders and Products behavior and the agreed
   Overview page.
-- Do not implement creation/editing of orders or products, global search,
-  individual product deletion or the specification filter.
+- The user explicitly expanded the pre-Stage-10 scope to include order creation,
+  product creation within an opened order and individual product deletion, plus
+  related-order links, presentation/transition refinements and a new/used flag.
+  The eight requests and unresolved UX details are recorded in the
+  [pre-Stage-10 follow-up plan](implementation-plan/pre-stage-10-refinements.md).
+  Recording them does not mean they are implemented or authorize starting them.
+- General order/product editing, global search and the specification filter remain
+  excluded. Whether existing products' new/used flags can be changed is still to
+  be clarified; do not infer a general editing workflow from the requested flag.
 - Do not implement Groups, Users or Settings pages.
 - Omit controls for excluded features rather than presenting inert buttons.
 - Preserve the structure of the main screenshot layouts while documenting these

@@ -1,0 +1,116 @@
+# User-requested refinements before Stage 10
+
+Status: Requirements recorded only. None of the eight items below is implemented
+or verified as part of this documentation task. Stage 10 remains not started.
+Start implementation only after a separate user request; use bounded tasks/PRs
+and preserve existing work.
+
+The user's latest eight-item list supersedes the earlier three-item message.
+Keep the original numbering for follow-up discussions. These changes extend the
+previous exclusions only where explicitly requested; see [scope](../scope.md).
+
+## 1. Remove the Products scrolling hint
+
+- Remove the visible text above the Products table explaining that it can be
+  scrolled, including the keyboard-scrolling instructions in that visible hint.
+- Keep the actual filtered/total count, such as “Показано 20 из 20 продуктов”.
+- Preserve horizontal scrolling and keyboard access; removing explanatory copy
+  must not remove the table's functionality or accessible name.
+
+## 2. Reduce Orders and Products vertical spacing
+
+- Reduce the excessive vertical gap around the page heading and the list/table
+  content on both Orders (“Приходы”) and Products (“Продукты”).
+- Confirm the exact gap being referenced with the user or a screenshot before
+  choosing spacing values. Do not assume a sidebar, horizontal gap or global
+  layout redesign was requested.
+- Check the resulting heading/content spacing on desktop and narrow screens.
+
+## 3. Delete an individual product
+
+- Allow a single product to be deleted independently, not only through deletion
+  of its parent order.
+- Deleting a product must not delete its parent order or unrelated products.
+  Reconcile the product list, parent order's details/count/independent currency
+  totals and Overview data using the existing refresh/mutation rules.
+- Specify the action placement and confirmation UX before implementation; no
+  bulk deletion or general product-editing feature is implied.
+
+## 4. Link a product to its order
+
+- Make the related-order (“Приход”) field in each Products row a real link.
+- Following it opens Orders and opens the corresponding order's details, not
+  merely the unselected Orders list.
+- Before implementation, choose the route/selection contract and behavior when
+  the order has disappeared. Preserve native link/keyboard behavior and existing
+  SSR/session/navigation safeguards.
+
+## 5. Investigate the Overview chart during navigation
+
+- User-observed defect: when leaving Overview for Products, the chart appears to
+  stutter, as though it rerenders several times rapidly.
+- Reproduce the exact Overview → Products transition before diagnosing the cause.
+  Repeated rerenders are a symptom description, not an established root cause.
+- Remove the visible glitch without regressing smooth outgoing presentation,
+  chart lazy loading, reduced-motion behavior or resource cleanup.
+
+## 6. Add a product to the currently opened order
+
+- Add an “Добавить продукт” action in the opened order's details.
+- The action creates a product belonging to that order. A modal/popup form is the
+  user's proposed interaction, not a finalized implementation decision.
+- Confirm required/default fields, validation and form behavior before coding;
+  include the new/used decision from item 8. No product upload, order reassignment
+  or general editing feature was requested.
+- Successful creation must refresh the relevant list, order details/totals and
+  Overview consistently without changing the original demo-reset baseline.
+
+## 7. Add an order
+
+- Add a plus button beside the Orders page heading (“Приходы”).
+- The button starts creation of a new order. Decide the form, required fields and
+  defaults before implementation; do not introduce an editing workflow by default.
+- Newly created orders must be usable by the existing selection/details and
+  product-addition workflow.
+
+## 8. Product new/used flag
+
+- Expose a product flag representing “Новый” versus “Б/У”.
+- PostgreSQL already has `products.is_new`; reuse the existing domain meaning
+  rather than adding a duplicate status field.
+- Clarify whether the requested flag is a checkbox in the add-product form, a
+  visible table indicator, an editable table checkbox, or a combination. Do not
+  silently broaden this into arbitrary product editing. Changing an existing
+  product's flag would need an explicit write contract/decision.
+
+## Suggested task boundaries and dependencies
+
+- **A — Presentation:** items 1–2. Resolve the spacing target before adjusting it.
+- **B — Related-order navigation:** item 4; choose selection routing first.
+- **C — Chart transition bug:** item 5; reproduce before selecting a fix.
+- **D — Individual deletion:** item 3; agree the action/confirmation, implement
+  server/domain behavior and then UI/reconciliation with meaningful tests.
+- **E — Order creation:** item 7; agree fields/defaults, implement persistence/API,
+  then the plus-button/form workflow.
+- **F — Product creation and condition:** items 6/8; clarify condition UI and form
+  fields, implement persistence/API, then opened-order action/form and refresh.
+  This can use existing orders and is not technically blocked by order creation.
+
+A–C are independent of the new write features; D–F need their respective UX/data
+contracts settled first. This is a suggested dependency-aware split, not approval
+to start work or a rigid schedule. No duration estimates are assigned.
+
+For each implemented task, follow the existing quality gates and update actual
+acceptance evidence. New authenticated mutations must preserve the architecture,
+security, exact money/date semantics and data-refresh invariants in [scope](../scope.md).
+Do not run destructive checks on the public demo without a new explicit exception.
+
+## Stage 10 boundary
+
+Resolve these requested follow-ups and their verification/publication before the
+final README/clean-start submission gate, unless the user explicitly defers an
+item. Historical Stages 1–9 acceptance remains evidence of the previous scope,
+not proof that the newly requested features exist. Stage 10 must document only
+features actually implemented and verified.
+
+[Back to plan index](index.md).
