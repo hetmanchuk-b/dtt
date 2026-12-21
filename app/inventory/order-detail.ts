@@ -48,11 +48,17 @@ export function parseOrderDetail(
   }
 }
 
+export interface InitialOrderSelection {
+  state: OrderDetailState
+  missing: boolean
+}
+
 export function createOrderDetailController(options: {
+  initial?: OrderDetailState
   authenticated: () => boolean
   replace: (state: OrderDetailState) => void
   unauthenticated: () => void
-  missing: () => void
+  missing: (id: number) => void
   send: (
     id: number,
     signal: AbortSignal,
@@ -60,8 +66,8 @@ export function createOrderDetailController(options: {
 }) {
   let revision = 0
   let active: AbortController | undefined
-  let selected: number | null = null
-  let lastReady: OrderDetail | null = null
+  let selected: number | null = options.initial?.id ?? null
+  let lastReady: OrderDetail | null = options.initial?.order ?? null
   let disposed = false
   function cancel() {
     revision++
@@ -113,7 +119,7 @@ export function createOrderDetailController(options: {
           options.unauthenticated()
         } else if (response.status === 404) {
           clear()
-          options.missing()
+          options.missing(id)
         } else {
           if (response.status !== 200) throw new Error('Detail unavailable')
           const order = parseOrderDetail(response.body, id)

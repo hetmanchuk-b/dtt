@@ -2,6 +2,7 @@ import { createInventoryController } from '~/inventory/controller'
 import { createInventoryWake } from '~/inventory/wake'
 import { inventoryResource } from '~/inventory/state'
 import { withSessionDeadline } from '~/session/deadline'
+import { reuseOrdersList } from '~/inventory/order-selection'
 
 export default defineNuxtPlugin({
   name: 'inventory',
@@ -38,8 +39,10 @@ export default defineNuxtPlugin({
         // rather than a later router guard that would run after the GET.
         const stopBeforeNavigation = addRouteMiddleware(
           'inventory-navigation',
-          (to) => {
+          (to, from) => {
             if (nuxtApp.isHydrating) return
+            if (reuseOrdersList(to.path, from.path, store.state.inventory))
+              return
             const resource = inventoryResource(to.path)
             if (resource) inventory.beginNavigation(to, resource)
             else if (destination) inventory.finishNavigation(destination, false)

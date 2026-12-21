@@ -1,10 +1,10 @@
 # User-requested refinements before Stage 10
 
-Status: Task A (items 1–2 and item 8's status visibility) is implemented and
-verified locally on `codex/presentation-refinements`; not merged or deployed.
-Documentation was merged in PR #21. Tasks B–F remain recorded, not implemented.
-Stage 10 remains not started. The user authorized Task A separately; request each
-following bounded implementation task and preserve existing work.
+Status: Task A is verified and merged as `c69cc95` (PR #22). Task B is implemented
+and verified locally on `codex/order-query-navigation`, not published/merged.
+Requirements were merged in PR #21. Tasks C–F and Stage 10 have not started.
+The user authorized Task B separately; request publication/merge and each next
+bounded implementation task separately. Preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
 Keep the original numbering for follow-up discussions. These changes extend the
@@ -113,14 +113,18 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 
 ## Suggested task boundaries and dependencies
 
-- **A — Presentation (verified locally; merge/publication pending):** items 1–2
+- **A — Presentation (verified and merged, PR #22):** items 1–2
   and confirmed item 8 status visibility. Removed the scrolling hint while keeping
   counts and the named keyboard-scrollable region; reduced both heading bottom
   margins from 3rem to 1.5rem. Shared localized text badges show the existing
   numeric `isNew` flag in Products and opened-order contents. No flag editing.
   See [acceptance evidence](../acceptance.md#pre-stage-10-task-a-presentation).
-- **B — Related-order navigation:** item 4; query-based shared selection and
-  narrow post-login return are agreed, conditional on straightforward integration.
+- **B — Related-order navigation (verified locally; publication/merge pending):**
+  item 4. Native Products links, URL-driven selection/history/SSR, invalid/missing
+  recovery and scalar-ID-only post-login return are implemented. Same-page
+  selection reuses ready list data; normal page/wake refresh remains. See
+  [evidence](../acceptance.md#pre-stage-10-task-b-related-order-navigation) and
+  [ADR 0010](../adr/0010-query-based-order-selection.md).
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.
 - **D — Individual deletion:** item 3; action placement/confirmation are agreed.
   Implement server/domain behavior and then UI/reconciliation with meaningful tests.

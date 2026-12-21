@@ -1,3 +1,10 @@
+import {
+  loginForOrders,
+  ordersAfterLogin,
+  selectedOrderId,
+  withoutOrder,
+} from '~/inventory/order-selection'
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const nuxtApp = useNuxtApp()
   if (import.meta.server) {
@@ -14,9 +21,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await nuxtApp.$session.refresh()
   const state = nuxtApp.$store.state.session
   if (to.meta.requiresAuth === true && state.status === 'anonymous')
-    return navigateTo('/login', { replace: true })
+    return navigateTo(loginForOrders(to), { replace: true })
   if (to.name === 'login' && state.status === 'authenticated')
-    return navigateTo('/orders', { replace: true })
+    return navigateTo(ordersAfterLogin(to.query), { replace: true })
+  if (
+    to.path === '/orders' &&
+    Object.hasOwn(to.query, 'order') &&
+    selectedOrderId(to.query.order) === null
+  )
+    return navigateTo(withoutOrder(to), { replace: true })
   if (import.meta.server && state.status === 'unknown' && state.errorCode) {
     const event = useRequestEvent()
     if (event) event.node.res.statusCode = 503

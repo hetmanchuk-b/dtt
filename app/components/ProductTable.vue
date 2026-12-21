@@ -4,6 +4,7 @@ import type { InventoryProduct } from '~/inventory/state'
 import { useAppI18n } from '~/composables/useAppI18n'
 import { placeholderPhoto } from '../../shared/product-photo.mjs'
 import ProductCondition from './ProductCondition.vue'
+import { orderLocation } from '~/inventory/order-selection'
 
 defineProps<{ products: InventoryProduct[]; total: number }>()
 const { message, calendarDate } = useAppI18n()
@@ -89,7 +90,11 @@ defineExpose({
                 >
               </div>
             </td>
-            <td>{{ product.orderTitle }}</td>
+            <td>
+              <NuxtLink :to="orderLocation(product.order)" :prefetch="false">{{
+                product.orderTitle
+              }}</NuxtLink>
+            </td>
           </tr>
         </tbody>
       </table>
