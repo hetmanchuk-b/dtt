@@ -48,8 +48,8 @@ Depends on Task 9.1 being merged.
 Status: In progress on `codex/hosted-deployment-verification`. The user published
 <https://dzencode-tt.onrender.com> with Neon PostgreSQL 18 and confirmed session/
 data continuity after a manual redeploy. Hosted SSR, cookie and WSS/reconnection
-checks passed. Actual free/account settings and remaining isolated hosted checks
-are pending; see [acceptance evidence](../acceptance.md#task-92-hosted-deployment-verification).
+checks passed. The user confirmed both Free plans, Frankfurt regions and no paid
+options. Exact account quotas and remaining isolated hosted checks are pending; see [acceptance evidence](../acceptance.md#task-92-hosted-deployment-verification).
 
 ### Work
 

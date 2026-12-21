@@ -16,6 +16,9 @@ Status: In progress on `codex/hosted-deployment-verification`, based on main
   the documented runtime variables and Free-plan instructions. `render.yaml` was
   not imported/validated as a Blueprint. The user reported successful build and
   publication at the URL above.
+- The user confirmed both providers use Free plans, both regions are Frankfurt,
+  and nothing paid is enabled. This is user attestation, not Dashboard/API audit;
+  exact current account quotas and payment-method details were not supplied.
 - The user confirmed successful login, Orders/Products/Overview and the instructed
   baseline/two-tab checks. These are user-reported browser observations, not an
   automated hosted browser suite.
@@ -46,8 +49,10 @@ Status: In progress on `codex/hosted-deployment-verification`, based on main
 
 ### Remaining evidence before closing Task 9.2
 
-- Confirm actual Render/Neon Free plans, regions, current account quotas, payment
-  method/add-on/overage settings. Instructions are not evidence of those settings.
+- Free plans, Frankfurt regions and no paid options are confirmed by the user.
+  Exact current account quotas/payment-method details remain unrecorded; no direct
+  billing-settings audit was performed. Do not infer an independent zero-charge
+  guarantee from these confirmations.
 - Actual Neon TLS settings/cold-wake behavior, isolated hosted domain mutation and
   reset workflows/persistence, and the remaining required hosted proxy/count
   evidence have not been independently verified. Plan safe isolated checks rather

@@ -21,6 +21,9 @@ separate request; do not start 9.3 automatically.
   `sslmode=verify-full`, exact HTTPS APP_ORIGIN, startup preparation, Free plans,
   manual deploy and DB-free health were instructed. Actual secret/account settings
   were not inspected. The Blueprint was not applied/validated by the provider.
+- User confirmed both providers are on Free, both regions are Frankfurt and no
+  paid options are enabled. Exact account quota/payment-method details were not
+  supplied; this is user attestation, not an independent billing audit.
 - Assistant verified public health 200/ok, Login 200/SSR form, anonymous protected
   route redirects and API 401. Hosted `test:ssr` passed 30 authenticated/anonymous
   inventory/locale/cache/privacy/clock checks; hosted `test:socket` passed WSS
@@ -59,9 +62,9 @@ separate request; do not start 9.3 automatically.
 
 ## Next action / boundaries
 
-- Confirm actual Render/Neon Free plans, selected regions, current quotas and
-  payment/add-on/overage settings with the user; no secrets/screenshots containing
-  credentials. Do not assume instructed settings were verified.
+- Free plans, Frankfurt regions and no paid options are user-confirmed. Record
+  current account quotas when safely available; no secrets/screenshots containing
+  credentials. No independent billing audit or zero-charge guarantee is claimed.
 - Plan remaining safe hosted/isolated evidence: Neon TLS/cold wake and domain
   mutation/reset/persistence without deleting/resetting the public demo. No PG18
   isolated integration suite has been run. Do not mark 9.2 complete yet.
