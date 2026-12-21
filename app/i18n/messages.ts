@@ -116,8 +116,8 @@ const ru = {
   SHOWN_PRODUCTS_LABEL: 'Показано',
   TOTAL_PRODUCTS_LABEL: 'Всего',
   PRODUCTS_TABLE_LABEL: 'Список продуктов',
-  SCROLL_PRODUCTS_HINT:
-    'Таблицу можно прокручивать. С клавиатуры: перейдите к таблице клавишей Tab и используйте стрелки.',
+  PRODUCT_NEW: 'Новый',
+  PRODUCT_USED: 'Б/У',
   PRODUCT_COUNT_LABEL: 'Продуктов',
   TYPE_LABEL: 'Тип',
   ORDER_LABEL: 'Приход',
@@ -252,8 +252,8 @@ const en: Record<keyof typeof ru, string> = {
   SHOWN_PRODUCTS_LABEL: 'Shown',
   TOTAL_PRODUCTS_LABEL: 'Total',
   PRODUCTS_TABLE_LABEL: 'Product list',
-  SCROLL_PRODUCTS_HINT:
-    'The table can be scrolled. With a keyboard: Tab to the table, then use the arrow keys.',
+  PRODUCT_NEW: 'New',
+  PRODUCT_USED: 'Used',
   PRODUCT_COUNT_LABEL: 'Products',
   TYPE_LABEL: 'Type',
   ORDER_LABEL: 'Order',
@@ -390,8 +390,8 @@ const uk: Record<keyof typeof ru, string> = {
   SHOWN_PRODUCTS_LABEL: 'Показано',
   TOTAL_PRODUCTS_LABEL: 'Усього',
   PRODUCTS_TABLE_LABEL: 'Список продуктів',
-  SCROLL_PRODUCTS_HINT:
-    'Таблицю можна прокручувати. З клавіатури: перейдіть до таблиці клавішею Tab і використовуйте стрілки.',
+  PRODUCT_NEW: 'Новий',
+  PRODUCT_USED: 'Вживаний',
   PRODUCT_COUNT_LABEL: 'Продуктів',
   TYPE_LABEL: 'Тип',
   ORDER_LABEL: 'Надходження',

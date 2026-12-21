@@ -3,21 +3,47 @@
 ## Current state
 
 **Stages 1–9 and the final monitoring evidence are verified and merged for the
-previous scope. Stage 10 has not started. The user requested eight follow-ups
-before Stage 10; they are recorded only, not implemented.**
+previous scope. Stage 10 has not started. Pre-Stage-10 requirements merged in
+PR #21 (`1b89815`). Task A is implemented and verified locally; not merged or
+deployed. Tasks B–F are not implemented.**
 Public application: <https://dzencode-tt.onrender.com>.
 Communicate in Russian; docs are English.
 
-Current branch: `codex/docs-pre-stage-10-changes`, based on main `298b3d5`
-(PR #20 final monitoring evidence merged). Initial tree was clean; the previous
-task branch was removed locally/remotely after merge. User operates provider
-accounts; no account access, database URL or JWT secret was supplied to the assistant.
+Current branch: `codex/presentation-refinements`, based on updated main `1b89815`.
+Initial tree was clean. User authorized documentation publication/merge and Task A;
+fetch confirmed PR #21 was already on local/remote main, so no repeat merge was
+needed. `gh` is unavailable in this shell. User operates provider accounts; no
+account access or hosting secrets were supplied to the assistant.
+
+## Task A — Presentation (verified locally)
+
+- Removed Products' visible scrolling hint and unused translations/description
+  reference; preserved displayed/total counts, caption-based region name, keyboard
+  focus and horizontal scrolling.
+- Reduced Orders/Products heading bottom margins from 3rem to 1.5rem (48 → 24px),
+  without changing top/horizontal offsets or overall layout.
+- Added shared localized New/Used text badges to Products and opened-order
+  contents. API already returned numeric `isNew`; the client now validates and
+  retains 0/1 through parsing/hydration/snapshots. No schema/API/write changes.
+- Tests cover both flags, invalid/missing values and reactive RU/EN/UK labels.
+  Extended production browser helpers verify every displayed product's condition,
+  SSR hint removal, desktop/narrow spacing and retained keyboard scrolling.
+- Checks: lint, format:check, typecheck, 260 tests / 38 files, build and isolated
+  production Chromium `test:session` passed. Browser checks used a random schema
+  on validated local PostgreSQL only, not the public demo. Desktop/narrow
+  Products and opened-order screenshots were inspected. Existing sourcemap
+  deprecation remains. Fifteen CRLF-only checkout artifacts were verified against
+  Prettier then normalized; no unrelated tracked content change.
+- Full evidence: `docs/acceptance.md#pre-stage-10-task-a-presentation`.
+- Next: request publication/merge authorization for the Task A implementation
+  branch. After merge, Task B is the suggested next bounded task;
+  it is not authorized/started. Stage 10 remains blocked by the other follow-ups.
 
 ## Recorded pre-Stage-10 requests
 
 Canonical list: `docs/implementation-plan/pre-stage-10-refinements.md`, preserving
-all eight numbers from the user's latest message. The earlier three-item list is
-superseded. Current request authorizes documentation, not implementation.
+all eight original request numbers. The earlier three-item list is superseded.
+Task A alone has since been authorized, implemented and verified as described above.
 
 1. Remove Products' visible scrolling hint; retain the displayed/total count.
 2. Reduce the gap directly below Orders/Products page headings, before the
@@ -41,14 +67,14 @@ superseded. Current request authorizes documentation, not implementation.
 8. User clarified: show existing new/used status for every product wherever
    products are displayed, including Products and opened-order contents. Reuse
    `products.is_new`. Creation-form condition defaults to New. Existing product
-   flag editing is not confirmed. Visible status can ship with presentation work.
+   flag editing is not confirmed. Visible status is implemented in Task A.
 
 Order/product creation and individual product deletion explicitly expand the old
 scope exclusions. General editing/search/specification filter remain excluded.
 Scope and plan index reflect this; the historical Stage 5 restrictions have a
-follow-up pointer. No application, schema, endpoint, dependencies or deployment
-changed. Suggested task boundaries/dependencies are in the canonical plan; no
-implementation or Stage 10 work was started.
+follow-up pointer. Task A changes client presentation/state only; no schema,
+endpoint, dependencies or deployment changed. Suggested boundaries/dependencies
+are in the canonical plan; Tasks B–F and Stage 10 have not started.
 
 Documentation checks: initial targeted Prettier checks for all five changed/new
 Markdown files and `git diff --check` passed. Follow-up clarification checks cover
@@ -104,9 +130,9 @@ requirements-only task.
   post-create behavior and query-based selection are clarified. User accepted a
   straightforward, narrowly validated post-login return; no broader redirect or
   auth redesign is authorized.
-  Wait for a separate bounded implementation request. Do not start Stage 10.
-- Publish/merge this documentation branch only when authorized. Resolve the
-  follow-ups or obtain explicit deferrals before the Stage 10 final README/
+  Wait for a separate bounded Task B request. Do not start Stage 10.
+- Documentation PR #21 is already merged. Task A implementation publication/merge
+  remains pending. Resolve the follow-ups or obtain explicit deferrals before the Stage 10 final README/
   clean-start gate. Prior Stage 9 evidence does not certify the expanded scope.
 - Keep all hosting Free; never request secrets in chat or simulate monitoring
   downtime by stopping the public app. Current quotas/limits are documented in

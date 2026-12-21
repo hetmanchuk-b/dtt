@@ -9,6 +9,7 @@ export interface OrderSummary {
 export interface InventoryProduct {
   id: number
   title: string
+  isNew: 0 | 1
   type: string
   order: number
   orderTitle: string
@@ -89,6 +90,8 @@ export function parseInventory(
     state.products = rows.map((value) => {
       const row = record(value)
       const guarantee = record(row.guarantee)
+      if (row.isNew !== 0 && row.isNew !== 1)
+        throw new Error('Invalid product condition')
       if (!Array.isArray(row.price) || row.price.length !== 2)
         throw new Error('Invalid product prices')
       const price: InventoryProduct['price'] = row.price.map((value) => {
@@ -102,6 +105,7 @@ export function parseInventory(
       return {
         id: integer(row.id),
         title: text(row.title),
+        isNew: row.isNew,
         type: text(row.type),
         order: integer(row.order),
         orderTitle: text(row.orderTitle),

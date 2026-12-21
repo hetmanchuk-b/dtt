@@ -3,6 +3,7 @@ import { useId, useTemplateRef } from 'vue'
 import type { InventoryProduct } from '~/inventory/state'
 import { useAppI18n } from '~/composables/useAppI18n'
 import { placeholderPhoto } from '../../shared/product-photo.mjs'
+import ProductCondition from './ProductCondition.vue'
 
 defineProps<{ products: InventoryProduct[]; total: number }>()
 const { message, calendarDate } = useAppI18n()
@@ -18,16 +19,12 @@ defineExpose({
     {{ message(total === 0 ? 'EMPTY_PRODUCTS' : 'NO_MATCHING_PRODUCTS') }}
   </p>
   <template v-else>
-    <p :id="`${id}-hint`" class="scroll-hint">
-      {{ message('SCROLL_PRODUCTS_HINT') }}
-    </p>
     <div
       ref="scroll"
       class="product-table-scroll table-responsive"
       role="region"
       tabindex="0"
       :aria-labelledby="`${id}-caption`"
-      :aria-describedby="`${id}-hint`"
       data-testid="product-table-scroll"
     >
       <table class="product-table table align-middle mb-0">
@@ -62,7 +59,10 @@ defineExpose({
             <th scope="row">
               <div class="product-title">
                 <img :src="placeholderPhoto" width="48" height="40" alt="" />
-                <span data-testid="product-title">{{ product.title }}</span>
+                <div class="product-name">
+                  <span data-testid="product-title">{{ product.title }}</span>
+                  <ProductCondition :is-new="product.isNew" />
+                </div>
               </div>
             </th>
             <td>{{ product.type }}</td>
@@ -98,10 +98,6 @@ defineExpose({
 </template>
 
 <style scoped>
-.scroll-hint {
-  color: #617783;
-  font-size: 0.875rem;
-}
 .product-table-scroll {
   max-inline-size: 100%;
   max-block-size: 70dvh;
@@ -167,6 +163,12 @@ defineExpose({
 }
 .product-title img {
   flex-shrink: 0;
+}
+.product-name {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  min-inline-size: 0;
 }
 .warranty-dates,
 .product-prices {

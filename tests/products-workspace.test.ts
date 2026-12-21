@@ -27,6 +27,7 @@ vi.mock('vue-router', async (importOriginal) => ({
 const products = ['Monitors', 'Laptops', 'Keyboards'].map((type, index) => ({
   id: index + 1,
   title: `Long ${type} product title`,
+  isNew: index % 2,
   type,
   order: 4,
   orderTitle: 'Long unchanged order title',
@@ -161,6 +162,18 @@ describe('Products workspace and table', () => {
     expect(wrapper.findAll('thead th[scope="col"]')).toHaveLength(5)
     expect(wrapper.findAll('tbody th[scope="row"]')).toHaveLength(3)
     expect(wrapper.find('caption').text()).toBe('Список продуктов')
+    const scroll = wrapper.get('[data-testid="product-table-scroll"]')
+    expect(scroll.attributes('aria-labelledby')).toBe(
+      wrapper.get('caption').attributes('id'),
+    )
+    expect(scroll.attributes('aria-describedby')).toBeUndefined()
+    expect(wrapper.find('.scroll-hint').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Таблицу можно прокручивать')
+    expect(
+      wrapper
+        .findAll('[data-testid="product-condition"]')
+        .map((node) => node.text()),
+    ).toEqual(['Б/У', 'Новый', 'Б/У'])
     expect(
       wrapper
         .find('[data-testid="product-table-scroll"]')
@@ -269,14 +282,19 @@ describe('Products workspace and table', () => {
       'Продуктов выбранного типа нет.',
     )
     store.commit('replaceInventory', ready())
-    for (const [locale, column] of [
-      ['en', 'Product title'],
-      ['uk', 'Назва продукту'],
-      ['ru', 'Название продукта'],
+    for (const [locale, column, used, fresh] of [
+      ['en', 'Product title', 'Used', 'New'],
+      ['uk', 'Назва продукту', 'Вживаний', 'Новий'],
+      ['ru', 'Название продукта', 'Б/У', 'Новый'],
     ]) {
       store.commit('patchPreferences', { locale })
       await nextTick()
       expect(wrapper.find('thead th').text()).toBe(column)
+      expect(
+        wrapper
+          .findAll('[data-testid="product-condition"]')
+          .map((node) => node.text()),
+      ).toEqual([used, fresh, used])
       expect(
         wrapper
           .findAll('[data-testid="product-title"]')

@@ -59,6 +59,12 @@ export async function checkOrders({
         await expect(row(1).locator('time')).toHaveCount(2)
         await expect(row(1)).toContainText(expected.totals.USD)
         await expect(row(1)).toContainText(expected.totals.UAH)
+        assert.equal(
+          await tab
+            .locator('.orders-title')
+            .evaluate((element) => getComputedStyle(element).marginBlockEnd),
+          '24px',
+        )
         const closedShot = join(tmpdir(), 'inventory-orders-closed.png')
         await tab.screenshot({ path: closedShot, fullPage: true })
         await select(1).focus()
@@ -114,6 +120,18 @@ export async function checkOrders({
           await expect(panel.locator('[data-detail-product-id]')).toHaveCount(
             expected.productCount,
           )
+          const labels = {
+            ru: ['Б/У', 'Новый'],
+            en: ['Used', 'New'],
+            uk: ['Вживаний', 'Новий'],
+          }[locale]
+          for (const product of expected.products) {
+            await expect(
+              panel
+                .locator(`[data-detail-product-id="${product.id}"]`)
+                .getByTestId('product-condition'),
+            ).toHaveText(labels[product.isNew])
+          }
           await close()
         }
         await tab.locator('.shell-header select').selectOption('ru')
@@ -133,6 +151,15 @@ export async function checkOrders({
           true,
         )
         await expect(panel.locator('h2')).toBeInViewport()
+        assert.equal(
+          await tab
+            .locator('.orders-title')
+            .evaluate((element) => getComputedStyle(element).marginBlockEnd),
+          '24px',
+        )
+        const narrowShot = join(tmpdir(), 'inventory-orders-narrow.png')
+        await tab.screenshot({ path: narrowShot, fullPage: true })
+        console.log(`Orders visual artifact: ${narrowShot}`)
         await close()
         await expect(select(1)).toBeInViewport()
         await tab.setViewportSize({ width: 1920, height: 1080 })

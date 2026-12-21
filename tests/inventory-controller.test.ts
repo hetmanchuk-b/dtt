@@ -17,6 +17,7 @@ const order = {
 const product = {
   id: 7,
   title: 'Product',
+  isNew: 1,
   type: 'Monitors',
   order: 1,
   orderTitle: order.title,
@@ -79,12 +80,27 @@ describe('inventory state and lifecycle', () => {
       parseInventory('products', { products: [product] }),
     )
     const products = inventorySnapshot(first.state.inventory)
+    expect(products.products[0]?.isNew).toBe(1)
     expect(products.products[0]?.guarantee.start).toBe('2024-02-29')
     expect(products.products[0]?.price[0]?.value).toBe('0.10')
     first.commit('clearProtectedState', 'SIGNED_OUT')
     expect(first.state.inventory.products).toEqual([])
     expect(products.products).toHaveLength(1)
     expect(snapshot.orders).toHaveLength(1)
+  })
+
+  it('preserves numeric new/used flags and rejects missing or malformed conditions', () => {
+    for (const isNew of [0, 1]) {
+      expect(
+        parseInventory('products', { products: [{ ...product, isNew }] })
+          .products[0]?.isNew,
+      ).toBe(isNew)
+    }
+    for (const isNew of [undefined, null, true, false, '0', '1', -1, 2]) {
+      expect(() =>
+        parseInventory('products', { products: [{ ...product, isNew }] }),
+      ).toThrow('Invalid product condition')
+    }
   })
 
   it('discards responses after invalidation, even if transport ignores abort', async () => {

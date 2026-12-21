@@ -64,6 +64,14 @@ export async function checkProducts({
         await expect(tab.locator('h1')).toContainText(`/ ${all.length}`)
         await expect(select).toHaveAccessibleName('Тип')
         await expect(scroll).toHaveAccessibleName('Список продуктов')
+        assert.ok(!html.includes('Таблицу можно прокручивать'))
+        await expect(tab.locator('.scroll-hint')).toHaveCount(0)
+        assert.equal(
+          await tab
+            .locator('.products-header')
+            .evaluate((element) => getComputedStyle(element).marginBlockEnd),
+          '24px',
+        )
       },
     )
     await check(
@@ -112,6 +120,13 @@ export async function checkProducts({
         } finally {
           tab.off('request', count)
         }
+        for (const product of all) {
+          await expect(
+            tab
+              .locator(`[data-product-id="${product.id}"]`)
+              .getByTestId('product-condition'),
+          ).toHaveText(product.isNew === 1 ? 'Новый' : 'Б/У')
+        }
         const first = rows.first()
         await expect(first.getByTestId('product-title')).toHaveText(
           all[0].title,
@@ -143,6 +158,18 @@ export async function checkProducts({
             await tab.getByTestId('product-title').allTextContents(),
             titles,
           )
+          const labels = {
+            ru: ['Б/У', 'Новый'],
+            en: ['Used', 'New'],
+            uk: ['Вживаний', 'Новий'],
+          }[locale]
+          for (const product of all) {
+            await expect(
+              tab
+                .locator(`[data-product-id="${product.id}"]`)
+                .getByTestId('product-condition'),
+            ).toHaveText(labels[product.isNew])
+          }
           const warranty = rows.first().locator('time').first()
           assert.equal(
             await warranty.getAttribute('datetime'),
@@ -174,6 +201,12 @@ export async function checkProducts({
             (element) => element.scrollWidth > element.clientWidth,
           ),
           true,
+        )
+        assert.equal(
+          await tab
+            .locator('.products-header')
+            .evaluate((element) => getComputedStyle(element).marginBlockEnd),
+          '24px',
         )
         await select.focus()
         await tab.keyboard.press('Tab')

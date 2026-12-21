@@ -15,6 +15,7 @@ const summary = {
 const product = {
   id: 7,
   title: 'Product',
+  isNew: 0,
   type: 'Monitors',
   order: 1,
   orderTitle: 'Order',
@@ -57,6 +58,7 @@ describe('order detail snapshot', () => {
   it('allowlists exact public data and supports empty orders', () => {
     const parsed = parseOrderDetail(body, 1)
     expect(parsed.products[0]?.serialNumber).toBe(1234)
+    expect(parsed.products[0]?.isNew).toBe(0)
     expect(parsed.totals.UAH).toBe('99999999999999.99')
     expect(parsed.products[0]?.guarantee.start).toBe('2024-02-29')
     expect(JSON.stringify(parsed)).not.toContain('private')
@@ -74,6 +76,10 @@ describe('order detail snapshot', () => {
       { ...summary, productCount: 0, products: [product] },
       { ...summary, productCount: 2, products: [product, product] },
       { ...summary, products: [{ ...product, serialNumber: '1234' }] },
+      ...[undefined, null, true, false, '1', 2, -1].map((isNew) => ({
+        ...summary,
+        products: [{ ...product, isNew }],
+      })),
       {
         ...summary,
         products: [{ ...product, price: [{ value: 0.1, symbol: 'USD' }] }],

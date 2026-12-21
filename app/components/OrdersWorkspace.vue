@@ -312,7 +312,7 @@ defineExpose({ clear })
 
 <style scoped>
 .orders-title {
-  margin-block-end: 3rem;
+  margin-block-end: 1.5rem;
   font-weight: 700;
   color: #34454e;
 }

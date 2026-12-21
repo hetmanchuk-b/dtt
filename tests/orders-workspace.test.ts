@@ -87,6 +87,53 @@ function setup() {
   }
 }
 describe('Orders workspace', () => {
+  it('shows both product conditions in opened details and translates them without changing titles', async () => {
+    const { wrapper, store, raw } = setup()
+    raw.mockResolvedValueOnce({
+      status: 200,
+      _data: {
+        order: {
+          ...first,
+          productCount: 2,
+          products: [0, 1].map((isNew) => ({
+            id: isNew + 1,
+            title: `Product ${isNew}`,
+            isNew,
+            type: 'Monitors',
+            order: 1,
+            orderTitle: first.title,
+            serialNumber: isNew + 100,
+            guarantee: { start: '2024-02-29', end: '2030-01-01' },
+            price: [
+              { value: '0.00', symbol: 'USD' },
+              { value: '0.00', symbol: 'UAH' },
+            ],
+          })),
+        },
+      },
+    } as never)
+    await wrapper.get('[data-order-id="1"] .order-select').trigger('click')
+    await flushPromises()
+    for (const [locale, used, fresh] of [
+      ['ru', 'Б/У', 'Новый'],
+      ['en', 'Used', 'New'],
+      ['uk', 'Вживаний', 'Новий'],
+    ]) {
+      store.commit('patchPreferences', { locale })
+      await nextTick()
+      const panel = wrapper.get('[data-testid="order-details"]')
+      expect(
+        panel
+          .findAll('[data-testid="product-condition"]')
+          .map((node) => node.text()),
+      ).toEqual([used, fresh])
+      expect(panel.findAll('h3').map((node) => node.text())).toEqual([
+        'Product 0',
+        'Product 1',
+      ])
+      expect(panel.text()).toContain('SN-100')
+    }
+  })
   it('keeps selected outgoing details while disabling old mutation actions', async () => {
     const { wrapper, store, raw } = setup()
     await wrapper.find('[data-order-id="1"] .order-select').trigger('click')
