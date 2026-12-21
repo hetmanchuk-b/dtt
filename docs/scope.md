@@ -115,11 +115,12 @@ within the agreed scope. These are not additional product features.
 
 ## Default navigation and clock
 
-- Navigate to Orders after a successful login by default. The requested
+- Navigate to Orders after a successful login by default. The
   [pre-Stage-10 follow-up](implementation-plan/pre-stage-10-refinements.md#4-link-a-product-to-its-order)
-  adds returning to a shared selected-order query after login, if straightforward
-  to integrate: accept only validated internal Orders/order-ID intent, never an
-  arbitrary external redirect. This addition is recorded, not yet implemented.
+  adds returning to a shared selected-order query after login: accept only a
+  validated scalar order ID for an internal Orders destination, never an arbitrary
+  external redirect. Task B is implemented/verified locally; publication and
+  hosted verification remain separate. Explicit UI logout opens plain login.
 - Display the browser's local time using a 24-hour clock.
 
 ## Active tab counter

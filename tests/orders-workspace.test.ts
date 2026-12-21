@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, reactive } from 'vue'
+import type { LocationQuery } from 'vue-router'
+import type { InitialOrderSelection } from '../app/inventory/order-detail'
 import OrdersWorkspace from '../app/components/OrdersWorkspace.vue'
 import { createAppStore } from '../app/store'
 import { parseInventory } from '../app/inventory/state'
@@ -32,7 +34,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
-function setup() {
+function setup(
+  query: LocationQuery = {},
+  initialSelection?: InitialOrderSelection,
+) {
   const store = createAppStore()
   store.commit('patchSession', { status: 'authenticated' })
   store.commit(
@@ -60,6 +65,14 @@ function setup() {
       order: { ...(path.endsWith('/1') ? first : second), products: [] },
     },
   }))
+  const route = reactive({ path: '/orders', query, hash: '' })
+  const navigate = vi.fn(async (to: { query: LocationQuery }) => {
+    route.query = to.query
+    await nextTick()
+  })
+  const router = { push: navigate, replace: navigate }
+  vi.stubGlobal('useRoute', () => route)
+  vi.stubGlobal('useRouter', () => router)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useNuxtApp', () => ({
     $store: store,
@@ -74,10 +87,15 @@ function setup() {
     },
   }))
   vi.stubGlobal('useRequestFetch', () => ({ raw }))
-  const wrapper = mount(OrdersWorkspace, { attachTo: document.body })
+  const wrapper = mount(OrdersWorkspace, {
+    attachTo: document.body,
+    props: { initialSelection },
+  })
   wrappers.push(wrapper)
   return {
     wrapper,
+    route,
+    router,
     store,
     raw,
     load,
@@ -87,6 +105,101 @@ function setup() {
   }
 }
 describe('Orders workspace', () => {
+  it('opens initial query intent, switches and closes through URL without dropping other query or hash', async () => {
+    const { wrapper, route, router, raw } = setup({ order: '1', keep: 'yes' })
+    route.hash = '#details'
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      first.title,
+    )
+    await wrapper.get('[data-order-id="2"] .order-select').trigger('click')
+    await flushPromises()
+    expect(router.push).toHaveBeenCalledWith({
+      path: '/orders',
+      query: { order: '2', keep: 'yes' },
+      hash: '#details',
+    })
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      second.title,
+    )
+    await wrapper.get('.close-details').trigger('click')
+    await flushPromises()
+    expect(route.query).toEqual({ keep: 'yes' })
+    expect(route.hash).toBe('#details')
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+    const reads = raw.mock.calls.length
+    route.query = { order: '1', keep: 'yes' }
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      first.title,
+    )
+    expect(raw.mock.calls.length).toBeGreaterThan(reads)
+  })
+  it('hydrates server-loaded details without refetching or sharing the initial object', async () => {
+    const initial = {
+      id: 1,
+      status: 'ready' as const,
+      order: { ...first, products: [] },
+    }
+    const { wrapper, raw, route } = setup(
+      { order: '1' },
+      { state: initial, missing: false },
+    )
+    await flushPromises()
+    expect(raw).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      first.title,
+    )
+    route.query = {}
+    await flushPromises()
+    expect(initial.id).toBe(1)
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+  })
+  it('cleans invalid and SSR-missing selections without detail reads or repeated notices', async () => {
+    const invalid = setup({ order: ['1', '2'], keep: 'yes' })
+    await flushPromises()
+    expect(invalid.route.query).toEqual({ keep: 'yes' })
+    expect(invalid.raw).not.toHaveBeenCalled()
+    const missing = setup(
+      { order: '999', keep: 'yes' },
+      { state: { id: null, status: 'idle', order: null }, missing: true },
+    )
+    await flushPromises()
+    expect(missing.route.query).toEqual({ keep: 'yes' })
+    expect(missing.wrapper.text()).toContain('Приход больше недоступен.')
+    expect(missing.raw).not.toHaveBeenCalled()
+  })
+  it('discards delayed details after URL switch/close and clears missing selections with replace', async () => {
+    const { wrapper, route, raw, router } = setup()
+    let release!: (value: unknown) => void
+    raw.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve
+      }) as never,
+    )
+    route.query = { order: '1' }
+    await nextTick()
+    route.query = { order: '2' }
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      second.title,
+    )
+    release({ status: 200, _data: { order: { ...first, products: [] } } })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="order-details"] h2').text()).toBe(
+      second.title,
+    )
+    raw.mockResolvedValueOnce({ status: 404, _data: {} } as never)
+    route.query = { order: '999', keep: 'yes' }
+    await flushPromises()
+    expect(router.replace).toHaveBeenCalledWith({
+      path: '/orders',
+      query: { keep: 'yes' },
+      hash: '',
+    })
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Приход больше недоступен.')
+  })
   it('shows both product conditions in opened details and translates them without changing titles', async () => {
     const { wrapper, store, raw } = setup()
     raw.mockResolvedValueOnce({

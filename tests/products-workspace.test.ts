@@ -77,7 +77,17 @@ function setup(
     $inventory: { load },
     $session: { onInvalidated: () => () => {} },
   }))
-  const wrapper = mount(ProductsWorkspace, { attachTo: document.body })
+  const wrapper = mount(ProductsWorkspace, {
+    attachTo: document.body,
+    global: {
+      stubs: {
+        NuxtLink: {
+          props: ['to', 'prefetch'],
+          template: '<a :href="to"><slot /></a>',
+        },
+      },
+    },
+  })
   wrappers.push(wrapper)
   return { store, storage, preferences, wrapper, load }
 }
@@ -189,7 +199,13 @@ describe('Products workspace and table', () => {
         .findAll('[data-testid="product-title"]')
         .map((node) => node.text()),
     ).toEqual(products.map((product) => product.title))
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.findAll('tbody a')).toHaveLength(products.length)
+    expect(wrapper.get('[data-product-id="1"] a').attributes('href')).toBe(
+      '/orders?order=4',
+    )
+    expect(wrapper.get('[data-product-id="1"] a').text()).toBe(
+      products[0]!.orderTitle,
+    )
     expect(wrapper.findAll('select')).toHaveLength(1)
   })
   it('filters locally, shows unambiguous counts and persists choices without API reads', async () => {

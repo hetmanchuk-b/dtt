@@ -1,10 +1,76 @@
 # Acceptance evidence
 
+## Pre-Stage-10 Task B related-order navigation
+
+Status: Implemented and verified locally on `codex/order-query-navigation`, based
+on main `c69cc95`. Not published/merged; no hosted Task B verification. Task A is
+already merged in PR #22. Tasks C–F and Stage 10 have not started.
+
+### Implemented
+
+- Native Products links open `/orders?order=<id>` with the corresponding details.
+  User open/switch/close actions push URL history, preserving unrelated query/hash.
+  Back/Forward, reload and pasted links recover the selection; authoritative
+  missing/deleted selections are replaced away with the existing translated notice.
+- Scalar canonical PostgreSQL integer validation rejects repeated, malformed,
+  noncanonical and out-of-range IDs. No credentials or copied order data in URLs.
+- Initial selected details use request-local AsyncData and the existing protected
+  API/public parser. SSR includes selected products, then hydrates without another
+  initial read. Captured session context, invalidation and AsyncData abort guards
+  prevent stale responses (including old 401s) from affecting a newer session.
+- Same-page Orders query/history navigation reuses the ready list. A shared
+  predicate keeps global navigation ownership and named loading middleware in
+  agreement; normal cross-page/wake/mutation refresh remains unchanged.
+- Anonymous selected links carry only `/login?order=ID`; login opens that internal
+  selected Orders URL. Ordinary login defaults to plain Orders, explicit UI logout
+  to plain login. External redirect/returnTo query values cannot control navigation.
+- No endpoint/schema/dependency changes, new mutations, general editing, auth
+  redesign or domain socket broadcast. Decision: [ADR 0010](adr/0010-query-based-order-selection.md).
+
+### Checks actually run
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**273 tests /
+  40 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
+  remains. Fourteen CRLF-only checkout artifacts were checked against Prettier and
+  normalized without unrelated tracked content changes.
+- Final full isolated production Chromium session harness passed. New helper
+  `scripts/check-order-navigation.mjs` verifies actual native middle-click and
+  keyboard links, selected SSR/reload, two concurrent independently selected SSR
+  pages, SPA open/switch/close Back/Forward, preserved query/hash, malformed and
+  missing IDs, and real login from clean contexts with validated/unsafe intent.
+- Selection/history still works while `/api/orders` is routed to 503: zero list
+  requests, all six rows retained. The existing session/inventory browser suite
+  also passed: delayed details across switch/close/navigation/logout, expiry,
+  SSR isolation, exact prices/dates, locales, focus/scrolling, socket lifecycle,
+  mutation reconciliation and shared reset/deletion races.
+- Unit regressions cover strict ID parsing, destination builders, navigation reuse,
+  query/initial detail hydration, missing/late responses, and initial 200/401 after
+  session A → B replacement even when transport ignores abort. Cancellation
+  removes listeners and suppresses outdated authentication side effects.
+- Independent review found a global navigation skip mismatch and initial-reader
+  session race; both fixed and covered. Final re-review reported no blockers.
+- Early browser iterations failed on preserved explicit logout behavior and helper
+  assumptions. Explicit logout now retains its plain login contract; helper tests
+  use Products and actual SPA history. Expected anonymous `/api/auth/session` 401
+  diagnostics use the existing scenario-scoped allowance, not a broad exemption.
+- Browser checks used the final build, an ephemeral production server and a random
+  schema on hostname-validated loopback PostgreSQL. Local `.env` URL was passed
+  only in process memory, never printed. No public data mutations/provider changes.
+- Rebuilt/recreated only the local Docker app with
+  `docker compose up --build -d --no-deps app`. Existing DB container/volume kept.
+  `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets` and `pnpm test:health`
+  passed against the fresh local production container.
+- Modern Web Guidance informed native link semantics and focus recovery.
+
+Publication/merge authorization is still required. Local Docker availability is
+not evidence of Render deployment or hosted acceptance of Task B.
+
 ## Pre-Stage-10 Task A presentation
 
-Status: Implemented and verified locally on `codex/presentation-refinements`,
-based on main `1b89815` (requirements PR #21). Not merged or deployed.
-Only Task A was authorized; Tasks B–F and Stage 10 have not started.
+Status: Implemented and verified locally, then merged as `c69cc95` (PR #22),
+based on requirements PR #21. Local Docker was rebuilt after merge; public
+Task A deployment was not independently verified. Checks below are historical
+Task A evidence; current Task B evidence is recorded above.
 
 ### Implemented
 

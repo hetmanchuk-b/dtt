@@ -10,6 +10,7 @@ import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import { checkInventorySsr } from './check-ssr.mjs'
 import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
+import { checkOrderNavigation } from './check-order-navigation.mjs'
 import { checkProducts } from './check-products.mjs'
 import { checkInventoryRefresh } from './check-inventory-refresh.mjs'
 import { checkOverview } from './check-overview.mjs'
@@ -339,6 +340,13 @@ try {
     clientErrors,
   })
   await checkOrders({
+    browser,
+    origin,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
+  })
+  await checkOrderNavigation({
     browser,
     origin,
     cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,

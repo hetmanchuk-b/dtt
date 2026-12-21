@@ -1,6 +1,7 @@
 import { createSessionController } from '~/session/controller'
 import { createBrowserSession } from '~/session/browser'
 import { withSessionDeadline } from '~/session/deadline'
+import { loginForOrders, ordersAfterLogin } from '~/inventory/order-selection'
 
 export default defineNuxtPlugin({
   name: 'session',
@@ -43,12 +44,17 @@ export default defineNuxtPlugin({
               store.state.session.status === 'anonymous' &&
               route.meta.requiresAuth === true
             )
-              void navigateTo('/login', { replace: true })
+              void navigateTo(
+                store.state.session.notice === 'SIGNED_OUT'
+                  ? '/login'
+                  : loginForOrders(route),
+                { replace: true },
+              )
             if (
               store.state.session.status === 'authenticated' &&
               route.name === 'login'
             )
-              void navigateTo('/orders', { replace: true })
+              void navigateTo(ordersAfterLogin(route.query), { replace: true })
           },
         )
         session.start(createBrowserSession(window, navigator))

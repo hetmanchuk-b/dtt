@@ -3,6 +3,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   ref,
   useId,
   useTemplateRef,
@@ -11,12 +12,14 @@ import {
 import {
   createOrderDetailController,
   createOrderDetailState,
+  type InitialOrderSelection,
 } from '~/inventory/order-detail'
 import {
   createOrderDeletionController,
   createOrderDeletionState,
 } from '~/inventory/order-deletion'
 import { withSessionDeadline } from '~/session/deadline'
+import { selectedOrderId, withoutOrder } from '~/inventory/order-selection'
 import { useAppI18n } from '~/composables/useAppI18n'
 import { useInventoryView } from '~/composables/useInventoryView'
 import InventoryContent from './InventoryContent.vue'
@@ -24,15 +27,20 @@ import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
 import OrderDeleteDialog from './OrderDeleteDialog.vue'
 
+const props = defineProps<{ initialSelection?: InitialOrderSelection }>()
+const route = useRoute()
+const router = useRouter()
 const { $store, $inventory, $session } = useNuxtApp()
 const { message } = useAppI18n()
 const request = useRequestFetch()
 const { inventory, leaving } = useInventoryView()
 const orders = computed(() => inventory.value.orders)
-const detail = ref(createOrderDetailState())
+const detail = ref(props.initialSelection?.state ?? createOrderDetailState())
 const deletion = ref(createOrderDeletionState())
 const selectedTitle = ref('')
-const notice = ref<string | null>(null)
+const notice = ref<string | null>(
+  props.initialSelection?.missing ? 'ORDER_REMOVED' : null,
+)
 const refreshError = ref(false)
 const refreshing = ref(false)
 const heading = useTemplateRef('heading')
@@ -73,22 +81,24 @@ function clear() {
 }
 async function close() {
   if (leaving.value) return
-  const id = detail.value.id
-  clearDetails()
-  await nextTick()
-  if (alive && (id === null || !list.value?.focusOrder(id)))
-    heading.value?.focus()
+  await router.push(withoutOrder(route))
+}
+function removeSelection(id: number) {
+  if (!leaving.value && selectedOrderId(route.query.order) === id)
+    void router.replace(withoutOrder(route))
 }
 const controller = createOrderDetailController({
+  initial: detail.value,
   authenticated: () => $store.state.session.status === 'authenticated',
   replace: (state) => {
     if (alive) detail.value = state
   },
   unauthenticated: () => $session.unauthenticated(),
-  missing: () => {
+  missing: (id) => {
     if (leaving.value) return
     notice.value = 'ORDER_REMOVED'
     if (panel.value?.containsFocus()) heading.value?.focus()
+    removeSelection(id)
     void $inventory.load('orders')
   },
   send: (id, signal) => send(id, 'GET', signal),
@@ -121,7 +131,10 @@ const removal = createOrderDeletionController({
   reconcile,
   removed: (id, outcome) => {
     notice.value = outcome === 'deleted' ? 'ORDER_DELETED' : 'ORDER_REMOVED'
-    if (detail.value.id === id) clearDetails()
+    if (detail.value.id === id) {
+      clearDetails()
+      removeSelection(id)
+    }
     $inventory.removeOrder(id)
     void reconcile()
   },
@@ -129,13 +142,58 @@ const removal = createOrderDeletionController({
 })
 async function select(id: number) {
   if (leaving.value) return
+  if (selectedOrderId(route.query.order) === id) {
+    panel.value?.focus()
+    return
+  }
+  await router.push({
+    path: route.path,
+    query: { ...route.query, order: String(id) },
+    hash: route.hash,
+  })
+}
+async function syncSelection(initial = false) {
+  if (leaving.value || $store.state.session.status !== 'authenticated') return
+  const id = selectedOrderId(route.query.order)
+  const previous = detail.value.id
+  if (id === null) {
+    clearDetails()
+    if (Object.hasOwn(route.query, 'order'))
+      void router.replace(withoutOrder(route))
+    await nextTick()
+    if (alive && previous !== null && !list.value?.focusOrder(previous))
+      heading.value?.focus()
+    return
+  }
+  if (initial && props.initialSelection?.missing) {
+    removeSelection(id)
+    return
+  }
   notice.value = null
   selectedTitle.value =
     orders.value.find((order) => order.id === id)?.title ?? ''
-  void controller.load(id)
+  if (!initial || detail.value.id !== id) void controller.load(id)
   await nextTick()
-  if (alive && detail.value.id === id) panel.value?.focus()
+  if (
+    alive &&
+    !leaving.value &&
+    selectedOrderId(route.query.order) === id &&
+    detail.value.id === id
+  )
+    panel.value?.focus()
 }
+let mounted = false
+watch(
+  () => route.query.order,
+  () => {
+    if (mounted) void syncSelection()
+  },
+  { flush: 'sync' },
+)
+onMounted(() => {
+  mounted = true
+  void syncSelection(true)
+})
 function openDelete(id: number, event: MouseEvent) {
   if (leaving.value) return
   notice.value = null
@@ -224,6 +282,7 @@ watch(
     if (!selected) {
       if (panel.value?.containsFocus()) heading.value?.focus()
       clearDetails()
+      removeSelection(id)
       notice.value = 'ORDER_REMOVED'
     } else {
       selectedTitle.value = selected.title
