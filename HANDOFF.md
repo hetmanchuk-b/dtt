@@ -2,16 +2,58 @@
 
 ## Current state
 
-**Stages 1–9 acceptance is complete. Stages 1–8, smooth inventory refresh,
-Tasks 9.1–9.2 and the Task 9.3 HEAD fix are merged. The final Stage 9 monitoring
-evidence documentation PR is not yet merged. Stage 10 has not started.**
+**Stages 1–9 and the final monitoring evidence are verified and merged for the
+previous scope. Stage 10 has not started. The user requested eight follow-ups
+before Stage 10; they are recorded only, not implemented.**
 Public application: <https://dzencode-tt.onrender.com>.
 Communicate in Russian; docs are English.
 
-Current branch: `codex/monitoring-acceptance`, based on main `9d7e1bf` (PR #19
-HEAD-health fix merged). Initial tree was clean; the HEAD-fix task branch was
-removed locally/remotely after merge. User operates provider accounts; no account
-access, database URL or JWT secret was supplied to the assistant.
+Current branch: `codex/docs-pre-stage-10-changes`, based on main `298b3d5`
+(PR #20 final monitoring evidence merged). Initial tree was clean; the previous
+task branch was removed locally/remotely after merge. User operates provider
+accounts; no account access, database URL or JWT secret was supplied to the assistant.
+
+## Recorded pre-Stage-10 requests
+
+Canonical list: `docs/implementation-plan/pre-stage-10-refinements.md`, preserving
+all eight numbers from the user's latest message. The earlier three-item list is
+superseded. Current request authorizes documentation, not implementation.
+
+1. Remove Products' visible scrolling hint; retain the displayed/total count.
+2. Reduce the gap directly below Orders/Products page headings, before the
+   content underneath. User clarified the target; choose smaller values visually.
+3. Confirmed: product trash actions in Products and opened-order contents, with
+   confirmation. Deleting the last product leaves its order empty, not deleted.
+4. User requested shareable query-based selection: proposed `/orders?order=<id>`.
+   Product links use it; opening/closing/reload/Back/Forward must match the URL.
+   User accepted post-login return if straightforward: validated internal Orders/
+   order-ID intent only; ordinary login still defaults to plain Orders. Revisit
+   with user if this requires broad auth restructuring.
+5. Investigate/fix the chart stutter on Overview → Products; cause unproven.
+6. Confirmed product modal in the opened order: title/type/serial/new-used/warranty
+   dates/independent USD+UAH prices. Existing types only; no uploads, standard image.
+   All listed fields required; manual title/serial, selected existing type, New
+   default, empty prices/warranty dates, zero prices allowed, negatives rejected.
+   Order context is fixed; after creation stay there with the list refreshed.
+7. Confirmed order modal via heading plus: required title, optional description,
+   automatic ID; current date by default with manual **day-only** choice (no time).
+   Immediately open the created order using item 4's URL contract.
+8. User clarified: show existing new/used status for every product wherever
+   products are displayed, including Products and opened-order contents. Reuse
+   `products.is_new`. Creation-form condition defaults to New. Existing product
+   flag editing is not confirmed. Visible status can ship with presentation work.
+
+Order/product creation and individual product deletion explicitly expand the old
+scope exclusions. General editing/search/specification filter remain excluded.
+Scope and plan index reflect this; the historical Stage 5 restrictions have a
+follow-up pointer. No application, schema, endpoint, dependencies or deployment
+changed. Suggested task boundaries/dependencies are in the canonical plan; no
+implementation or Stage 10 work was started.
+
+Documentation checks: initial targeted Prettier checks for all five changed/new
+Markdown files and `git diff --check` passed. Follow-up clarification checks cover
+this handoff, the canonical follow-up plan and the scope navigation amendment. No implementation suites were run for this
+requirements-only task.
 
 ## Task 9.3 monitoring outcome
 
@@ -31,9 +73,8 @@ access, database URL or JWT secret was supplied to the assistant.
   local production test:health/ssr/socket/secrets. They cover unreachable-DB
   GET/HEAD health and no active-tab count change. Existing sourcemap warning
   remains. These suites were not rerun for this documentation-only finalization.
-- This branch updates acceptance, stage/index, deployment guide, README and stale
-  scope status only. Targeted Prettier checks for all seven changed Markdown files
-  and `git diff --check` passed; no implementation gates were rerun. Evidence:
+- The merged Stage 9 evidence updated documentation only; its targeted Prettier/
+  diff checks passed. Evidence:
   `docs/acceptance.md#task-93-monitoring-and-head-health-compatibility`.
 
 ## Hosted implementation and evidence baseline
@@ -59,11 +100,14 @@ access, database URL or JWT secret was supplied to the assistant.
 
 ## Next action / boundaries
 
-- Review/merge the final monitoring evidence PR only with user authorization.
-  After confirmed merge, update main and remove local/remote task branches.
-- Then wait for a new Stage 10 request: final README, clean-checkout reproduction,
-  repository/deployed-version consistency and final handoff. Do not start it from
-  this status confirmation alone. Stage 9 acceptance is distinct from PR merge.
+- Spacing, visibility, deletion UX and creation fields/defaults/day-only entry/
+  post-create behavior and query-based selection are clarified. User accepted a
+  straightforward, narrowly validated post-login return; no broader redirect or
+  auth redesign is authorized.
+  Wait for a separate bounded implementation request. Do not start Stage 10.
+- Publish/merge this documentation branch only when authorized. Resolve the
+  follow-ups or obtain explicit deferrals before the Stage 10 final README/
+  clean-start gate. Prior Stage 9 evidence does not certify the expanded scope.
 - Keep all hosting Free; never request secrets in chat or simulate monitoring
   downtime by stopping the public app. Current quotas/limits are documented in
   `docs/deployment.md`; actual account usage/payment details were not exported.

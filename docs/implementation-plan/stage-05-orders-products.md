@@ -19,6 +19,14 @@ history or functional scope. See
 [follow-up evidence](../acceptance.md#smooth-inventory-refresh-follow-up) and
 [ADR 0007](../adr/0007-client-mutations-and-inventory-reconciliation.md#user-requested-smooth-inventory-refresh).
 
+## Later pre-Stage-10 scope additions
+
+The user subsequently requested order/product creation, individual product
+removal, related-order links and other refinements in the
+[eight-item follow-up plan](pre-stage-10-refinements.md). Those explicit requests
+supersede the relevant historical exclusions below, not the original Stage 5
+acceptance evidence. The follow-ups are recorded only, not implemented.
+
 ## Dependencies, boundaries and existing foundation
 
 - Stages 1–4 are complete locally. Reuse the authenticated layout, request-local
