@@ -1,9 +1,22 @@
 import { createServer } from 'node:http'
 import { readConfig } from './config.mjs'
 import { attachSockets } from './socket.mjs'
-import { closeDatabase } from '../server/database/client.mjs'
+import { closeDatabase, getDatabase } from '../server/database/client.mjs'
+import { prepareDatabase } from './prepare-database.mjs'
 
 const config = readConfig(process.env)
+
+if (config.prepareDatabase) {
+  try {
+    await prepareDatabase(getDatabase())
+    console.log('Database preparation complete')
+  } catch {
+    // Driver errors can contain credentials. Fail closed before opening HTTP.
+    console.error('Database preparation failed; HTTP server was not started')
+    await closeDatabase().catch(() => {})
+    process.exit(1)
+  }
+}
 
 const { listener } = await import('../.output/server/index.mjs')
 

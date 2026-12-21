@@ -1,5 +1,76 @@
 # Acceptance evidence
 
+## Task 9.1 deployment preparation
+
+Status: Implemented and verified locally on `codex/deployment-preparation`, based
+on main `a272de2` (Stage 9 plan / PR #16 merged). Not yet merged. This task
+prepares configuration only; no Render/Neon resources, public URL or monitoring
+were created. Tasks 9.2–9.3 still require separate user requests.
+
+### Implementation and decisions
+
+- `render.yaml` prepares one Free Docker web service, manual deploy triggering,
+  port 10000, DB-free health and server-only runtime secrets. The existing Docker
+  CMD/image layout already contains the migration/seed dependencies and remains
+  unchanged. No database, credentials or JWT secret are required during its build.
+- Exact `DATABASE_PREPARE_ON_START=true` opts hosted startup into the existing
+  locked/checksummed transactional migration runner followed by marker-guarded
+  initial seed, before importing Nitro/opening HTTP. Default/manual local startup
+  remains unchanged; ambiguous flag values are refused. No reset path is added.
+  Errors exit nonzero with one generic message and no healthy listener.
+- Redeploy preparation does not restore deletions, even an intentionally empty
+  domain, or clear sessions. Migration and seed transactions remain separate;
+  overlapping old/new versions still require backward-compatible migrations.
+  See [ADR 0009](adr/0009-opt-in-hosted-database-preparation.md).
+- [Deployment guide](deployment.md) records exact settings/user actions, direct
+  Neon connection/verified TLS rationale, free-tier/billing constraints, startup
+  and optional manual procedures, local checks and deferred hosted acceptance.
+  Official Render/Neon/pg sources were researched; account-specific quotas,
+  Blueprint validation, TLS and public proxy behavior are not claimed verified.
+
+### Checks actually run
+
+- Node 26.15.0 / pnpm 12.29.0. Frozen install, lint, format:check, typecheck,
+  **258 tests / 38 files**, production build and `git diff --check` passed.
+  Initial lint found import ordering in the new unit test; fixed before rerunning.
+  The existing `css.devSourcemap` deprecation remains. Initial format:check found
+  38 existing CRLF-only checkout artifacts; each was verified against Prettier and
+  normalized without tracked content changes. No dependency/lockfile changes.
+- New unit tests verify the strict opt-in/default flag, migration-before-seed
+  sequencing and propagation of migration/seed refusal. The new `test:deployment`
+  passed both as host Node production processes and against the final locally
+  built Docker image's default CMD on internal port 10000. It proves manual mode,
+  concurrent fresh initialization, retained mutations/empty domain/session rows,
+  failed migration/seed/connectivity with generic output and no listener, and
+  DB-free health when the connection is unavailable in manual mode.
+- Docker Desktop was initially stopped, then started successfully. `docker compose
+up -d db`, `docker compose build app` and `docker compose up -d app` passed;
+  the existing DB volume was preserved. The Docker build used no runtime secrets
+  or accessible build-time database. After explicit health readiness, local
+  production `test:ssr`, `test:socket` and `test:secrets` passed. Compose is left
+  running on localhost:3000; no ordinary application inventory was reset.
+- Existing isolated `test:db` and `test:api` passed, including migration/seed locks,
+  exact totals/cascade/rollback, auth/CSRF/revocation/expiry, restart and HTTPS-origin
+  cookie flags. Integration invocations supplied ignored local DATABASE_URL as
+  TEST_DATABASE_URL only within child process environments, without printing it.
+  All destructive checks used owned random schemas/containers and cleaned them up.
+- Independent read-only review found a P2 in the new harness: the health assertion
+  was inside an overly broad catch. Fixed by catching only fetch failures; host
+  and Docker startup suites passed again. Follow-up review found no remaining
+  concrete issues; reviewer did not run suites. No provider/auth failures occurred.
+
+### Remaining boundaries
+
+- No account access, provider provisioning, public deployment or monitoring was
+  attempted. The Blueprint was checked against official field documentation and
+  formatted locally, not validated/applied through Render's API or Dashboard.
+- Neon TLS/cold wake, actual free/account settings, public HTTPS/SSR/cookies,
+  WebSocket upgrades/reconnection and persistence across a hosted redeploy remain
+  Task 9.2. Monitoring setup/observation remains Task 9.3.
+- Browser session/realtime suites were not rerun for this server-startup-only
+  change; focused startup, existing DB/API and local SSR/socket/secret coverage
+  are the evidence for Task 9.1, not a new full browser or public quality gate.
+
 ## Smooth inventory refresh follow-up
 
 Status: Implemented and verified locally on `codex/smooth-inventory-refresh`, based

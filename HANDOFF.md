@@ -2,118 +2,81 @@
 
 ## Current state
 
-**Stages 1–8 and the user-requested smooth inventory refresh follow-up are
-implemented, verified locally and merged.** The follow-up is `045e2a8`
-([PR #15](https://github.com/hetmanchuk-b/dtt/pull/15)); local main matches
-origin/main and the follow-up task branch is absent locally and remotely.
-Stages 9–10 and public deployment have not started. Communicate in Russian;
-docs are English.
+**Stages 1–8 and the smooth inventory refresh follow-up are implemented, verified
+locally and merged. Task 9.1 is implemented and verified locally; not yet merged.**
+Tasks 9.2–9.3, public deployment/monitoring and Stage 10 have not started.
+Communicate in Russian; docs are English.
 
-Current documentation branch: `codex/docs-stage-9-plan`, based on main `045e2a8`;
-initial tree was clean. The user approved recording Stage 9 as three sequential
-tasks: 9.1 preparation, 9.2 publication/hosted verification, 9.3 monitoring and
-acceptance. This is planning only, not authorization to execute Stage 9.
-Current implementation evidence:
-`docs/acceptance.md#smooth-inventory-refresh-follow-up`; decision: ADR 0007's
-user-requested smooth-refresh section. Scope remains `docs/scope.md`.
+Current branch: `codex/deployment-preparation`, based on main `a272de2` (Stage 9
+plan / PR #16 merged). Initial tree was clean. Smooth refresh is merged as
+`045e2a8` (PR #15); its task branch was removed. Stage 9 follows **9.1 → 9.2 →
+9.3**, each with a separate branch/PR and user request. The current user authorized
+9.1 only, not service provisioning or public deployment.
 
-## Implemented behavior
+## Task 9.1 implemented
 
-- Ordinary wake refresh retains the ready list/chart, filter, table DOM/focus/scroll.
-  Optional public activity metadata is separate from the displayed ready resource.
-  A quiet RU/EN/UK status appears after 200ms of continuous pending work; fast
-  reads do not flash a full loader. Failed refresh keeps data with a visible
-  may-be-outdated warning/GET Retry and safe focus repair. No duplicate mutation
-  reconciliation warnings; no initial/reset/401 data-retention change.
-- Client navigation stages a single bounded response. Nuxt **global middleware**
-  establishes exact object identity before named session/inventory awaits, even
-  when session is unknown. Intent alone does not fetch/publish protected data;
-  load/commit still authenticate. Late old middleware cannot reclaim a newer key.
-  Matching successful afterEach commits; cancelled stages are discarded, pre-hide
-  stages invalidated, interrupted reads resumed rather than left permanently busy.
-- Wake resolves the pending destination instead of the intentionally old committed
-  resource. One in-flight/prepared navigation operation coalesces overlap; a new
-  hidden→visible generation still requires fresh data. Revision/abort/clear guards
-  prevent stale GETs/stages from surviving mutations, logout, expiry or reset.
-- `useInventoryView` scopes an outgoing presentation through Nuxt's out-in leave,
-  then discards it on unmount/session invalidation/changed expiry. Workspaces pass
-  that same view to their slot/readiness boundary. No persistent per-page cache,
-  TTL, KeepAlive, inventory storage, polling or domain sockets.
-- Orders' old page-level leave-clear caused details to disappear; replaced with a
-  workspace departure lock that invalidates detail/mutation intent without blanking
-  the outgoing presentation. Selection/delete/detail retry/close/Escape are blocked
-  during leave; only matching failed departure unlocks. Successful background detail
-  validation retains its content; initial/failed/missing/auth-invalid paths stay
-  explicit. Ready data callbacks do not mutate outgoing UI during disposal.
-- Product filter repair ignores pending/error metadata and frozen outgoing views.
-  Restored missing-type intent remains a usable option until successful full data
-  repairs it. Exact independent prices, UTC/calendar semantics, SSR/hydration,
-  sessions, tab counter, lazy chart/map and reset uncertainty remain intact.
-
-## Tests and review
-
-- New controller/view/content tests cover staging/cancellation/revisions/auth,
-  unknown-session validation, resumed reads, no cross-resource publication, retained
-  DOM/focus, delay/timers/SSR, translations, stale warning/Retry, temporary outgoing
-  cleanup and departure controls. Detail/filter tests extended meaningfully.
-- New focused `scripts/check-inventory-refresh.mjs` is called from test:session:
-  held Orders→Products preserves rows/details without inserting blocking loaders;
-  wake/503/GET Retry retain exact table/focus/scroll with RU/EN/UK warning; cancelled
-  and newer same-resource navigation stay guarded; real-cookie unknown-session
-  history/programmatic recovery works; logout discards a held pre-logout response.
-- Old browser expectations changed only where intentional: normal wake keeps the
-  chart/list; component-entry motion is tested after explicit initial/reset-style
-  invalidation. Reset follow-up failure and auth loss still require old data absent.
-  One late-map login fixture now awaits hydration; unknown-session testing uses
-  router navigation because that layout intentionally hides links.
-- Independent design advice covered staging/out-in scope. Code review found P1
-  unknown-session intent and P2 outgoing close/Escape gaps; fixed with unit/browser
-  regressions. Focused independent follow-up found no remaining defects; reviewers
-  did not run suites. A UI worker hit Codex usage limit; its retained patch was
-  reviewed/completed directly, with no provider switch or unrun-check claims.
+- Added `render.yaml`: one Free Docker web service, manual deploy trigger,
+  `0.0.0.0:10000`, `/api/health`, server-only runtime secrets. No extra Render DB,
+  persistent disk, paid job or separate service. Importing a Blueprint would start
+  a real initial deploy; that was not done.
+- Added strict, default-off `DATABASE_PREPARE_ON_START`. Render opts into `true`:
+  existing locked/checksummed migration runner and marker-guarded seed complete
+  before Nitro import/HTTP listen. Failure exits with a generic safe diagnostic.
+  Default/local Compose keeps manual preparation. Existing Docker CMD and image
+  layout already support this; no Dockerfile change was necessary.
+- Initialized inventory, including deliberately empty inventory, is never reset
+  by startup. Auth sessions remain untouched. Migrations/seed have separate
+  transactions; future schema changes must support overlapping old/new instances.
+- Added focused unit tests and `pnpm test:deployment` for real host/image startup,
+  concurrent initialization, retained mutations/empty data/sessions, failure before
+  HTTP, safe diagnostics and database-independent health in manual mode. Docker
+  mode uses the final image's CMD and internal port 10000, not a host substitute.
+- `docs/deployment.md` documents user/provider steps, variables, direct Neon URL
+  and verified TLS, free-tier/spend cautions, startup/manual operations and pending
+  hosted acceptance. ADR 0009 explains the explicit hosting-only exception to
+  ADR 0003's no-startup-preparation rule. README and stage/index are updated.
+- Existing one-service runtime, HttpOnly eight-hour JWT, exact money/dates,
+  request-local Vuex, active-tab-only sockets and DB-free health remain intact.
+  Previous smooth-refresh/list/chart/navigation guarantees remain unchanged.
 
 ## Checks actually run
 
 - Node 26.15.0 / pnpm 12.29.0. Frozen install, lint, format:check, typecheck,
-  **247 tests / 37 files**, production build and diff checks passed. Existing
-  css.devSourcemap deprecation remains. Seventeen CRLF-only checkout artifacts
-  were verified/normalized without tracked content changes; no line-ending policy,
-  dependency, lockfile, baseline, endpoint or database changes.
-- Final production Chromium test:session passed with strict console/runtime/
-  hydration collection and existing inventory/mutation/session/widget regressions.
-  Full isolated test:db, test:api and test:realtime passed (exact totals/cascade/
-  rollback/concurrency, auth/CSRF/revocation/expiry, real 101/heartbeat/restarts).
-  Child env used ignored local DATABASE_URL as TEST_DATABASE_URL without printing
-  credentials. Only owned random test schemas mutated/cleaned, never normal/public
-  inventory. All OSM tiles mocked; no real-provider requests.
-- Compose rebuilt/recreated local production with existing DB volume preserved.
-  An immediate SSR invocation failed before readiness was checked; after health
-  readiness, test:ssr/socket/secrets passed. Compose left running on localhost:3000.
-  Reload the browser to try the new bundle. No public deployment claim.
-- Inspected fresh OS-temp smooth-navigation and retained-stale-narrow PNGs: delayed
-  status and readable warning/Retry with old rows/details intact. Existing lazy
-  network gates passed. Historical Stage 8 evidence remains separate.
+  **258 tests / 38 files**, production build and diff checks passed. Initial lint
+  import-order issue in the new test was fixed. Existing css.devSourcemap warning
+  remains. Initial format warnings were 38 verified CRLF-only checkout artifacts;
+  normalized without tracked content changes. No dependency/lockfile changes.
+- `test:deployment` equivalent invocations passed both for host Node and the final
+  Docker image after the review fix. Existing isolated `test:db` and `test:api`
+  passed. Child env supplied ignored local DATABASE_URL as TEST_DATABASE_URL
+  without printing credentials. Only owned random test schemas/containers were
+  mutated and cleaned up, never the normal/public inventory.
+- Docker Desktop was initially stopped, then started. Compose DB startup, app
+  image build and app recreation passed with the existing DB volume preserved.
+  After explicit health readiness, local production test:ssr/socket/secrets passed.
+  Compose is left running at http://localhost:3000. No public deployment claim.
+- Independent research checked official Render/Neon/pg documentation. Independent
+  read-only code review found a P2 test assertion swallowed by a broad catch;
+  fixed by catching only fetch errors, then reran host/image tests. Follow-up
+  review found no remaining concrete issues. Reviewers did not run suites.
+- Browser session/realtime suites were not rerun for this startup-only change.
+  Actual account settings, Render Blueprint API validation, Neon TLS and public
+  proxy/HTTPS/WebSocket behavior remain unverified, explicitly assigned to 9.2.
 
-## Stage 9 planning checks
-
-- Documentation only: recorded sequential tasks, dependencies and readiness gates
-  in the Stage 9 plan and linked the breakdown from the plan index.
-- Prettier checks for all three changed Markdown files and `git diff --check`
-  passed. Repository-wide `pnpm format:check` failed with warnings in 38 files
-  before formatting the changed documents; unrelated files were left untouched.
-- No implementation, provider provisioning, deployment or monitoring was started.
+Evidence: `docs/acceptance.md#task-91-deployment-preparation`.
+Historical implementation evidence remains in the earlier acceptance sections.
 
 ## Next action / boundaries
 
-- Review/merge the documentation-only Stage 9 breakdown when authorized. Stage 9
-  remains not started. Wait for a separate user request for Task 9.1; then follow
-  9.1 → 9.2 → 9.3 with a separate branch/PR for each task, starting the next only
-  after the previous task is merged. See `docs/implementation-plan/stage-09-deployment.md`.
-- Browser scope stays Chromium desktop/390px with existing keyboard/reduced-motion
-  checks, not Firefox/WebKit/screen-reader/full WCAG. Public HTTPS/proxy/free hosts/
-  monitoring are Stage 9; clean README startup/video/final handoff are Stage 10.
-- Preserve one committed inventory resource, PostgreSQL authority, request-local
-  Vuex/explicit hydration, exact money/dates, FK transactions, HttpOnly eight-hour
-  JWT/server validation, active-tab-only Socket.io and free-hosting constraints.
+- Review the Task 9.1 branch/PR and merge only with user authorization. After a
+  confirmed merge, update main and remove local/remote task branches. Then wait
+  for a separate request for 9.2; do not create Render/Neon resources automatically.
+- Task 9.2 needs user account/GitHub access and provider-side secret entry; never
+  request credentials in chat. Confirm Free plans/current quotas/no-overage
+  settings before provisioning. If payment information is required, stop to ask.
+- Task 9.2 verifies public URL, Neon TLS/cold wake, HTTPS cookies/SSR/REST/WSS,
+  reconnect and redeploy persistence. Task 9.3 configures/observes monitoring;
+  Stage 10 handles clean README reproduction/video/final handoff.
 - Local stack: http://localhost:3000/login; host DB localhost:5433, Compose db:5432.
-  Secrets stay in ignored `.env`. Shutdown: `docker compose down`, never `-v`.
+  Secrets stay in ignored `.env`. Ordinary shutdown: `docker compose down`,
+  never `-v`. Keep hosting strictly free; preserve existing user work.

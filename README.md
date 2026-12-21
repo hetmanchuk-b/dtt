@@ -19,6 +19,9 @@ revision-guarded inventory reconciliation. The authenticated active-tab counter
 and local quality gate are complete; public deployment is pending.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
+Free-hosting configuration and procedures: [deployment guide](docs/deployment.md).
+Task 9.1 prepares Render/Neon deployment only; public publication and monitoring
+remain pending Tasks 9.2–9.3.
 
 ## Requirements and setup
 
@@ -76,7 +79,11 @@ include checksums. The command can be rerun safely.
 `pnpm db:seed` initializes **fresh** inventory only: six orders, twenty products,
 three types, one empty order. A durable marker makes subsequent runs no-ops,
 including after intentional deletion of every order. Nonempty unmarked inventory
-is refused, not overwritten. Neither dev nor production startup seeds/migrates.
+is refused, not overwritten. Dev and default production startup do not prepare
+the database. The explicit hosting-only `DATABASE_PREPARE_ON_START=true` opt-in
+runs migrations and guarded initial seed before opening HTTP, failing closed on
+errors. It does not reset initialized inventory, even when empty. Local Compose
+keeps manual preparation. See [ADR 0009](docs/adr/0009-opt-in-hosted-database-preparation.md).
 
 `server/database/baseline.mjs` is the single baseline for initial seeding and the
 authenticated `POST /api/demo/reset`. It requires the session cookie, same-origin
@@ -124,6 +131,12 @@ named schema, forces its search_path, tests migrations/seed, constraints, exact
 currency totals, cascade, rollback, reset/delete concurrency and reconnect
 persistence, then drops only that schema. It does not delete volumes or reset the
 normal application inventory.
+
+`pnpm test:deployment` uses the same explicit local/isolated test URL and a built
+application to verify opted-in production initialization, concurrent starts,
+retention across restarts and fail-closed startup. Set `TEST_DEPLOYMENT_IMAGE` to
+the local production image ID to run the same checks against its default Docker
+CMD on internal port 10000. See the [deployment guide](docs/deployment.md#local-verification).
 
 With the same explicit test URL and a completed local `pnpm build`, run
 `pnpm test:api`. It creates its own random schema and production process on an
