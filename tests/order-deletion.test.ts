@@ -212,6 +212,7 @@ describe('confirmed order deletion lifecycle', () => {
             {
               id: 7,
               title: 'Owned product',
+              isNew: 1,
               type: 'Monitors',
               order: 1,
               orderTitle: order.title,

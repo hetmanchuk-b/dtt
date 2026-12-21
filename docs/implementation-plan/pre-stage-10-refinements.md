@@ -1,9 +1,10 @@
 # User-requested refinements before Stage 10
 
-Status: Requirements recorded only. None of the eight items below is implemented
-or verified as part of this documentation task. Stage 10 remains not started.
-Start implementation only after a separate user request; use bounded tasks/PRs
-and preserve existing work.
+Status: Task A (items 1–2 and item 8's status visibility) is implemented and
+verified locally on `codex/presentation-refinements`; not merged or deployed.
+Documentation was merged in PR #21. Tasks B–F remain recorded, not implemented.
+Stage 10 remains not started. The user authorized Task A separately; request each
+following bounded implementation task and preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
 Keep the original numbering for follow-up discussions. These changes extend the
@@ -112,8 +113,12 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 
 ## Suggested task boundaries and dependencies
 
-- **A — Presentation:** items 1–2 and confirmed item 8 status visibility. The
-  spacing target is clarified; choose values/presentation during visual checks.
+- **A — Presentation (verified locally; merge/publication pending):** items 1–2
+  and confirmed item 8 status visibility. Removed the scrolling hint while keeping
+  counts and the named keyboard-scrollable region; reduced both heading bottom
+  margins from 3rem to 1.5rem. Shared localized text badges show the existing
+  numeric `isNew` flag in Products and opened-order contents. No flag editing.
+  See [acceptance evidence](../acceptance.md#pre-stage-10-task-a-presentation).
 - **B — Related-order navigation:** item 4; query-based shared selection and
   narrow post-login return are agreed, conditional on straightforward integration.
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.

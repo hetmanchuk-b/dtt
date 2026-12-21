@@ -4,6 +4,7 @@ import { placeholderPhoto } from '../../shared/product-photo.mjs'
 import type { OrderDetailState } from '~/inventory/order-detail'
 import { useAppI18n } from '~/composables/useAppI18n'
 import OrderDates from './OrderDates.vue'
+import ProductCondition from './ProductCondition.vue'
 const props = defineProps<{
   state: OrderDetailState
   title: string
@@ -94,7 +95,10 @@ defineExpose({
           <img :src="placeholderPhoto" width="48" height="40" alt="" />
           <div>
             <h3 class="h6 mb-1">{{ product.title }}</h3>
-            <span class="serial-number">SN-{{ product.serialNumber }}</span>
+            <div class="product-metadata">
+              <span class="serial-number">SN-{{ product.serialNumber }}</span>
+              <ProductCondition :is-new="product.isNew" />
+            </div>
           </div>
           <span class="product-type">{{ product.type }}</span>
         </li>
@@ -148,6 +152,12 @@ defineExpose({
 .detail-product h3 {
   overflow-wrap: anywhere;
   line-height: 1.5;
+}
+.product-metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
 }
 .serial-number,
 .product-type {

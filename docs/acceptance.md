@@ -1,5 +1,59 @@
 # Acceptance evidence
 
+## Pre-Stage-10 Task A presentation
+
+Status: Implemented and verified locally on `codex/presentation-refinements`,
+based on main `1b89815` (requirements PR #21). Not merged or deployed.
+Only Task A was authorized; Tasks B–F and Stage 10 have not started.
+
+### Implemented
+
+- Removed the Products scrolling hint, its unused localized strings and the
+  description reference. Kept filtered/total counts, the caption-named focusable
+  scroll region, focus outline, horizontal scrolling and semantic table headers.
+- Reduced both page heading bottom margins from 3rem to 1.5rem (48 → 24px).
+  No heading top offset, horizontal gap or sidebar/layout redesign.
+- Shared `ProductCondition.vue` shows New/Used text badges, not color-only state,
+  in Products and opened-order product lists. RU: Новый / Б/У; EN: New / Used;
+  UK: Новий / Вживаний. Existing domain titles remain unchanged.
+- The API already returned numeric `isNew` from `products.is_new`; client parsing
+  previously discarded it. Retain/validate exact 0/1 in the allowlisted product
+  state and snapshots used for SSR/hydration/details. Missing, string, boolean or
+  out-of-range values are rejected rather than silently labeled Used.
+- No schema, API, authentication, dependencies, money/date semantics, sockets,
+  mutation permissions or demo baseline changed. Existing condition editing and
+  new product forms remain outside Task A.
+
+### Checks actually run
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**260 tests /
+  38 files**), `pnpm build` and `git diff --check` passed. Build retains the
+  pre-existing `css.devSourcemap` deprecation warning.
+- Initial full formatting check found fifteen CRLF-only checkout artifacts.
+  Confirmed each normalized file exactly matches Prettier output, then normalized
+  line endings without unrelated tracked content changes.
+- Extended production Chromium session harness passed against the fresh build:
+  strict hydration diagnostics, concurrent authenticated/anonymous SSR isolation,
+  condition labels matching API flags for every displayed product in RU/EN/UK,
+  absent hint in Products SSR/DOM, and computed 24px margins at desktop/narrow
+  widths. Existing keyboard focus/arrow scrolling, filtering, dates, exact prices,
+  details, session/socket, navigation, reset and deletion checks also passed.
+- Ran the session harness via a wrapper reading ignored local `.env`, validating
+  a loopback database hostname, then setting `TEST_DATABASE_URL` only in memory.
+  It used its own random PostgreSQL schema and ephemeral production server; no
+  public demo mutations or provider access.
+- Inspected desktop (1920×1080) and narrow (390×844) screenshots for Products and
+  opened Orders. Text badges are readable; narrow content stays within the page,
+  the table still scrolls, and order details remain below the list. Artifacts:
+  temporary `inventory-products-{desktop,narrow}.png`,
+  `inventory-orders-{open,narrow}.png` (not committed).
+- Modern Web Guidance informed preservation of semantic table naming, keyboard
+  access, visible textual state and scoped layout spacing.
+
+Public deployment and standalone `test:ssr` / `test:socket` / `test:secrets` were
+not rerun for Task A. The isolated session harness includes SSR/socket coverage;
+this does not certify publication of these local changes.
+
 ## Task 9.3 monitoring and HEAD health compatibility
 
 Status: Task 9.3 and Stage 9 acceptance completed using the local/hosted checks

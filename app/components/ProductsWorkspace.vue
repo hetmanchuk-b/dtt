@@ -103,7 +103,7 @@ function change(event: Event) {
   align-items: center;
   flex-wrap: wrap;
   gap: 1.5rem 3rem;
-  margin-block-end: 3rem;
+  margin-block-end: 1.5rem;
   color: #34454e;
 }
 .products-header h1 {
