@@ -8,6 +8,7 @@ import { io } from 'socket.io-client'
 import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo } from '../server/database/demo.mjs'
 import { checkSignedOutSsr } from './check-ssr.mjs'
+import { checkHealth } from './check-health.mjs'
 import {
   signSessionToken,
   sessionCookie,
@@ -512,7 +513,7 @@ try {
     await expectCount(a2, 3)
     await expectCount(b, 3)
     await request('/api/health')
-    await request('/api/health')
+    await checkHealth(origin)
     assert.equal(counts.get(b), 3)
     // An explicit reconnect is a replacement connection, not a second tab count.
     a2.disconnect()

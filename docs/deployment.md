@@ -219,6 +219,40 @@ Task 9.3 must configure and observe the agreed free monitoring interval separate
 Monitoring may reduce Render sleep but cannot guarantee uptime or bypass quotas;
 it must not keep Neon awake via database queries or count as an active tab.
 
+## UptimeRobot monitoring (Task 9.3)
+
+Create a Free HTTP(s)/Website monitor named `dzencode-tt health` for
+`https://dzencode-tt.onrender.com/api/health`, every **five minutes**, with email
+alerts. No authorization, cookies, custom headers or Socket.io client are needed.
+The consulted official Free page lists 50 monitors and five-minute checks, with
+no credit card required. Do not enable paid one-minute checks, SMS/call credits
+or add-ons. An additional monitor is not needed to resolve a failed request.
+
+UptimeRobot can send **HEAD**, not just GET. Both must return 200; GET returns
+`{"status":"ok"}` and HEAD has no body. The application has explicit GET and HEAD
+routes sharing the same lightweight handler. Neither queries PostgreSQL or opens
+a socket. A cold opted-in process start can still perform the separate startup
+preparation described above; this is not a database query on each health request.
+
+Verify the deployed revision, not just a browser GET:
+
+```bash
+# POSIX environment assignment; set TEST_APP_ORIGIN equivalently in other shells.
+TEST_APP_ORIGIN=https://dzencode-tt.onrender.com pnpm test:health
+```
+
+This read-only check uses no session and verifies GET/HEAD status, JSON media type,
+GET payload, empty HEAD body and absence of session cookies. If GET is 200 but
+HEAD is 404, the deployed version lacks the HEAD route: merge/deploy the fix and
+recheck. Creating a second monitor does not fix the route. A local passing check
+is not evidence that Render has deployed it or that UptimeRobot is Up.
+
+After redeploy, observe successful scheduled checks in UptimeRobot at the agreed
+interval and record Up/recovery and email-alert configuration as actually observed.
+Do not simulate downtime by stopping the public app or promise that monitoring
+prevents cold starts, maintenance or free-quota suspension. Keep Render/Neon and
+UptimeRobot usage within Free allowances.
+
 ## Official references
 
 - [Render Blueprint reference](https://render.com/docs/blueprint-spec)
@@ -232,3 +266,4 @@ it must not keep Neon awake via database queries or count as an active tab.
 - [Neon secure connections](https://neon.com/docs/connect/connect-securely)
 - [Neon pooling](https://neon.com/docs/connect/connection-pooling)
 - [node-postgres TLS](https://node-postgres.com/features/ssl)
+- [UptimeRobot Free](https://uptimerobot.com/free-uptime-monitoring/)

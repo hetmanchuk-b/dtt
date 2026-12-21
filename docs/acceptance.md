@@ -1,12 +1,65 @@
 # Acceptance evidence
 
+## Task 9.3 monitoring and HEAD health compatibility
+
+Status: In progress on `codex/monitoring-health-head`, based on main `15db007`
+(Task 9.2 / PR #18 merged). The health fix is implemented and verified locally,
+not yet merged/deployed. Stage 9 remains open until scheduled monitoring succeeds.
+
+### Failure and fix
+
+- The user created an UptimeRobot monitor and reported Down: HEAD request to
+  `https://dzencode-tt.onrender.com/api/health` returned 404 from North America.
+  Assistant public probes reproduced GET 200/ok and HEAD 404; browser GET success
+  had not covered the monitor's actual method. No provider-region outage inferred.
+- Added explicit `server/api/health.head.ts`, re-exporting the existing DB-free
+  GET handler. H3 suppresses the HEAD body; GET JSON behavior remains unchanged.
+  No DB/session/socket import, middleware bypass or catch-all method route added.
+- Added `pnpm test:health`, a public unauthenticated GET/HEAD contract check for
+  status/media type, GET payload, empty HEAD body and no Set-Cookie. The deployment
+  harness now invokes it on every ready process, including manual mode with an
+  unreachable DB; the API socket-count gate invokes it with three connected tabs.
+- Deployment/API guides and README now document HEAD monitoring, five-minute Free
+  setup, no authentication, recovery checks and limitations. A second monitor or
+  paid feature is not needed to fix missing HEAD routing.
+
+### Checks actually run
+
+- New `pnpm test:health` first failed against the previous local production build,
+  reproducing the regression before the route was added.
+- Node 26.15.0 / pnpm 12.29.0: frozen install, lint, format:check, typecheck,
+  **258 tests / 38 files**, production build and diff checks passed. Existing
+  css.devSourcemap deprecation remains. Seven existing CRLF-only checkout artifacts
+  were verified against HEAD/Prettier and normalized without tracked content
+  changes. No dependency/lockfile/database changes.
+- Updated isolated deployment checks passed as host production processes and
+  against the final Docker image, including DB-unavailable GET/HEAD health. Updated
+  isolated API checks passed, including health GET/HEAD without a tab-count change.
+  Local-only DATABASE_URL was supplied as TEST_DATABASE_URL within child env,
+  never printed. Only owned random schemas/containers were mutated/cleaned up.
+- Compose app image rebuilt/recreated with the existing DB volume preserved.
+  After health readiness, local `test:health`, `test:ssr`, `test:socket` and
+  `test:secrets` passed. No public inventory mutations or provider changes.
+
+### Pending provider evidence
+
+- Merge/redeploy the fix, verify public GET/HEAD 200 and observe UptimeRobot Up
+  and successful scheduled checks at the agreed five-minute interval. Confirm
+  monitor Free settings and email alerts without requesting provider credentials.
+- The monitor was reported Down; no recovery, successful scheduled check, alert
+  delivery or uninterrupted-availability claim is made from local results.
+- Free-tier quotas and limitations remain in the deployment guide. Monitoring is
+  process health, not database readiness; opted-in cold process startup still
+  performs its separate one-time database preparation.
+
 ## Task 9.2 hosted deployment verification
 
 Status: Hosted acceptance completed on `codex/hosted-deployment-verification`,
-based on main `df2e55a` (Task 9.1 / PR #17 merged); evidence PR merge pending.
+based on main `df2e55a` (Task 9.1 / PR #17 merged), then merged as `15db007`
+([PR #18](https://github.com/hetmanchuk-b/dtt/pull/18)).
 Acceptance combines assistant-run checks and explicitly attributed user-operated
 browser/redeploy checks. Public application:
-<https://dzencode-tt.onrender.com>. Task 9.3 monitoring has not started.
+<https://dzencode-tt.onrender.com>. Monitoring is recorded separately above.
 
 ### User-operated deployment and observations
 
@@ -73,8 +126,9 @@ browser/redeploy checks. Public application:
 - Free-tier quotas/limitations are documented in the deployment guide from official
   provider sources; actual account usage was not exported. Monitoring and stage
   acceptance in Task 9.3 must retain those limitations, not promise an SLA.
-- No monitoring configuration/observation, full hosted browser regression suite or
-  uninterrupted-availability claim. Do not start Task 9.3 automatically.
+- No monitoring configuration/observation or full hosted browser regression suite
+  was part of Task 9.2. No uninterrupted-availability claim is made; subsequent
+  user-authorized monitoring work is recorded in Task 9.3 above.
 
 ## Task 9.1 deployment preparation
 
