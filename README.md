@@ -16,12 +16,16 @@ Task 5.2 adds the semantic Products table with a persisted local type filter,
 explicit total/filtered counts and keyboard-usable scrolling. Task 5.3 adds
 confirmed order deletion with product cascade, uncertain-outcome recovery and
 revision-guarded inventory reconciliation. The authenticated active-tab counter
-and local quality gate are complete; public deployment is pending.
+and local quality gate are complete. The public application is deployed at
+<https://dzencode-tt.onrender.com> on Render Free with Neon Free PostgreSQL 18
+(both Frankfurt). Free-tier cold starts and usage limits apply; no uptime guarantee.
 
 Public demo credentials and endpoint/error contracts: [API guide](docs/api.md).
 Free-hosting configuration and procedures: [deployment guide](docs/deployment.md).
-Task 9.1 prepares Render/Neon deployment only; public publication and monitoring
-remain pending Tasks 9.2–9.3.
+Task 9.2 hosted acceptance combines automated SSR/cookie/WSS checks with
+user-confirmed deployment, mutation persistence and demo restore; see
+[acceptance evidence](docs/acceptance.md#task-92-hosted-deployment-verification).
+Monitoring remains pending Task 9.3.
 
 ## Requirements and setup
 
