@@ -39,6 +39,7 @@ exception: public, lightweight, with no database access or socket connection.
 | GET    | /api/products     | `{ products: [...], types: [...], countsByType: [{ type, count }] }`                |
 | POST   | /api/demo/reset   | `{ "confirm": true }` → `{ "restored": true }`                                      |
 | GET    | /api/health       | `{ "status": "ok" }`                                                                |
+| HEAD   | /api/health       | 200 with no response body; same DB-free process health as GET                       |
 
 `user` is `{ "id": "demo", "username": "demo" }`. `expiresAt` is a UTC ISO
 instant. JWT lifetime is eight hours, without refresh/automatic renewal. Login

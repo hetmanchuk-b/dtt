@@ -110,10 +110,16 @@ pnpm typecheck
 pnpm test
 pnpm build
 # With production running on port 3000:
+pnpm test:health
 pnpm test:ssr
 pnpm test:socket
 pnpm test:secrets
 ```
+
+`pnpm test:health` checks public GET and HEAD `/api/health`: 200, expected JSON
+for GET, empty HEAD body and no cookies. It needs no login or live database;
+`TEST_APP_ORIGIN` can point it at the published app. UptimeRobot uses HEAD, so a
+browser GET alone does not establish monitor compatibility.
 
 The SSR check needs an explicitly migrated/seeded local database. It logs in with
 a separate demo session, compares API inventory and RU/EN/UK locales with 30 concurrent

@@ -6,6 +6,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:net'
 import pg from 'pg'
 import { stopProcess } from './stop-process.mjs'
+import { checkHealth } from './check-health.mjs'
 
 // Never run destructive startup checks against the application's normal schema.
 if (!process.env.TEST_DATABASE_URL) {
@@ -128,6 +129,7 @@ async function waitFor(owned, failure = false) {
     }).catch(() => null) // No listener yet; do not swallow assertions below.
     if (health?.ok) {
       assert.equal(failure, false, 'Failed preparation must not open HTTP')
+      await checkHealth(owned.origin)
       return
     }
     await new Promise((resolve) => setTimeout(resolve, 100))

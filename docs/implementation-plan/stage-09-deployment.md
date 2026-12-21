@@ -1,8 +1,9 @@
 # Stage 9 — Free deployment and monitoring
 
-Status: Task 9.1 is merged as `df2e55a` (PR #17). Task 9.2 hosted acceptance
-is complete at <https://dzencode-tt.onrender.com>; its evidence PR merge is pending.
-Task 9.3 monitoring has not started and requires a separate user request.
+Status: Tasks 9.1–9.2 are merged (`df2e55a`, PR #17; `15db007`, PR #18).
+Task 9.3 is user-authorized and in progress. UptimeRobot reported HEAD health
+404; the compatibility fix is verified locally but not deployed. Monitoring
+recovery/observation and Stage 9 final acceptance remain pending.
 
 ## Dependencies and workflow
 
@@ -44,8 +45,7 @@ preparation and not evidence of public deployment.
 
 Depends on Task 9.1 being merged.
 
-Status: Hosted acceptance completed on `codex/hosted-deployment-verification`;
-not yet merged. The user published <https://dzencode-tt.onrender.com> with Neon
+Status: Hosted acceptance completed and merged as `15db007` (PR #18). The user published <https://dzencode-tt.onrender.com> with Neon
 PostgreSQL 18 and confirmed session/data continuity, deletion persistence after
 redeploy and demo restore. Hosted SSR, cookie and WSS/reconnection checks passed.
 Both Free plans, Frankfurt regions and no paid options are user-confirmed. Manual
@@ -79,6 +79,14 @@ See [acceptance evidence and verification boundaries](../acceptance.md#task-92-h
 ## Task 9.3 — Monitoring and stage acceptance
 
 Depends on Task 9.2 being merged and its public URL being available.
+
+Status: In progress on `codex/monitoring-health-head`, based on main `15db007`.
+The user created a monitor and reported Down on `HEAD /api/health` (404).
+The assistant reproduced GET 200 / HEAD 404 publicly. Explicit HEAD support and
+regression checks pass locally, including the final Docker image; merge/redeploy
+and observed UptimeRobot recovery are still required. Do not mark this task or
+Stage 9 complete from local checks. See
+[acceptance evidence](../acceptance.md#task-93-monitoring-and-head-health-compatibility).
 
 ### Work
 

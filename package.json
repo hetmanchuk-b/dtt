@@ -16,6 +16,7 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:health": "node scripts/check-health.mjs",
     "test:socket": "node scripts/check-socket.mjs",
     "test:ssr": "node scripts/check-ssr.mjs",
     "test:secrets": "node --env-file=.env scripts/check-secrets.mjs",

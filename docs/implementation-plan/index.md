@@ -9,9 +9,10 @@ Stage 8 is merged as `e253cb1` ([PR #14](https://github.com/hetmanchuk-b/dtt/pul
 The user-requested smooth-refresh follow-up is implemented/verified locally and
 merged as `045e2a8` ([PR #15](https://github.com/hetmanchuk-b/dtt/pull/15));
 see [acceptance evidence](../acceptance.md#smooth-inventory-refresh-follow-up).
-Task 9.1 is merged as `df2e55a` (PR #17). Task 9.2 hosted acceptance is complete
-at <https://dzencode-tt.onrender.com>; evidence PR merge is pending. Task 9.3
-monitoring and Stage 10 have not started.
+Tasks 9.1–9.2 are merged as `df2e55a` (PR #17) and `15db007` (PR #18).
+The public application is <https://dzencode-tt.onrender.com>. Task 9.3 monitoring
+is in progress: a HEAD-health compatibility fix is verified locally, with public
+redeploy/monitor recovery still pending. Stage 10 has not started.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -69,18 +70,18 @@ Library candidates may change for compatibility without changing product scope.
 Read the shared rules here, then only the relevant stage file. Execute stages in
 dependency order; tasks within a stage follow its explicit dependencies.
 
-| Stage | Plan                                                                                  | Local status                          |
-| ----- | ------------------------------------------------------------------------------------- | ------------------------------------- |
-| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally                     |
-| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally                     |
-| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally                     |
-| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally                     |
-| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally                     |
-| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally                     |
-| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally and merged          |
-| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Completed locally and merged          |
-| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | 9.1 merged; 9.2 verified; 9.3 pending |
-| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                           |
+| Stage | Plan                                                                                  | Local status                    |
+| ----- | ------------------------------------------------------------------------------------- | ------------------------------- |
+| 1     | [Project foundation and runtime compatibility](stage-01-foundation.md)                | Completed locally               |
+| 2     | [Database, domain model and demonstration dataset](stage-02-database.md)              | Completed locally               |
+| 3     | [Authentication and protected REST API](stage-03-authentication-api.md)               | Completed locally               |
+| 4     | [Application shell, SSR, localization and preferences](stage-04-application-shell.md) | Completed locally               |
+| 5     | [Orders and Products](stage-05-orders-products.md)                                    | Completed locally               |
+| 6     | [Authenticated active-tab counter](stage-06-active-tabs.md)                           | Completed locally               |
+| 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally and merged    |
+| 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Completed locally and merged    |
+| 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | 9.1–9.2 merged; 9.3 in progress |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                     |
 
 Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
 then end-to-end verification and the stage gate. Each task has its own branch/PR;
@@ -96,8 +97,8 @@ needs a user request and follows the branch/merge dependencies in that file.
 Stage 9 follows **9.1 → 9.2 → 9.3**: deployment preparation and local
 verification, publication and hosted verification, then monitoring and stage
 acceptance. Each task has its own branch/PR; start the next from updated main
-after the preceding task is merged. The user authorized guided Task 9.2 deployment;
-Task 9.3 still requires a separate user request. See
+after the preceding task is merged. The user authorized guided Task 9.3 monitoring;
+observed provider checks are still required before closing the stage. See
 [Stage 9](stage-09-deployment.md) for scope and acceptance criteria.
 
 ## Requirement coverage

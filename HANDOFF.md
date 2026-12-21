@@ -2,18 +2,38 @@
 
 ## Current state
 
-**Stages 1–8, smooth inventory refresh and Task 9.1 are implemented, verified
-locally and merged. Task 9.2 hosted acceptance is complete; evidence PR merge
-is pending. Public application:**
-<https://dzencode-tt.onrender.com>. Task 9.3 monitoring and Stage 10 have not
-started. Communicate in Russian; docs are English.
+**Stages 1–8, smooth inventory refresh and Tasks 9.1–9.2 are verified and merged.
+Task 9.3 is user-authorized and in progress; Stage 10 has not started.**
+Public application: <https://dzencode-tt.onrender.com>.
+Communicate in Russian; docs are English.
 
-Current branch: `codex/hosted-deployment-verification`, based on main `df2e55a`
-(Task 9.1 / PR #17 merged). Initial tree was clean. The Task 9.1 local/remote
-branch was removed after merge. The user subsequently authorized guided deployment
-and operated provider accounts/settings personally. No provider credentials or
-account access were supplied to the assistant. Each next task still requires a
-separate request; do not start 9.3 automatically.
+Current branch: `codex/monitoring-health-head`, based on main `15db007` (Task 9.2 /
+PR #18 merged). Initial tree was clean; previous task branches were removed after
+merge. The user operates provider accounts/settings; no provider credentials or
+account access were supplied to the assistant. Task 9.3 is not complete from
+local checks; it needs deployed HEAD support and observed monitoring recovery.
+
+## Current Task 9.3 fix
+
+- UptimeRobot reported Down on HEAD `/api/health` (404, North America). Assistant
+  reproduced public GET 200/ok and HEAD 404. GET-only routing, not a region outage,
+  was the cause; adding another monitor is unnecessary.
+- Added an explicit HEAD route reusing the same DB-free GET handler. H3 removes
+  the body; no DB/session/socket access, schema, secret or dependency changes.
+- Added `pnpm test:health` and reused it in deployment readiness and API tab-count
+  checks: GET/HEAD 200, JSON media type, GET payload, empty HEAD body, no cookies.
+  The new check failed against the old local build, then passed after the fix.
+- Frozen install, lint, format:check, typecheck, 258 tests / 38 files, production
+  build and diff checks passed. Seven verified CRLF-only checkout artifacts were
+  normalized without tracked content changes.
+  Updated isolated test:deployment passed on host and final Docker image, including
+  unreachable-DB manual health; updated test:api passed with GET/HEAD not changing
+  the three-tab count. Owned test schemas/containers only; no public mutations.
+- Compose image rebuilt/recreated with its existing DB volume preserved. After
+  readiness, local test:health/ssr/socket/secrets passed. Existing sourcemap warning
+  remains. Local results do not imply public redeploy or UptimeRobot recovery.
+- Deployment/API guides, README, plan and acceptance are updated. Current evidence:
+  `docs/acceptance.md#task-93-monitoring-and-head-health-compatibility`.
 
 ## Hosted work and checks
 
@@ -42,10 +62,9 @@ separate request; do not start 9.3 automatically.
   works. Accept these as user-reported hosted mutation/persistence/reset evidence,
   not automated destructive checks. This specific authorization does not waive
   the usual isolation rule for future tests.
-- This branch records evidence/status only; application code/configuration has
-  not changed. Targeted Prettier checks for the changed Markdown files and
-  `git diff --check` passed; no new local implementation suites were run.
-  Evidence: `docs/acceptance.md#task-92-hosted-deployment-verification`.
+- Task 9.2 changed documentation only. Its targeted Prettier/diff checks passed;
+  no new local implementation suites were run in that task. Historical evidence:
+  `docs/acceptance.md#task-92-hosted-deployment-verification`.
 
 ## Task 9.1 baseline (historical local evidence)
 
@@ -76,10 +95,13 @@ separate request; do not start 9.3 automatically.
   dedicated cold-wake check or PG18 isolated integration suite was run; do not
   imply otherwise. No further public mutations are needed. Monitoring/Stage 9
   final acceptance remains separate.
-- Keep the Task 9.2 evidence branch/PR separate; merge only with user authorization.
-  After confirmed merge, update main/clean task branches. Task 9.3 needs a separate
-  request and configures/observes monitoring; Stage 10 handles final README,
-  clean-start reproduction/video/handoff.
+- Review/merge the HEAD compatibility fix only with user authorization. Then the
+  user must Manual Deploy latest main on Render; recheck public GET/HEAD and
+  observe UptimeRobot Up/scheduled checks at five minutes with email alerts.
+  Do not declare Task 9.3/Stage 9 complete before actual monitoring evidence.
+- Continue remaining monitoring evidence after the fix is deployed. Keep Free
+  settings; never request credentials or simulate downtime by stopping the demo.
+  Stage 10 still requires a new request and handles README/clean-start/video.
 - Preserve exact money/dates, request-local Vuex, HttpOnly eight-hour JWT,
   active-tab-only sockets, PostgreSQL authority and strictly free hosting.
 - Local stack historically: localhost:3000/login; host DB localhost:5433, Compose
