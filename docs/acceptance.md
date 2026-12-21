@@ -1,11 +1,68 @@
 # Acceptance evidence
 
+## Task 9.2 hosted deployment verification
+
+Status: In progress on `codex/hosted-deployment-verification`, based on main
+`df2e55a` (Task 9.1 / PR #17 merged). Public application:
+<https://dzencode-tt.onrender.com>. Task 9.3 monitoring has not started.
+
+### User-operated deployment and observations
+
+- The user created a Neon project and selected PostgreSQL **18**, rather than the
+  locally tested Compose PostgreSQL 17. Direct connection and `sslmode=verify-full`
+  were instructed; no secret URL, JWT signing key or provider account access was
+  requested or obtained. Actual secret settings/TLS negotiation were not inspected.
+- The user created a Render Docker web service through the Dashboard, following
+  the documented runtime variables and Free-plan instructions. `render.yaml` was
+  not imported/validated as a Blueprint. The user reported successful build and
+  publication at the URL above.
+- The user confirmed successful login, Orders/Products/Overview and the instructed
+  baseline/two-tab checks. These are user-reported browser observations, not an
+  automated hosted browser suite.
+- On request, the user performed Render Manual Deploy and reported success:
+  authentication remained valid and all data remained present. No order deletion
+  or reset was requested/performed. This is observed continuity of the existing
+  session/data, not proof that a hosted domain mutation survives redeploy.
+
+### Assistant checks actually run against the public service
+
+- Read-only HTTP checks: `/api/health` returned 200 with `{"status":"ok"}`;
+  `/login` returned 200 and SSR HTML containing a form. Anonymous `/orders`,
+  `/products` and `/overview` returned 302 to `/login`; `/api/orders` returned 401.
+  Health was checked again after the reported redeploy and returned 200/ok.
+- `TEST_APP_ORIGIN=https://dzencode-tt.onrender.com pnpm test:ssr` passed:
+  30 authenticated/anonymous inventory SSR requests, protected-route redirects,
+  RU/EN/UK isolation, cache/privacy headers, exact inventory values and stable
+  clock placeholders. `pnpm test:socket` with the same origin passed authenticated
+  WSS transport/count and missing-auth rejection through the public proxy.
+- An additional temporary Node check passed hosted session cookie flags
+  Secure/HttpOnly/SameSite=Lax/Path=/ and host-only scope, automatic WebSocket
+  reconnection with an authenticated count after closing its own engine, and
+  rejection of its retired cookie on all three protected SSR routes after logout.
+  It did not record raw HTTP 101 headers or prove exact global count transitions.
+- Checks created and logged out only their own temporary auth sessions, disconnected
+  their own sockets, suppressed cookies/response diagnostics, and did not change
+  public orders/products. No destructive integration harness was pointed at Neon.
+
+### Remaining evidence before closing Task 9.2
+
+- Confirm actual Render/Neon Free plans, regions, current account quotas, payment
+  method/add-on/overage settings. Instructions are not evidence of those settings.
+- Actual Neon TLS settings/cold-wake behavior, isolated hosted domain mutation and
+  reset workflows/persistence, and the remaining required hosted proxy/count
+  evidence have not been independently verified. Plan safe isolated checks rather
+  than deleting/resetting the public demo. PostgreSQL 18 isolated integration
+  suites have not yet been run; Task 9.1 local evidence remains PostgreSQL 17.
+- No monitoring configuration/observation, full hosted browser regression suite or
+  uninterrupted-availability claim. Do not start Task 9.3 automatically.
+
 ## Task 9.1 deployment preparation
 
 Status: Implemented and verified locally on `codex/deployment-preparation`, based
-on main `a272de2` (Stage 9 plan / PR #16 merged). Not yet merged. This task
-prepares configuration only; no Render/Neon resources, public URL or monitoring
-were created. Tasks 9.2–9.3 still require separate user requests.
+on main `a272de2` (Stage 9 plan / PR #16 merged), then merged as `df2e55a`
+([PR #17](https://github.com/hetmanchuk-b/dtt/pull/17)). This task prepared
+configuration only; no provider resources, public URL or monitoring were created
+within Task 9.1. Subsequent hosted evidence is recorded separately above.
 
 ### Implementation and decisions
 

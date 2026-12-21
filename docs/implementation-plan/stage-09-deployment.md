@@ -1,9 +1,9 @@
 # Stage 9 — Free deployment and monitoring
 
-Status: Task 9.1 is implemented and verified locally on
-`codex/deployment-preparation`, based on `main` `a272de2`; merge is pending.
-Tasks 9.2–9.3 and public deployment/monitoring have not started. Each next task
-requires a separate user request.
+Status: Task 9.1 is merged as `df2e55a` (PR #17). Task 9.2 is in progress:
+<https://dzencode-tt.onrender.com> is public and hosted checks have passed, but
+remaining acceptance evidence is pending. Task 9.3 monitoring has not started
+and requires a separate user request.
 
 ## Dependencies and workflow
 
@@ -14,7 +14,7 @@ Use free plans only; do not enable paid upgrades or automatic overages.
 
 ## Task 9.1 — Deployment preparation
 
-Status: Completed locally; not yet merged. Configuration and procedures:
+Status: Completed locally and merged as `df2e55a` (PR #17). Configuration and procedures:
 [deployment guide](../deployment.md), `render.yaml` and
 [ADR 0009](../adr/0009-opt-in-hosted-database-preparation.md). Local verification:
 [acceptance evidence](../acceptance.md#task-91-deployment-preparation).
@@ -44,6 +44,12 @@ preparation and not evidence of public deployment.
 ## Task 9.2 — Publication and hosted verification
 
 Depends on Task 9.1 being merged.
+
+Status: In progress on `codex/hosted-deployment-verification`. The user published
+<https://dzencode-tt.onrender.com> with Neon PostgreSQL 18 and confirmed session/
+data continuity after a manual redeploy. Hosted SSR, cookie and WSS/reconnection
+checks passed. Actual free/account settings and remaining isolated hosted checks
+are pending; see [acceptance evidence](../acceptance.md#task-92-hosted-deployment-verification).
 
 ### Work
 

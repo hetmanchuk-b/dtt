@@ -2,81 +2,75 @@
 
 ## Current state
 
-**Stages 1–8 and the smooth inventory refresh follow-up are implemented, verified
-locally and merged. Task 9.1 is implemented and verified locally; not yet merged.**
-Tasks 9.2–9.3, public deployment/monitoring and Stage 10 have not started.
-Communicate in Russian; docs are English.
+**Stages 1–8, smooth inventory refresh and Task 9.1 are implemented, verified
+locally and merged. Task 9.2 is in progress with a working public application:**
+<https://dzencode-tt.onrender.com>. Task 9.3 monitoring and Stage 10 have not
+started. Communicate in Russian; docs are English.
 
-Current branch: `codex/deployment-preparation`, based on main `a272de2` (Stage 9
-plan / PR #16 merged). Initial tree was clean. Smooth refresh is merged as
-`045e2a8` (PR #15); its task branch was removed. Stage 9 follows **9.1 → 9.2 →
-9.3**, each with a separate branch/PR and user request. The current user authorized
-9.1 only, not service provisioning or public deployment.
+Current branch: `codex/hosted-deployment-verification`, based on main `df2e55a`
+(Task 9.1 / PR #17 merged). Initial tree was clean. The Task 9.1 local/remote
+branch was removed after merge. The user subsequently authorized guided deployment
+and operated provider accounts/settings personally. No provider credentials or
+account access were supplied to the assistant. Each next task still requires a
+separate request; do not start 9.3 automatically.
 
-## Task 9.1 implemented
+## Hosted work and checks
 
-- Added `render.yaml`: one Free Docker web service, manual deploy trigger,
-  `0.0.0.0:10000`, `/api/health`, server-only runtime secrets. No extra Render DB,
-  persistent disk, paid job or separate service. Importing a Blueprint would start
-  a real initial deploy; that was not done.
-- Added strict, default-off `DATABASE_PREPARE_ON_START`. Render opts into `true`:
-  existing locked/checksummed migration runner and marker-guarded seed complete
-  before Nitro import/HTTP listen. Failure exits with a generic safe diagnostic.
-  Default/local Compose keeps manual preparation. Existing Docker CMD and image
-  layout already support this; no Dockerfile change was necessary.
-- Initialized inventory, including deliberately empty inventory, is never reset
-  by startup. Auth sessions remain untouched. Migrations/seed have separate
-  transactions; future schema changes must support overlapping old/new instances.
-- Added focused unit tests and `pnpm test:deployment` for real host/image startup,
-  concurrent initialization, retained mutations/empty data/sessions, failure before
-  HTTP, safe diagnostics and database-independent health in manual mode. Docker
-  mode uses the final image's CMD and internal port 10000, not a host substitute.
-- `docs/deployment.md` documents user/provider steps, variables, direct Neon URL
-  and verified TLS, free-tier/spend cautions, startup/manual operations and pending
-  hosted acceptance. ADR 0009 explains the explicit hosting-only exception to
-  ADR 0003's no-startup-preparation rule. README and stage/index are updated.
-- Existing one-service runtime, HttpOnly eight-hour JWT, exact money/dates,
-  request-local Vuex, active-tab-only sockets and DB-free health remain intact.
-  Previous smooth-refresh/list/chart/navigation guarantees remain unchanged.
+- User selected Neon PostgreSQL **18**, created the Render Docker service through
+  its Dashboard, and reported a successful build/deploy. Direct Neon URL with
+  `sslmode=verify-full`, exact HTTPS APP_ORIGIN, startup preparation, Free plans,
+  manual deploy and DB-free health were instructed. Actual secret/account settings
+  were not inspected. The Blueprint was not applied/validated by the provider.
+- Assistant verified public health 200/ok, Login 200/SSR form, anonymous protected
+  route redirects and API 401. Hosted `test:ssr` passed 30 authenticated/anonymous
+  inventory/locale/cache/privacy/clock checks; hosted `test:socket` passed WSS
+  transport/count and missing-auth rejection.
+- Additional temporary Node check passed Secure/HttpOnly/SameSite=Lax/Path=/ and
+  host-only cookie scope, automatic WSS reconnection with an authenticated count,
+  and protected SSR rejection after logout. Only owned test sessions/sockets were
+  created and cleaned up. No public inventory mutations, deletion or reset.
+- User confirmed the instructed login/pages/baseline/two-tab browser checks worked.
+  After Render Manual Deploy, user confirmed login remained valid and all data was
+  present. This is user-observed session/data continuity, not a hosted domain
+  mutation-persistence test. Assistant rechecked health 200/ok after the report.
+- This branch records evidence/status only; application code/configuration has
+  not changed. Targeted Prettier checks for all four changed Markdown files and
+  `git diff --check` passed; no new local implementation suites were run.
+  Evidence: `docs/acceptance.md#task-92-hosted-deployment-verification`.
 
-## Checks actually run
+## Task 9.1 baseline (historical local evidence)
 
-- Node 26.15.0 / pnpm 12.29.0. Frozen install, lint, format:check, typecheck,
-  **258 tests / 38 files**, production build and diff checks passed. Initial lint
-  import-order issue in the new test was fixed. Existing css.devSourcemap warning
-  remains. Initial format warnings were 38 verified CRLF-only checkout artifacts;
-  normalized without tracked content changes. No dependency/lockfile changes.
-- `test:deployment` equivalent invocations passed both for host Node and the final
-  Docker image after the review fix. Existing isolated `test:db` and `test:api`
-  passed. Child env supplied ignored local DATABASE_URL as TEST_DATABASE_URL
-  without printing credentials. Only owned random test schemas/containers were
-  mutated and cleaned up, never the normal/public inventory.
-- Docker Desktop was initially stopped, then started. Compose DB startup, app
-  image build and app recreation passed with the existing DB volume preserved.
-  After explicit health readiness, local production test:ssr/socket/secrets passed.
-  Compose is left running at http://localhost:3000. No public deployment claim.
-- Independent research checked official Render/Neon/pg documentation. Independent
-  read-only code review found a P2 test assertion swallowed by a broad catch;
-  fixed by catching only fetch errors, then reran host/image tests. Follow-up
-  review found no remaining concrete issues. Reviewers did not run suites.
-- Browser session/realtime suites were not rerun for this startup-only change.
-  Actual account settings, Render Blueprint API validation, Neon TLS and public
-  proxy/HTTPS/WebSocket behavior remain unverified, explicitly assigned to 9.2.
-
-Evidence: `docs/acceptance.md#task-91-deployment-preparation`.
-Historical implementation evidence remains in the earlier acceptance sections.
+- `render.yaml` prepares one Free Docker service on internal port 10000 with
+  manual deploy and server-only secrets. Default-off strict
+  `DATABASE_PREPARE_ON_START=true` enables existing locked/checksummed migrations
+  and marker-guarded seed before HTTP, failing closed without raw diagnostics.
+  Default/local Compose remains manual; no reset is invoked. Docker CMD/layout
+  already supported this and was unchanged.
+- Local Node 26.15.0 / pnpm 12.29.0: frozen install, lint, format:check, typecheck,
+  258 tests / 38 files, build and diff checks passed. Host/final-image isolated
+  test:deployment plus test:db/test:api passed on PostgreSQL 17. Local production
+  test:ssr/socket/secrets passed. Docker DB volume was preserved, with local stack
+  left running. Existing css.devSourcemap deprecation remains.
+- Independent review's swallowed test assertion was fixed and rechecked; no
+  remaining concrete findings. No dependency/lockfile change. Task 9.1 evidence:
+  `docs/acceptance.md#task-91-deployment-preparation`; decision: ADR 0009;
+  procedures: `docs/deployment.md`. Historical local checks do not certify PG18
+  or remaining hosted acceptance.
 
 ## Next action / boundaries
 
-- Review the Task 9.1 branch/PR and merge only with user authorization. After a
-  confirmed merge, update main and remove local/remote task branches. Then wait
-  for a separate request for 9.2; do not create Render/Neon resources automatically.
-- Task 9.2 needs user account/GitHub access and provider-side secret entry; never
-  request credentials in chat. Confirm Free plans/current quotas/no-overage
-  settings before provisioning. If payment information is required, stop to ask.
-- Task 9.2 verifies public URL, Neon TLS/cold wake, HTTPS cookies/SSR/REST/WSS,
-  reconnect and redeploy persistence. Task 9.3 configures/observes monitoring;
-  Stage 10 handles clean README reproduction/video/final handoff.
-- Local stack: http://localhost:3000/login; host DB localhost:5433, Compose db:5432.
-  Secrets stay in ignored `.env`. Ordinary shutdown: `docker compose down`,
-  never `-v`. Keep hosting strictly free; preserve existing user work.
+- Confirm actual Render/Neon Free plans, selected regions, current quotas and
+  payment/add-on/overage settings with the user; no secrets/screenshots containing
+  credentials. Do not assume instructed settings were verified.
+- Plan remaining safe hosted/isolated evidence: Neon TLS/cold wake and domain
+  mutation/reset/persistence without deleting/resetting the public demo. No PG18
+  isolated integration suite has been run. Do not mark 9.2 complete yet.
+- Keep the Task 9.2 evidence branch/PR separate; merge only with user authorization.
+  After confirmed merge, update main/clean task branches. Task 9.3 needs a separate
+  request and configures/observes monitoring; Stage 10 handles final README,
+  clean-start reproduction/video/handoff.
+- Preserve exact money/dates, request-local Vuex, HttpOnly eight-hour JWT,
+  active-tab-only sockets, PostgreSQL authority and strictly free hosting.
+- Local stack historically: localhost:3000/login; host DB localhost:5433, Compose
+  db:5432. Secrets stay in ignored `.env`. Shutdown: `docker compose down`, never
+  `-v`. Do not point destructive test harnesses at the public demo/database.
