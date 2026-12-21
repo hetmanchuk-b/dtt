@@ -19,11 +19,11 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 
 ## 2. Reduce Orders and Products vertical spacing
 
-- Reduce the excessive vertical gap around the page heading and the list/table
-  content on both Orders (“Приходы”) and Products (“Продукты”).
-- Confirm the exact gap being referenced with the user or a screenshot before
-  choosing spacing values. Do not assume a sidebar, horizontal gap or global
-  layout redesign was requested.
+- User clarification: reduce the vertical gap **below the page heading, before
+  the content underneath**, on both Orders (“Приходы”) and Products (“Продукты”).
+- The target gap is now identified; choose the smaller spacing during visual
+  implementation/verification. Do not alter the heading's top offset, sidebar,
+  horizontal gaps or overall layout as part of this request.
 - Check the resulting heading/content spacing on desktop and narrow screens.
 
 ## 3. Delete an individual product
@@ -75,25 +75,30 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 
 ## 8. Product new/used flag
 
-- Expose a product flag representing “Новый” versus “Б/У”.
+- User clarification: visibly show “Новый” versus “Б/У” for **every product on
+  every product-displaying page**, including the Products table and products in
+  opened order details. The currently missing display is the confirmed problem.
 - PostgreSQL already has `products.is_new`; reuse the existing domain meaning
   rather than adding a duplicate status field.
-- Clarify whether the requested flag is a checkbox in the add-product form, a
-  visible table indicator, an editable table checkbox, or a combination. Do not
-  silently broaden this into arbitrary product editing. Changing an existing
-  product's flag would need an explicit write contract/decision.
+- Visible status for existing products is confirmed; this is not just a new-form
+  checkbox or a filter. Choose an accessible status presentation during UI work.
+- The add-product form still needs a condition input/default decision. Editing
+  an existing product's flag has not been requested/confirmed and would need an
+  explicit write decision; do not silently add general product editing.
 
 ## Suggested task boundaries and dependencies
 
-- **A — Presentation:** items 1–2. Resolve the spacing target before adjusting it.
+- **A — Presentation:** items 1–2 and confirmed item 8 status visibility. The
+  spacing target is clarified; choose values/presentation during visual checks.
 - **B — Related-order navigation:** item 4; choose selection routing first.
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.
 - **D — Individual deletion:** item 3; agree the action/confirmation, implement
   server/domain behavior and then UI/reconciliation with meaningful tests.
 - **E — Order creation:** item 7; agree fields/defaults, implement persistence/API,
   then the plus-button/form workflow.
-- **F — Product creation and condition:** items 6/8; clarify condition UI and form
-  fields, implement persistence/API, then opened-order action/form and refresh.
+- **F — Product creation and condition input:** item 6 and item 8's creation-form
+  condition/default decision; clarify fields, implement persistence/API, then the
+  opened-order action/form and refresh. Existing status visibility belongs to A.
   This can use existing orders and is not technically blocked by order creation.
 
 A–C are independent of the new write features; D–F need their respective UX/data

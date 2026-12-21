@@ -20,15 +20,17 @@ all eight numbers from the user's latest message. The earlier three-item list is
 superseded. Current request authorizes documentation, not implementation.
 
 1. Remove Products' visible scrolling hint; retain the displayed/total count.
-2. Reduce excessive Orders/Products heading-to-content vertical spacing; exact
-   target/value needs confirmation, not a layout redesign.
+2. Reduce the gap directly below Orders/Products page headings, before the
+   content underneath. User clarified the target; choose smaller values visually.
 3. Delete individual products without deleting their order.
 4. Make the related-order field a link that opens Orders with that order's details.
 5. Investigate/fix the chart stutter on Overview → Products; cause unproven.
 6. Add a product to the opened order; modal form is the user's tentative proposal.
 7. Add an order via a plus button beside the Orders heading.
-8. Expose new/used flag using existing `products.is_new`; clarify form checkbox,
-   table indicator and/or editable flag before choosing a write contract.
+8. User clarified: show existing new/used status for every product wherever
+   products are displayed, including Products and opened-order contents. Reuse
+   `products.is_new`. Creation-form input/default is still open; existing product
+   flag editing is not confirmed. Visible status can ship with presentation work.
 
 Order/product creation and individual product deletion explicitly expand the old
 scope exclusions. General editing/search/specification filter remain excluded.
@@ -37,8 +39,9 @@ follow-up pointer. No application, schema, endpoint, dependencies or deployment
 changed. Suggested task boundaries/dependencies are in the canonical plan; no
 implementation or Stage 10 work was started.
 
-Documentation checks: targeted Prettier checks for all five changed/new Markdown
-files and `git diff --check` passed. No implementation suites were run for this
+Documentation checks: initial targeted Prettier checks for all five changed/new
+Markdown files and `git diff --check` passed. Follow-up clarification checks cover
+this handoff and the canonical follow-up plan. No implementation suites were run for this
 requirements-only task.
 
 ## Task 9.3 monitoring outcome
@@ -86,8 +89,9 @@ requirements-only task.
 
 ## Next action / boundaries
 
-- Review the recorded follow-up list; clarify the spacing target, new/used UI and
-  creation form fields/defaults before their respective implementation tasks.
+- Spacing target and new/used visibility are clarified. Next settle creation
+  forms/fields/defaults and product-delete placement/confirmation before their
+  respective implementation tasks.
   Wait for a separate bounded implementation request. Do not start Stage 10.
 - Publish/merge this documentation branch only when authorized. Resolve the
   follow-ups or obtain explicit deferrals before the Stage 10 final README/
