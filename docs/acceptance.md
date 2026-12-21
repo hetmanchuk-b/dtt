@@ -2,9 +2,11 @@
 
 ## Task 9.3 monitoring and HEAD health compatibility
 
-Status: In progress on `codex/monitoring-health-head`, based on main `15db007`
-(Task 9.2 / PR #18 merged). The health fix is implemented and verified locally,
-not yet merged/deployed. Stage 9 remains open until scheduled monitoring succeeds.
+Status: Task 9.3 and Stage 9 acceptance completed using the local/hosted checks
+and attributed user observations below. The HEAD fix is merged as `9d7e1bf`
+([PR #19](https://github.com/hetmanchuk-b/dtt/pull/19)) and public GET/HEAD checks
+pass. Final evidence branch: `codex/monitoring-acceptance`, based on that main
+commit; its documentation PR merge is pending. Stage 10 has not started.
 
 ### Failure and fix
 
@@ -41,16 +43,27 @@ not yet merged/deployed. Stage 9 remains open until scheduled monitoring succeed
   After health readiness, local `test:health`, `test:ssr`, `test:socket` and
   `test:secrets` passed. No public inventory mutations or provider changes.
 
-### Pending provider evidence
+### Hosted monitoring outcome and boundaries
 
-- Merge/redeploy the fix, verify public GET/HEAD 200 and observe UptimeRobot Up
-  and successful scheduled checks at the agreed five-minute interval. Confirm
-  monitor Free settings and email alerts without requesting provider credentials.
-- The monitor was reported Down; no recovery, successful scheduled check, alert
-  delivery or uninterrupted-availability claim is made from local results.
-- Free-tier quotas and limitations remain in the deployment guide. Monitoring is
-  process health, not database readiness; opted-in cold process startup still
-  performs its separate one-time database preparation.
+- After the authorized merge and the Render redeploy instruction, the user
+  reported UptimeRobot **Up**. The user separately confirmed a **five-minute**
+  interval and **email notifications enabled**. This is user-observed recovery
+  from the earlier HEAD 404, not assistant access to the monitor Dashboard.
+- `TEST_APP_ORIGIN=https://dzencode-tt.onrender.com pnpm test:health` passed
+  after the Up report and again while finalizing this evidence: public GET/HEAD
+  return 200, GET JSON is correct, HEAD body is empty and neither sets cookies.
+  These are live checks of deployed behavior, not inferred from local builds.
+- Targeted Prettier checks for all seven changed Markdown files and
+  `git diff --check` passed for the final documentation-only update; no new
+  build/unit/browser/integration suite is claimed for these status edits.
+- The documented Free workflow was used for setup; no UptimeRobot credentials,
+  billing audit, exported check history or actual email-delivery test was obtained.
+  Up/interval/email configuration are user-confirmed. No controlled public outage
+  was induced, and no uninterrupted-availability or notification-delivery guarantee
+  is made. Free-tier quotas/limitations remain in the deployment guide.
+- Monitoring is process health, not database readiness, and does not open sockets
+  or count as a tab. Opted-in cold process startup still performs its separate
+  one-time database preparation. Stage 10 clean-start/final handoff is separate.
 
 ## Task 9.2 hosted deployment verification
 

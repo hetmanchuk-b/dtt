@@ -28,8 +28,9 @@ calendar schedule, duration estimates or deadline-based prioritization.
 - Provide a public, lightweight health endpoint for monitoring, without database
   queries, authentication or Socket.io connections. Monitoring does not count as
   an active application tab and must not continuously wake Neon compute.
-- Monitoring setup is pending deployment of a public URL; it does not guarantee
-  uninterrupted availability or remove hosting usage limits.
+- Monitoring is configured for the public health URL; observed setup evidence is
+  in [acceptance.md](acceptance.md#task-93-monitoring-and-head-health-compatibility).
+  It does not guarantee uninterrupted availability or remove hosting usage limits.
 - Official documentation checked on December 17, 2026: Render Free has no
   persistent disk and loses local SQLite changes on restarts, redeploys and
   idle shutdowns. Koyeb Free cannot attach persistent volumes either.

@@ -1,9 +1,10 @@
 # Stage 9 — Free deployment and monitoring
 
-Status: Tasks 9.1–9.2 are merged (`df2e55a`, PR #17; `15db007`, PR #18).
-Task 9.3 is user-authorized and in progress. UptimeRobot reported HEAD health
-404; the compatibility fix is verified locally but not deployed. Monitoring
-recovery/observation and Stage 9 final acceptance remain pending.
+Status: Stage 9 acceptance completed. Tasks 9.1–9.2 are merged (`df2e55a`,
+PR #17; `15db007`, PR #18); the HEAD health fix is merged as `9d7e1bf` (PR #19)
+and public GET/HEAD checks pass. The user confirms UptimeRobot Up, five-minute
+checks and email notifications enabled. Final evidence documentation PR merge
+is pending; Stage 10 has not started.
 
 ## Dependencies and workflow
 
@@ -80,13 +81,13 @@ See [acceptance evidence and verification boundaries](../acceptance.md#task-92-h
 
 Depends on Task 9.2 being merged and its public URL being available.
 
-Status: In progress on `codex/monitoring-health-head`, based on main `15db007`.
-The user created a monitor and reported Down on `HEAD /api/health` (404).
-The assistant reproduced GET 200 / HEAD 404 publicly. Explicit HEAD support and
-regression checks pass locally, including the final Docker image; merge/redeploy
-and observed UptimeRobot recovery are still required. Do not mark this task or
-Stage 9 complete from local checks. See
-[acceptance evidence](../acceptance.md#task-93-monitoring-and-head-health-compatibility).
+Status: Completed using combined automated checks and user-operated monitoring
+observations. The initial HEAD 404 was fixed in merged PR #19; public GET/HEAD
+checks now pass. The user confirms Up, a five-minute interval and email alerts
+enabled. Final evidence is on `codex/monitoring-acceptance`, based on `9d7e1bf`;
+its documentation PR is not yet merged. Email delivery/history export and an
+independent provider billing audit were not tested or claimed. See
+[acceptance evidence and boundaries](../acceptance.md#task-93-monitoring-and-head-health-compatibility).
 
 ### Work
 
