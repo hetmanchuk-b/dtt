@@ -221,6 +221,15 @@ it must not keep Neon awake via database queries or count as an active tab.
 
 ## UptimeRobot monitoring (Task 9.3)
 
+Current outcome: the HEAD compatibility fix is merged in PR #19 (`9d7e1bf`).
+Assistant checks against the public URL pass for GET/HEAD. The user confirms the
+monitor is **Up**, checks every **five minutes** and has **email notifications
+enabled**. This is attributed Dashboard observation, not an independent billing/
+check-history audit or email-delivery test. See
+[acceptance evidence](acceptance.md#task-93-monitoring-and-head-health-compatibility).
+The following settings document setup/reproduction, not a request to create a
+second monitor.
+
 Create a Free HTTP(s)/Website monitor named `dzencode-tt health` for
 `https://dzencode-tt.onrender.com/api/health`, every **five minutes**, with email
 alerts. No authorization, cookies, custom headers or Socket.io client are needed.

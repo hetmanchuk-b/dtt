@@ -25,7 +25,9 @@ Free-hosting configuration and procedures: [deployment guide](docs/deployment.md
 Task 9.2 hosted acceptance combines automated SSR/cookie/WSS checks with
 user-confirmed deployment, mutation persistence and demo restore; see
 [acceptance evidence](docs/acceptance.md#task-92-hosted-deployment-verification).
-Monitoring remains pending Task 9.3.
+UptimeRobot monitors `/api/health` every five minutes with email notifications;
+the user confirmed Up after the HEAD-health fix. Public GET/HEAD checks pass.
+Monitoring does not query the database, count as a tab or guarantee availability.
 
 ## Requirements and setup
 
