@@ -33,8 +33,9 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 - Deleting a product must not delete its parent order or unrelated products.
   Reconcile the product list, parent order's details/count/independent currency
   totals and Overview data using the existing refresh/mutation rules.
-- Specify the action placement and confirmation UX before implementation; no
-  bulk deletion or general product-editing feature is implied.
+- Confirmed UX: a trash action both in the Products table and inside opened
+  order details, with confirmation before deletion. Deleting the last product
+  leaves its order present and empty. No bulk deletion/general editing implied.
 
 ## 4. Link a product to its order
 
@@ -57,19 +58,24 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 ## 6. Add a product to the currently opened order
 
 - Add an “Добавить продукт” action in the opened order's details.
-- The action creates a product belonging to that order. A modal/popup form is the
-  user's proposed interaction, not a finalized implementation decision.
-- Confirm required/default fields, validation and form behavior before coding;
-  include the new/used decision from item 8. No product upload, order reassignment
-  or general editing feature was requested.
+- Confirmed interaction: a modal form creates a product belonging to the opened
+  order, which is already selected and not reassigned in the form.
+- Confirmed fields: title, type, serial number, new/used condition, warranty start
+  and end, and two independent prices in USD and UAH. Type is chosen only from
+  existing types, with no new-type creation. No file uploads; use the standard
+  product placeholder.
+- Field requiredness/defaults and validation details remain to be settled before
+  coding. No order reassignment or general product editing was requested.
 - Successful creation must refresh the relevant list, order details/totals and
   Overview consistently without changing the original demo-reset baseline.
 
 ## 7. Add an order
 
 - Add a plus button beside the Orders page heading (“Приходы”).
-- The button starts creation of a new order. Decide the form, required fields and
-  defaults before implementation; do not introduce an editing workflow by default.
+- Confirmed interaction: a modal form with required title and optional description.
+  The ID is generated automatically. The date defaults to the current date and
+  can be selected manually. Clarify date-only versus date/time entry before mapping
+  it to the existing UTC timestamp. No general editing workflow is implied.
 - Newly created orders must be usable by the existing selection/details and
   product-addition workflow.
 
@@ -82,9 +88,9 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   rather than adding a duplicate status field.
 - Visible status for existing products is confirmed; this is not just a new-form
   checkbox or a filter. Choose an accessible status presentation during UI work.
-- The add-product form still needs a condition input/default decision. Editing
-  an existing product's flag has not been requested/confirmed and would need an
-  explicit write decision; do not silently add general product editing.
+- The add-product form includes a new/used condition input; its default still
+  needs confirmation. Editing an existing product's flag has not been requested/
+  confirmed and would need an explicit write decision; no general product editing.
 
 ## Suggested task boundaries and dependencies
 
@@ -92,8 +98,8 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   spacing target is clarified; choose values/presentation during visual checks.
 - **B — Related-order navigation:** item 4; choose selection routing first.
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.
-- **D — Individual deletion:** item 3; agree the action/confirmation, implement
-  server/domain behavior and then UI/reconciliation with meaningful tests.
+- **D — Individual deletion:** item 3; action placement/confirmation are agreed.
+  Implement server/domain behavior and then UI/reconciliation with meaningful tests.
 - **E — Order creation:** item 7; agree fields/defaults, implement persistence/API,
   then the plus-button/form workflow.
 - **F — Product creation and condition input:** item 6 and item 8's creation-form
@@ -101,8 +107,8 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   opened-order action/form and refresh. Existing status visibility belongs to A.
   This can use existing orders and is not technically blocked by order creation.
 
-A–C are independent of the new write features; D–F need their respective UX/data
-contracts settled first. This is a suggested dependency-aware split, not approval
+A–C are independent of the new write features. D's basic UX is agreed; E–F still
+need remaining date/input/default decisions settled before their write contracts. This is a suggested dependency-aware split, not approval
 to start work or a rigid schedule. No duration estimates are assigned.
 
 For each implemented task, follow the existing quality gates and update actual

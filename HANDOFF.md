@@ -22,15 +22,20 @@ superseded. Current request authorizes documentation, not implementation.
 1. Remove Products' visible scrolling hint; retain the displayed/total count.
 2. Reduce the gap directly below Orders/Products page headings, before the
    content underneath. User clarified the target; choose smaller values visually.
-3. Delete individual products without deleting their order.
+3. Confirmed: product trash actions in Products and opened-order contents, with
+   confirmation. Deleting the last product leaves its order empty, not deleted.
 4. Make the related-order field a link that opens Orders with that order's details.
 5. Investigate/fix the chart stutter on Overview → Products; cause unproven.
-6. Add a product to the opened order; modal form is the user's tentative proposal.
-7. Add an order via a plus button beside the Orders heading.
+6. Confirmed product modal in the opened order: title/type/serial/new-used/warranty
+   dates/independent USD+UAH prices. Existing types only; no uploads, standard image.
+   Requiredness/defaults remain open; order context is fixed.
+7. Confirmed order modal via heading plus: required title, optional description,
+   automatic ID; current date by default with manual date choice. Date-only versus
+   date/time entry remains open.
 8. User clarified: show existing new/used status for every product wherever
    products are displayed, including Products and opened-order contents. Reuse
-   `products.is_new`. Creation-form input/default is still open; existing product
-   flag editing is not confirmed. Visible status can ship with presentation work.
+   `products.is_new`. Creation-form condition input is confirmed; its default and
+   other form defaults are open. Existing product flag editing is not confirmed. Visible status can ship with presentation work.
 
 Order/product creation and individual product deletion explicitly expand the old
 scope exclusions. General editing/search/specification filter remain excluded.
@@ -89,9 +94,9 @@ requirements-only task.
 
 ## Next action / boundaries
 
-- Spacing target and new/used visibility are clarified. Next settle creation
-  forms/fields/defaults and product-delete placement/confirmation before their
-  respective implementation tasks.
+- Spacing, status visibility, deletion placement/confirmation and modal interaction/
+  fields are clarified. Next settle product requiredness/defaults and order date
+  entry precision before their respective implementation tasks.
   Wait for a separate bounded implementation request. Do not start Stage 10.
 - Publish/merge this documentation branch only when authorized. Resolve the
   follow-ups or obtain explicit deferrals before the Stage 10 final README/
