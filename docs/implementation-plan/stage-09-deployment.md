@@ -1,7 +1,9 @@
 # Stage 9 — Free deployment and monitoring
 
-Status: Not started. The user approved the task breakdown below, not execution
-of Stage 9. Each task requires a separate user request.
+Status: Task 9.1 is implemented and verified locally on
+`codex/deployment-preparation`, based on `main` `a272de2`; merge is pending.
+Tasks 9.2–9.3 and public deployment/monitoring have not started. Each next task
+requires a separate user request.
 
 ## Dependencies and workflow
 
@@ -11,6 +13,13 @@ Configuration readiness alone does not prove public deployment or monitoring.
 Use free plans only; do not enable paid upgrades or automatic overages.
 
 ## Task 9.1 — Deployment preparation
+
+Status: Completed locally; not yet merged. Configuration and procedures:
+[deployment guide](../deployment.md), `render.yaml` and
+[ADR 0009](../adr/0009-opt-in-hosted-database-preparation.md). Local verification:
+[acceptance evidence](../acceptance.md#task-91-deployment-preparation).
+Provider/account and hosted checks remain Task 9.2, not blockers to configuration
+preparation and not evidence of public deployment.
 
 ### Work
 

@@ -16,6 +16,7 @@ describe('runtime configuration', () => {
     expect(config.host).toBe('0.0.0.0')
     expect(config.port).toBe(3000)
     expect(config.appOrigin).toBe('http://localhost:3000')
+    expect(config.prepareDatabase).toBe(false)
   })
 
   it.each(['APP_ORIGIN', 'DATABASE_URL', 'JWT_SECRET'] as const)(
@@ -29,6 +30,25 @@ describe('runtime configuration', () => {
     'rejects invalid port %s',
     (port) => {
       expect(() => readConfig({ ...validEnv(), PORT: port })).toThrow('PORT')
+    },
+  )
+
+  it.each(['true', 'false'])(
+    'reads explicit database preparation %s',
+    (value) => {
+      expect(
+        readConfig({ ...validEnv(), DATABASE_PREPARE_ON_START: value })
+          .prepareDatabase,
+      ).toBe(value === 'true')
+    },
+  )
+
+  it.each(['', '1', 'yes', 'TRUE', ' false '])(
+    'rejects ambiguous database preparation value %j',
+    (value) => {
+      expect(() =>
+        readConfig({ ...validEnv(), DATABASE_PREPARE_ON_START: value }),
+      ).toThrow('DATABASE_PREPARE_ON_START')
     },
   )
 

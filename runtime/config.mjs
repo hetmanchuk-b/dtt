@@ -42,6 +42,11 @@ export function readConfig(env) {
     )
   }
 
+  const preparation = env.DATABASE_PREPARE_ON_START ?? 'false'
+  if (!['true', 'false'].includes(preparation)) {
+    throw new Error('DATABASE_PREPARE_ON_START must be true or false')
+  }
+
   const jwtSecret = env.JWT_SECRET
 
   if (!jwtSecret || jwtSecret.trim().length < 32) {
@@ -55,6 +60,7 @@ export function readConfig(env) {
     port,
     appOrigin: origin.origin,
     databaseUrl: database.href,
+    prepareDatabase: preparation === 'true',
     jwtSecret,
   }
 }

@@ -22,6 +22,7 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/database.mjs migrate",
     "db:seed": "node --env-file-if-exists=.env scripts/database.mjs seed",
     "test:db": "node --env-file-if-exists=.env scripts/check-database.mjs",
+    "test:deployment": "node --env-file-if-exists=.env scripts/check-deployment.mjs",
     "test:api": "node --env-file-if-exists=.env scripts/check-api.mjs",
     "test:session": "node --env-file-if-exists=.env scripts/check-session.mjs",
     "test:realtime": "node --env-file-if-exists=.env scripts/check-realtime.mjs"
