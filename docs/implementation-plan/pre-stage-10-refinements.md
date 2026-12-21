@@ -51,8 +51,12 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 - Preserve native link/keyboard behavior, authenticated access, SSR/navigation
   safeguards and existing missing-order recovery. The URL contains an order ID,
   never session credentials or a copy of the order data.
-- Still to confirm: whether an anonymous shared-link visit should return to that
-  exact selected order after login rather than the current plain Orders default.
+- User accepted post-login return to the shared selected order, provided the
+  implementation remains straightforward. Keep this narrowly scoped to a
+  validated internal Orders destination and order ID; normal login still opens
+  plain Orders when no valid selection intent exists. Never redirect to arbitrary
+  external URLs or weaken authentication. If this needs broad auth restructuring,
+  report that and revisit the conditional addition before expanding the work.
 
 ## 5. Investigate the Overview chart during navigation
 
@@ -110,8 +114,8 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
 
 - **A — Presentation:** items 1–2 and confirmed item 8 status visibility. The
   spacing target is clarified; choose values/presentation during visual checks.
-- **B — Related-order navigation:** item 4; query-based shared selection is
-  requested. Confirm post-login destination behavior before finalizing auth routing.
+- **B — Related-order navigation:** item 4; query-based shared selection and
+  narrow post-login return are agreed, conditional on straightforward integration.
 - **C — Chart transition bug:** item 5; reproduce before selecting a fix.
 - **D — Individual deletion:** item 3; action placement/confirmation are agreed.
   Implement server/domain behavior and then UI/reconciliation with meaningful tests.
@@ -124,7 +128,7 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   This can use existing orders and is not technically blocked by order creation.
 
 A–C are independent of the new write features. D–F's basic UX/fields/defaults are
-agreed; B's post-login behavior remains open, and E reuses B's URL contract.
+agreed; B includes the bounded post-login return, and E reuses B's URL contract.
 This is a suggested dependency-aware split, not approval to start work or a rigid
 schedule. No duration estimates are assigned.
 

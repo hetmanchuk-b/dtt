@@ -26,7 +26,9 @@ superseded. Current request authorizes documentation, not implementation.
    confirmation. Deleting the last product leaves its order empty, not deleted.
 4. User requested shareable query-based selection: proposed `/orders?order=<id>`.
    Product links use it; opening/closing/reload/Back/Forward must match the URL.
-   Post-login return to the selected order is still to confirm.
+   User accepted post-login return if straightforward: validated internal Orders/
+   order-ID intent only; ordinary login still defaults to plain Orders. Revisit
+   with user if this requires broad auth restructuring.
 5. Investigate/fix the chart stutter on Overview → Products; cause unproven.
 6. Confirmed product modal in the opened order: title/type/serial/new-used/warranty
    dates/independent USD+UAH prices. Existing types only; no uploads, standard image.
@@ -50,7 +52,7 @@ implementation or Stage 10 work was started.
 
 Documentation checks: initial targeted Prettier checks for all five changed/new
 Markdown files and `git diff --check` passed. Follow-up clarification checks cover
-this handoff and the canonical follow-up plan. No implementation suites were run for this
+this handoff, the canonical follow-up plan and the scope navigation amendment. No implementation suites were run for this
 requirements-only task.
 
 ## Task 9.3 monitoring outcome
@@ -99,8 +101,9 @@ requirements-only task.
 ## Next action / boundaries
 
 - Spacing, visibility, deletion UX and creation fields/defaults/day-only entry/
-  post-create behavior are clarified. Query-based shareable selection is requested;
-  next confirm whether login returns to that exact selection for anonymous links.
+  post-create behavior and query-based selection are clarified. User accepted a
+  straightforward, narrowly validated post-login return; no broader redirect or
+  auth redesign is authorized.
   Wait for a separate bounded implementation request. Do not start Stage 10.
 - Publish/merge this documentation branch only when authorized. Resolve the
   follow-ups or obtain explicit deferrals before the Stage 10 final README/
