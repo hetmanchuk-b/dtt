@@ -2,8 +2,10 @@
 
 ## Task 9.2 hosted deployment verification
 
-Status: In progress on `codex/hosted-deployment-verification`, based on main
-`df2e55a` (Task 9.1 / PR #17 merged). Public application:
+Status: Hosted acceptance completed on `codex/hosted-deployment-verification`,
+based on main `df2e55a` (Task 9.1 / PR #17 merged); evidence PR merge pending.
+Acceptance combines assistant-run checks and explicitly attributed user-operated
+browser/redeploy checks. Public application:
 <https://dzencode-tt.onrender.com>. Task 9.3 monitoring has not started.
 
 ### User-operated deployment and observations
@@ -23,9 +25,16 @@ Status: In progress on `codex/hosted-deployment-verification`, based on main
   baseline/two-tab checks. These are user-reported browser observations, not an
   automated hosted browser suite.
 - On request, the user performed Render Manual Deploy and reported success:
-  authentication remained valid and all data remained present. No order deletion
-  or reset was requested/performed. This is observed continuity of the existing
-  session/data, not proof that a hosted domain mutation survives redeploy.
+  authentication remained valid and all data remained present.
+- The user explicitly chose to perform the remaining manual checks on the public
+  demo instead of creating an isolated Neon branch. This was a user-authorized
+  exception to the repository's usual isolation rule, not a change to that rule.
+  After being warned that restore resets the shared inventory for every user, the
+  user followed the instructed empty-order deletion → Render Manual Deploy →
+  verify deletion remains absent workflow and confirmed success. The user also
+  confirmed Restore demo data works. These are user-reported hosted domain
+  mutation/persistence/reset results, not assistant-executed destructive tests.
+  No additional public mutations are needed or authorized by this evidence.
 
 ### Assistant checks actually run against the public service
 
@@ -43,21 +52,27 @@ Status: In progress on `codex/hosted-deployment-verification`, based on main
   reconnection with an authenticated count after closing its own engine, and
   rejection of its retired cookie on all three protected SSR routes after logout.
   It did not record raw HTTP 101 headers or prove exact global count transitions.
+- After the user reported the deletion/redeploy/restore checks, both hosted
+  `test:ssr` and `test:socket` were run again and passed. This independently
+  rechecks current read/auth/socket behavior, not the earlier mutation sequence.
 - Checks created and logged out only their own temporary auth sessions, disconnected
   their own sockets, suppressed cookies/response diagnostics, and did not change
   public orders/products. No destructive integration harness was pointed at Neon.
 
-### Remaining evidence before closing Task 9.2
+### Verification boundaries and follow-up
 
 - Free plans, Frankfurt regions and no paid options are confirmed by the user.
   Exact current account quotas/payment-method details remain unrecorded; no direct
   billing-settings audit was performed. Do not infer an independent zero-charge
   guarantee from these confirmations.
-- Actual Neon TLS settings/cold-wake behavior, isolated hosted domain mutation and
-  reset workflows/persistence, and the remaining required hosted proxy/count
-  evidence have not been independently verified. Plan safe isolated checks rather
-  than deleting/resetting the public demo. PostgreSQL 18 isolated integration
-  suites have not yet been run; Task 9.1 local evidence remains PostgreSQL 17.
+- Hosted workflows, mutation persistence and reset are accepted using the combined
+  automated/manual evidence above. No independent provider-settings/TLS negotiation
+  audit, dedicated cold-wake test or isolated PostgreSQL 18 integration suite was
+  run. Task 9.1's local integration evidence remains PostgreSQL 17; hosted PG18
+  browser/deploy observations do not imply those suites were rerun on PG18.
+- Free-tier quotas/limitations are documented in the deployment guide from official
+  provider sources; actual account usage was not exported. Monitoring and stage
+  acceptance in Task 9.3 must retain those limitations, not promise an SLA.
 - No monitoring configuration/observation, full hosted browser regression suite or
   uninterrupted-availability claim. Do not start Task 9.3 automatically.
 

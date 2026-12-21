@@ -1,9 +1,8 @@
 # Stage 9 — Free deployment and monitoring
 
-Status: Task 9.1 is merged as `df2e55a` (PR #17). Task 9.2 is in progress:
-<https://dzencode-tt.onrender.com> is public and hosted checks have passed, but
-remaining acceptance evidence is pending. Task 9.3 monitoring has not started
-and requires a separate user request.
+Status: Task 9.1 is merged as `df2e55a` (PR #17). Task 9.2 hosted acceptance
+is complete at <https://dzencode-tt.onrender.com>; its evidence PR merge is pending.
+Task 9.3 monitoring has not started and requires a separate user request.
 
 ## Dependencies and workflow
 
@@ -45,11 +44,14 @@ preparation and not evidence of public deployment.
 
 Depends on Task 9.1 being merged.
 
-Status: In progress on `codex/hosted-deployment-verification`. The user published
-<https://dzencode-tt.onrender.com> with Neon PostgreSQL 18 and confirmed session/
-data continuity after a manual redeploy. Hosted SSR, cookie and WSS/reconnection
-checks passed. The user confirmed both Free plans, Frankfurt regions and no paid
-options. Exact account quotas and remaining isolated hosted checks are pending; see [acceptance evidence](../acceptance.md#task-92-hosted-deployment-verification).
+Status: Hosted acceptance completed on `codex/hosted-deployment-verification`;
+not yet merged. The user published <https://dzencode-tt.onrender.com> with Neon
+PostgreSQL 18 and confirmed session/data continuity, deletion persistence after
+redeploy and demo restore. Hosted SSR, cookie and WSS/reconnection checks passed.
+Both Free plans, Frankfurt regions and no paid options are user-confirmed. Manual
+destructive checks on the public demo were an explicit user-authorized exception
+to the usual isolation rule; no automatic destructive tests were run there.
+See [acceptance evidence and verification boundaries](../acceptance.md#task-92-hosted-deployment-verification).
 
 ### Work
 

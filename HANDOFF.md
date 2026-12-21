@@ -3,7 +3,8 @@
 ## Current state
 
 **Stages 1–8, smooth inventory refresh and Task 9.1 are implemented, verified
-locally and merged. Task 9.2 is in progress with a working public application:**
+locally and merged. Task 9.2 hosted acceptance is complete; evidence PR merge
+is pending. Public application:**
 <https://dzencode-tt.onrender.com>. Task 9.3 monitoring and Stage 10 have not
 started. Communicate in Russian; docs are English.
 
@@ -34,10 +35,15 @@ separate request; do not start 9.3 automatically.
   created and cleaned up. No public inventory mutations, deletion or reset.
 - User confirmed the instructed login/pages/baseline/two-tab browser checks worked.
   After Render Manual Deploy, user confirmed login remained valid and all data was
-  present. This is user-observed session/data continuity, not a hosted domain
-  mutation-persistence test. Assistant rechecked health 200/ok after the report.
+  present. Assistant rechecked health 200/ok after the report.
+- User explicitly preferred manual public-demo checks over an isolated Neon
+  branch. After a shared-data restore warning, user confirmed empty-order
+  deletion → Manual Deploy → deletion still absent, and confirmed demo restore
+  works. Accept these as user-reported hosted mutation/persistence/reset evidence,
+  not automated destructive checks. This specific authorization does not waive
+  the usual isolation rule for future tests.
 - This branch records evidence/status only; application code/configuration has
-  not changed. Targeted Prettier checks for all four changed Markdown files and
+  not changed. Targeted Prettier checks for the changed Markdown files and
   `git diff --check` passed; no new local implementation suites were run.
   Evidence: `docs/acceptance.md#task-92-hosted-deployment-verification`.
 
@@ -65,9 +71,11 @@ separate request; do not start 9.3 automatically.
 - Free plans, Frankfurt regions and no paid options are user-confirmed. Record
   current account quotas when safely available; no secrets/screenshots containing
   credentials. No independent billing audit or zero-charge guarantee is claimed.
-- Plan remaining safe hosted/isolated evidence: Neon TLS/cold wake and domain
-  mutation/reset/persistence without deleting/resetting the public demo. No PG18
-  isolated integration suite has been run. Do not mark 9.2 complete yet.
+- Task 9.2 acceptance combines automated hosted checks and user-operated browser/
+  redeploy/mutation/reset evidence. No independent provider TLS/settings audit,
+  dedicated cold-wake check or PG18 isolated integration suite was run; do not
+  imply otherwise. No further public mutations are needed. Monitoring/Stage 9
+  final acceptance remains separate.
 - Keep the Task 9.2 evidence branch/PR separate; merge only with user authorization.
   After confirmed merge, update main/clean task branches. Task 9.3 needs a separate
   request and configures/observes monitoring; Stage 10 handles final README,
