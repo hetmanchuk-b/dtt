@@ -12,25 +12,33 @@ const session = computed(() => $store.state.session)
       <span class="brand-mark" aria-hidden="true">I</span>
       INVENTORY
     </NuxtLink>
-    <LocalClock />
-    <TabCounter v-if="session.status === 'authenticated'" />
-    <LanguageSelect />
-    <div v-if="session.status === 'authenticated'" class="account">
-      <span data-testid="session-user">{{ session.user?.username }}</span>
-      <button
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        :disabled="session.pending !== null"
-        @click="$session.logout()"
-      >
-        {{ message(session.pending === 'logout' ? 'SIGNING_OUT' : 'SIGN_OUT') }}
-      </button>
+    <div class="top-menu-right">
+      <LanguageSelect />
+      <div v-if="session.status === 'authenticated'" class="account">
+        <span data-testid="session-user">{{ session.user?.username }}</span>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          :disabled="session.pending !== null"
+          @click="$session.logout()"
+        >
+          {{
+            message(session.pending === 'logout' ? 'SIGNING_OUT' : 'SIGN_OUT')
+          }}
+        </button>
+      </div>
+      <div class="top-menu-status">
+        <LocalClock />
+        <TabCounter v-if="session.status === 'authenticated'" />
+      </div>
     </div>
   </header>
 </template>
 
 <style scoped>
 .top-menu,
+.top-menu-right,
+.top-menu-status,
 .account {
   display: flex;
   align-items: center;
@@ -40,6 +48,14 @@ const session = computed(() => $store.state.session)
 .top-menu {
   justify-content: space-between;
   min-block-size: 4.5rem;
+}
+.top-menu-right {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  gap: 1rem 1.25rem;
+}
+.top-menu-status {
+  gap: 1rem;
 }
 .brand {
   display: inline-flex;

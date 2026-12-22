@@ -63,7 +63,20 @@ defineExpose({
         :aria-label="message('CLOSE_ORDER_DETAILS')"
         @click="emit('close')"
       >
-        <span aria-hidden="true">×</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3.5 3.5l9 9M12.5 3.5l-9 9"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+        </svg>
       </button>
     </header>
     <div v-if="state.status === 'error'" class="p-4">
@@ -173,13 +186,13 @@ defineExpose({
 }
 .close-details {
   flex-shrink: 0;
-  display: grid;
-  place-content: center;
-  min-inline-size: 2.5rem;
-  min-block-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
   border-radius: 50%;
-  font-size: 1.5rem;
-  line-height: 1;
 }
 .detail-summary {
   display: grid;
