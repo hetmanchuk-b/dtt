@@ -27,9 +27,7 @@ const ru = {
   PRICE_USD_LABEL: 'Цена USD',
   PRICE_UAH_LABEL: 'Цена UAH',
   SELECT_PRODUCT_TYPE: 'Выберите тип',
-  PRODUCT_SERIAL_HINT: 'Целое число от 0 до 2147483647.',
-  PRODUCT_PRICE_HINT:
-    'Независимая цена: от 0 до 92233720368547758.07; точка и не более двух знаков после неё.',
+  PRODUCT_SERIAL_HINT: 'Целое число.',
   INVALID_PRODUCT_SERIAL: 'Введите целый серийный номер от 0 до 2147483647.',
   INVALID_PRODUCT_PRICE:
     'Введите неотрицательную цену до 92233720368547758.07, используя точку и до двух знаков после неё.',
@@ -244,9 +242,7 @@ const en: Record<keyof typeof ru, string> = {
   PRICE_USD_LABEL: 'USD price',
   PRICE_UAH_LABEL: 'UAH price',
   SELECT_PRODUCT_TYPE: 'Choose a type',
-  PRODUCT_SERIAL_HINT: 'An integer from 0 to 2147483647.',
-  PRODUCT_PRICE_HINT:
-    'Independent price: 0 to 92233720368547758.07; use a dot and at most two decimal places.',
+  PRODUCT_SERIAL_HINT: 'An integer.',
   INVALID_PRODUCT_SERIAL:
     'Enter an integer serial number from 0 to 2147483647.',
   INVALID_PRODUCT_PRICE:
@@ -460,9 +456,7 @@ const uk: Record<keyof typeof ru, string> = {
   PRICE_USD_LABEL: 'Ціна USD',
   PRICE_UAH_LABEL: 'Ціна UAH',
   SELECT_PRODUCT_TYPE: 'Виберіть тип',
-  PRODUCT_SERIAL_HINT: 'Ціле число від 0 до 2147483647.',
-  PRODUCT_PRICE_HINT:
-    'Незалежна ціна: від 0 до 92233720368547758.07; крапка й не більше двох знаків після неї.',
+  PRODUCT_SERIAL_HINT: 'Ціле число.',
   INVALID_PRODUCT_SERIAL: 'Уведіть цілий серійний номер від 0 до 2147483647.',
   INVALID_PRODUCT_PRICE:
     'Уведіть невід’ємну ціну до 92233720368547758.07, використовуючи крапку та до двох знаків після неї.',

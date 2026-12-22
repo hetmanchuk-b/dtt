@@ -561,7 +561,7 @@ defineExpose({ clear })
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-block-end: 1.5rem;
+  margin-block-end: 0.5rem;
 }
 .add-order {
   flex-shrink: 0;

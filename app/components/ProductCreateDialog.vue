@@ -194,13 +194,6 @@ onBeforeUnmount(() => {
             >
               {{ message('PRODUCT_SERIAL_HINT') }}
             </p>
-            <p
-              v-if="field === 'USD' || field === 'UAH'"
-              :id="`${id}-${field}-hint`"
-              class="form-text"
-            >
-              {{ message('PRODUCT_PRICE_HINT') }}
-            </p>
             <input
               :id="`${id}-${field}`"
               v-model="fields[field]"
