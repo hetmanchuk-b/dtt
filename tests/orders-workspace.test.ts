@@ -712,4 +712,24 @@ describe('Orders workspace', () => {
     wrappers.pop()
     expect(invalidated.size).toBe(0)
   })
+  it('renders order details as a modal overlay on narrow screens and restores scroll on close', async () => {
+    const media = {
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }
+    vi.stubGlobal('matchMedia', () => media)
+    document.body.style.overflow = 'auto'
+    const { wrapper } = setup()
+    await wrapper.find('[data-order-id="1"] button').trigger('click')
+    await flushPromises()
+    const details = wrapper.get('[data-testid="order-details"]')
+    expect(details.attributes('role')).toBe('dialog')
+    expect(details.attributes('aria-modal')).toBe('true')
+    expect(document.body.style.overflow).toBe('hidden')
+    await wrapper.get('[data-testid="order-details-overlay"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+    expect(document.body.style.overflow).toBe('auto')
+  })
 })

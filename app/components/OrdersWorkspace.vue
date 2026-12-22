@@ -63,6 +63,10 @@ const refreshRetry = useTemplateRef('refreshRetry')
 const productDeletion = useTemplateRef('productDeletion')
 const productAddition = useTemplateRef('productAddition')
 const panelId = `order-details-${useId()}`
+const isNarrow = ref(false)
+const detailsModal = computed(() => isNarrow.value && detail.value.id !== null)
+let stopViewport: (() => void) | undefined
+let previousBodyOverflow: string | null = null
 let alive = true
 let reconcileVersion = 0
 let restoreFocus = false
@@ -304,7 +308,28 @@ watch(
   },
   { flush: 'sync' },
 )
+function updateBodyScroll(locked: boolean) {
+  if (typeof document === 'undefined') return
+  if (locked) {
+    if (previousBodyOverflow === null)
+      previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  } else if (previousBodyOverflow !== null) {
+    document.body.style.overflow = previousBodyOverflow
+    previousBodyOverflow = null
+  }
+}
+watch(detailsModal, updateBodyScroll)
 onMounted(() => {
+  if (typeof window.matchMedia === 'function') {
+    const media = window.matchMedia('(max-width: 63.99rem)')
+    const change = () => {
+      isNarrow.value = media.matches
+    }
+    change()
+    media.addEventListener('change', change)
+    stopViewport = () => media.removeEventListener('change', change)
+  }
   // Global middleware runs before named session middleware awaits its refresh;
   // beforeRouteUpdate alone runs too late to revoke a same-page POST intent.
   let destination: object | undefined
@@ -428,6 +453,8 @@ onBeforeUnmount(() => {
   restoreFocus = false
   reconcileVersion++
   stopInvalidation()
+  stopViewport?.()
+  updateBodyScroll(false)
   stopCreationNavigation?.()
   stopCreationCompletion?.()
   controller.dispose()
@@ -520,25 +547,32 @@ defineExpose({ clear })
           @remove="openDelete"
         />
       </InventoryContent>
-      <OrderDetails
+      <div
         v-if="detail.id !== null"
-        ref="panel"
-        :state="detail"
-        :disabled="leaving"
-        :title="selectedTitle"
-        :panel-id="panelId"
-        :creation-disabled="creationNavigating"
-        @create="(order, event) => productAddition?.open(order, event)"
-        @remove-product="
-          (product, event) => productDeletion?.open(product, event)
-        "
-        @close="close"
-        @retry="
-          !leaving &&
-          detail.id !== null &&
-          controller.load(detail.id, { preserve: Boolean(detail.order) })
-        "
-      />
+        class="order-details-overlay"
+        data-testid="order-details-overlay"
+        @click.self="close"
+      >
+        <OrderDetails
+          ref="panel"
+          :state="detail"
+          :disabled="leaving"
+          :title="selectedTitle"
+          :panel-id="panelId"
+          :modal="detailsModal"
+          :creation-disabled="creationNavigating"
+          @create="(order, event) => productAddition?.open(order, event)"
+          @remove-product="
+            (product, event) => productDeletion?.open(product, event)
+          "
+          @close="close"
+          @retry="
+            !leaving &&
+            detail.id !== null &&
+            controller.load(detail.id, { preserve: Boolean(detail.order) })
+          "
+        />
+      </div>
     </div>
     <OrderCreateDialog
       :state="creation"
@@ -582,6 +616,27 @@ defineExpose({ clear })
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
+}
+.order-details-overlay {
+  display: contents;
+}
+@media (max-width: 63.99rem) {
+  .order-details-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(38 54 64 / 45%);
+    overflow-y: auto;
+  }
+  .order-details-overlay > :deep(.order-details) {
+    inline-size: min(100%, 42rem);
+    max-block-size: calc(100dvh - 2rem);
+    overflow-y: auto;
+    box-shadow: 0 1rem 3rem rgb(38 54 64 / 22%);
+  }
 }
 @media (min-width: 64rem) {
   .has-selection {

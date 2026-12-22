@@ -13,6 +13,7 @@ const props = defineProps<{
   panelId: string
   disabled?: boolean
   creationDisabled?: boolean
+  modal?: boolean
 }>()
 const emit = defineEmits<{
   close: []
@@ -44,6 +45,8 @@ defineExpose({
     :id="panelId"
     ref="panel"
     class="order-details border rounded bg-white"
+    :role="modal ? 'dialog' : undefined"
+    :aria-modal="modal ? 'true' : undefined"
     :aria-labelledby="`${panelId}-title`"
     :aria-busy="state.status === 'pending' || state.status === 'idle'"
     data-testid="order-details"
