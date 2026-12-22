@@ -119,8 +119,8 @@ within the agreed scope. These are not additional product features.
   [pre-Stage-10 follow-up](implementation-plan/pre-stage-10-refinements.md#4-link-a-product-to-its-order)
   adds returning to a shared selected-order query after login: accept only a
   validated scalar order ID for an internal Orders destination, never an arbitrary
-  external redirect. Task B is implemented/verified locally; publication and
-  hosted verification remain separate. Explicit UI logout opens plain login.
+  external redirect. Task B is merged in PR #23; hosted verification remains
+  separate. Explicit UI logout opens plain login.
 - Display the browser's local time using a 24-hour clock.
 
 ## Active tab counter
@@ -211,6 +211,17 @@ within the agreed scope. These are not additional product features.
 - The confirmation dialog explicitly states how many products will be deleted.
 - Canceling the dialog leaves data unchanged.
 - Successful deletion updates Orders, Products and the Overview chart.
+
+## Individual product deletion
+
+- A trash action in Products and opened-order contents requires confirmation.
+- Delete only the selected product; keep its parent, even after its last product
+  is removed. Refresh the initiating list, parent count/independent totals and
+  Overview through existing mutation/navigation/wake rules, not socket broadcasts.
+- Treat stale missing products as recoverable. Uncertain mutation results offer
+  read-only checking, never automatic deletion retries.
+- Task D is implemented/verified locally, not published/merged. The chart stutter
+  investigation (Task C) is explicitly deferred until after D/E/F.
 
 ## Source ambiguities
 

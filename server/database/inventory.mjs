@@ -31,7 +31,7 @@ export async function readOrders(database, id = null) {
 }
 
 /** @param {import('pg').Pool | import('pg').PoolClient} database
- * @param {{ type?: string, order?: number }} [filter]
+ * @param {{ type?: string, order?: number, id?: number }} [filter]
  */
 export async function readProducts(database, filter = {}) {
   // Cast calendar dates to text: pg must not turn them into local-midnight instants.
@@ -39,8 +39,9 @@ export async function readProducts(database, filter = {}) {
     `SELECT p.*, o.title AS order_title, guarantee_start::text AS start_date,
     guarantee_end::text AS end_date FROM products p JOIN orders o ON o.id = p.order_id
     WHERE ($1::text IS NULL OR p.type = $1) AND ($2::integer IS NULL OR p.order_id = $2)
+    AND ($3::integer IS NULL OR p.id = $3)
     ORDER BY p.id`,
-    [filter.type ?? null, filter.order ?? null],
+    [filter.type ?? null, filter.order ?? null, filter.id ?? null],
   )
   return rows.map((row) => ({
     id: row.id,
@@ -67,6 +68,42 @@ export async function readProducts(database, filter = {}) {
     orderTitle: row.order_title,
     date: row.date.toISOString(),
   }))
+}
+
+/** @param {import('pg').Pool | import('pg').PoolClient} database
+ * @param {number} id
+ */
+export async function readProduct(database, id) {
+  const [product] = await readProducts(database, { id })
+  return product ?? null
+}
+
+/** Delete only the product and return its parent's committed summary.
+ * @param {import('pg').Pool} database
+ * @param {number} id
+ */
+export async function deleteProduct(database, id) {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647)
+    throw new Error('Invalid product id')
+  return transaction(database, async (client) => {
+    // Match order deletion's table lock before row locks: otherwise reset could
+    // hold its table locks while waiting for our parent row, blocking our DELETE.
+    await client.query('LOCK TABLE orders IN ROW EXCLUSIVE MODE')
+    const parent = await client.query(
+      `SELECT id FROM orders
+      WHERE id = (SELECT order_id FROM products WHERE id = $1) FOR UPDATE`,
+      [id],
+    )
+    if (!parent.rowCount) return null
+    const orderId = parent.rows[0].id
+    const deleted = await client.query(
+      'DELETE FROM products WHERE id = $1 AND order_id = $2',
+      [id, orderId],
+    )
+    if (!deleted.rowCount) return null
+    const [order] = await readOrders(client, orderId)
+    return order
+  })
 }
 
 /** Consistent detail snapshot even if reset/delete commits between the two reads.

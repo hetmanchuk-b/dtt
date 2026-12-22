@@ -17,8 +17,10 @@ Final Task 9.3 evidence is merged as `298b3d5` (PR #20). Stage 10 has not starte
 The user requested eight [pre-Stage-10 follow-ups](pre-stage-10-refinements.md).
 Their requirements were merged in PR #21. Task A (presentation/product condition)
 is verified and merged as `c69cc95` (PR #22). Task B (related-order URL navigation)
-is implemented and verified locally, not published/merged. Tasks C–F remain
-unimplemented; hosted verification of the expanded scope remains separate.
+is merged as `79c33ee` (PR #23). Task D (individual product deletion) is implemented
+and verified locally, not published/merged. User-selected remaining order:
+**D → E → F → C → Stage 10**; E/F/C remain unimplemented. Hosted verification
+of the expanded scope remains separate.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -112,9 +114,9 @@ separate from acceptance. See
 
 The [eight-item follow-up plan](pre-stage-10-refinements.md) tracks presentation
 changes, related-order links, the chart-transition defect, individual product
-deletion, order/product creation and the new/used flag. Task A is merged; Task B
-is verified locally ([evidence](../acceptance.md#pre-stage-10-task-b-related-order-navigation)).
-These are explicit user
+deletion, order/product creation and the new/used flag. Tasks A/B are merged;
+Task D is verified locally ([evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion)).
+Task C is explicitly deferred until after D/E/F. These are explicit user
 additions/refinements to the previous scope, not Stage 10 implementation. Resolve
 open UX details and request each bounded implementation task separately. Do not
 start Stage 10 until these are resolved or explicitly deferred by the user.

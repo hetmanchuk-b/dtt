@@ -55,6 +55,36 @@ function setup(
   return { controller, state: () => state, missing, unauthenticated }
 }
 describe('order detail snapshot', () => {
+  it('removes a single product without closing its order and recalculates independent prices exactly', async () => {
+    const other = {
+      ...product,
+      id: 8,
+      price: [
+        { value: '0.02', symbol: 'USD' },
+        { value: '10000000000000.03', symbol: 'UAH' },
+      ],
+    }
+    const send = vi.fn(async () => ({
+      status: 200,
+      body: {
+        order: { ...summary, productCount: 2, products: [product, other] },
+      },
+    }))
+    const h = setup(send)
+    await h.controller.load(1)
+    h.controller.removeProduct(product.id)
+    expect(h.state().id).toBe(1)
+    expect(h.state().order?.products.map((item) => item.id)).toEqual([8])
+    expect(h.state().order?.productCount).toBe(1)
+    expect(h.state().order?.totals).toEqual({
+      USD: '0.02',
+      UAH: '10000000000000.03',
+    })
+    h.controller.removeProduct(8)
+    expect(h.state().order?.productCount).toBe(0)
+    expect(h.state().order?.totals).toEqual({ USD: '0.00', UAH: '0.00' })
+    expect(h.state().id).toBe(1)
+  })
   it('allowlists exact public data and supports empty orders', () => {
     const parsed = parseOrderDetail(body, 1)
     expect(parsed.products[0]?.serialNumber).toBe(1234)

@@ -21,6 +21,7 @@ import {
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-router')>()),
   onBeforeRouteLeave: vi.fn(),
+  onBeforeRouteUpdate: vi.fn(),
   useRouter: () => ({ afterEach: () => () => {} }),
 }))
 
@@ -70,12 +71,13 @@ function setup(
       }
     },
   })
+  vi.stubGlobal('useRequestFetch', () => ({ raw: vi.fn() }))
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useNuxtApp', () => ({
     $store: store,
     $preferences: preferences,
     $inventory: { load },
-    $session: { onInvalidated: () => () => {} },
+    $session: { onInvalidated: () => () => {}, contextVersion: () => 0 },
   }))
   const wrapper = mount(ProductsWorkspace, {
     attachTo: document.body,
@@ -169,7 +171,7 @@ describe('product filtering and fallback', () => {
 describe('Products workspace and table', () => {
   it('uses semantic headers, calendar dates and exact independent price strings', () => {
     const { wrapper } = setup()
-    expect(wrapper.findAll('thead th[scope="col"]')).toHaveLength(5)
+    expect(wrapper.findAll('thead th[scope="col"]')).toHaveLength(6)
     expect(wrapper.findAll('tbody th[scope="row"]')).toHaveLength(3)
     expect(wrapper.find('caption').text()).toBe('Список продуктов')
     const scroll = wrapper.get('[data-testid="product-table-scroll"]')

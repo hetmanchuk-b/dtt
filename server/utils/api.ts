@@ -110,6 +110,13 @@ export function orderId(event: H3Event) {
   return Number(id)
 }
 
+export function productId(event: H3Event) {
+  const id = getRouterParam(event, 'id') ?? ''
+  if (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647)
+    fail(400, 'INVALID_PRODUCT_ID')
+  return Number(id)
+}
+
 /** Bounded JSON parser: limit bytes even for chunked requests, not just Content-Length. */
 export async function readJsonObject(
   event: H3Event,

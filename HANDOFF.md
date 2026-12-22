@@ -2,85 +2,88 @@
 
 ## Current state
 
-**Stages 1–9 are verified and merged for the previous scope. Stage 10 has not
-started. Pre-Stage-10 Task A is merged; Task B is implemented and verified locally,
-not published/merged. Tasks C–F have not started.**
+**Stages 1–9 and follow-ups A/B are verified and merged. Task D (individual product
+deletion) is implemented and verified locally, not published/merged. The user
+explicitly deferred C to the last follow-up position: D → E → F → C → Stage 10.
+Tasks E/F/C and Stage 10 have not started.**
 
-- Public application: <https://dzencode-tt.onrender.com>. Task B is not verified
-  there; a local Docker rebuild is not a hosted deployment.
-- Current branch: `codex/order-query-navigation`, based on updated main `c69cc95`
-  (Task A squash merge, PR #22). Initial working tree was clean.
-- User authorized Task B implementation, not its publication/merge or Task C.
-- Local Docker app was rebuilt/recreated from Task B; localhost:3000 is running,
-  database container/volume preserved. Reload the browser to see the local change.
+- Current branch: `codex/product-deletion`, based on updated main `79c33ee`
+  (Task B, PR #23). Initial working tree was clean.
+- User authorized Task D implementation, not publication/merge or Task E.
+- Public app: <https://dzencode-tt.onrender.com>. Task D has no hosted verification;
+  local Docker availability is not a Render deployment claim.
+- Docker Desktop was initially stopped; started it and the existing PostgreSQL
+  container without reset. The local app was rebuilt/recreated for Task D at
+  localhost:3000; DB container/volume retained. Reload the browser to see changes.
 - Communicate in Russian; docs are English. Keep hosting strictly Free and secrets
-  in ignored `.env`, never in chat/tool output.
+  in ignored `.env`, never printed or included in URLs.
 
-## Task B — Related-order navigation (verified locally)
+## Task D — Individual product deletion
 
-- Products uses real, non-prefetched Nuxt links to `/orders?order=<id>`; native
-  keyboard/new-tab navigation is preserved.
-- The Orders URL is the selection source of truth. Open/switch/close push history;
-  close preserves unrelated query parameters/hash. Back/Forward and reload recover
-  selection. Invalid/repeated/out-of-range IDs are normalized away; authoritative
-  missing/deleted orders clear only the selection with replace and show a notice.
-- Initial selected details load through request-local AsyncData, using the existing
-  authenticated API and allowlisted parser, then hydrate without a duplicate GET.
-  The initial reader is bound to session context/invalidation and AsyncData abort;
-  late responses from an old session cannot clear a newer session.
-- Same-page selection changes reuse the ready Orders list via the same predicate
-  in global navigation ownership and named inventory middleware. Cross-page and
-  wake refresh/reconciliation rules remain unchanged.
-- Anonymous shared URLs carry only a validated scalar ID through `/login?order=ID`.
-  Login returns to the corresponding Orders URL; ordinary login defaults to plain
-  Orders. No arbitrary return URL/external redirect. Explicit UI logout remains
-  plain login; expiry can retain selected-order intent.
-- No API/schema/dependency changes, new mutations, general editing, credentials
-  in URLs, Web Storage auth data or domain socket broadcasts.
-- Decision: `docs/adr/0010-query-based-order-selection.md`. Evidence:
-  `docs/acceptance.md#pre-stage-10-task-b-related-order-navigation`.
+- Trash actions in Products and opened-order contents share a native modal workflow
+  with current-product GET validation, safe Cancel, RU/EN/UK labels, pending guards
+  and focus restoration. Cancel sends no mutation. Navigation, same-page query
+  changes, session invalidation and disposal revoke old intent.
+- New protected GET/DELETE `/api/products/:id` use existing cookie/session,
+  same-origin/custom-header, strict ID and safe no-store error contracts.
+  DELETE returns `{ deleted: true, order: <updated summary> }`; missing product is
+  404 PRODUCT_NOT_FOUND, malformed ID is 400 INVALID_PRODUCT_ID.
+- Parent-first table/row locking and a transaction delete only the selected child,
+  return exact independent totals and keep the parent even when empty. No schema,
+  dependency, baseline, hosting/auth redesign or domain socket changes.
+- Confirmed removal cancels stale reads, removes the product from local inventory/
+  opened contents, updates list totals from the server and locally sums retained
+  detail prices exactly before refetching. Order URL/parent selection remains.
+  Other tabs/Overview refresh on normal page navigation or visibility return.
+- All 5xx/lost/malformed success responses stay uncertain. Check sends GET only;
+  current presence cannot prove the old DELETE finished. Confirmation stays disabled
+  until a separate close/reopen; no automatic DELETE retry. 404 reconciles absence.
+- Read failures after confirmed removal keep the known outcome and offer read Retry,
+  not another mutation. Keyboard focus remains on stable content when Retry vanishes.
+- Decision: extended ADR 0007. API contract, README, scope and plan updated only for
+  actual behavior/current status; Stage 10's final clean-start gate is not claimed.
 
 ## Checks actually run
 
-- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**273 tests /
-  40 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
-  warning remains. Fourteen CRLF-only checkout artifacts were verified against
-  Prettier and normalized without unrelated tracked content changes.
-- Full isolated production Chromium `test:session` passed against the final build:
-  selected SSR isolation, native middle-click/keyboard links, query/hash/history,
-  invalid/missing IDs, login intent and unsafe return parameters; selection still
-  works with list API routed to 503 and zero list reads. Existing navigation,
-  delayed detail/session/logout races, deletion/reset, locale, focus, scrolling,
-  map/chart and Socket.io checks also passed.
-- Browser suites used a random schema on validated loopback PostgreSQL, not the
-  public demo. `.env` supplied the local URL only in process memory.
-- Independent review found navigation-ownership and initial-reader session-race
-  defects; both fixed with regression tests. Final review reported no blockers.
-- `docker compose up --build -d --no-deps app` succeeded; no DB reset/recreation.
-  Against this fresh local Docker app: `pnpm test:ssr`, `pnpm test:socket`,
-  `pnpm test:secrets` and `pnpm test:health` all passed.
-- No public destructive checks, provider changes or hosted Task B verification.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**298 tests /
+  42 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
+  remains. Sixteen CRLF-only checkout artifacts were verified against Prettier and
+  normalized without unrelated tracked content changes.
+- Updated isolated database/API suites passed: exact totals, empty retained parent,
+  unrelated rows unchanged, auth/origin/IDs/404, concurrent repeated deletion,
+  rollback/safe errors and product-delete/order-cascade/reset locking races.
+- Full isolated production Chromium session suite passed: both delete placements,
+  keyboard/Cancel, locales/narrow modal, retained empty selected order, cross-tab/
+  Overview refresh, stale missing product, 503/lost committed response with GET-only
+  checking, and delayed GET/DELETE across navigation/logout. Existing SSR, query
+  navigation, filters, dates/prices, sockets, reset and order-delete checks passed.
+- All destructive suites used their own random schemas on hostname-validated
+  loopback PostgreSQL. No public demo mutations. Local `.env` URL was passed only
+  in process memory. Initial runtime attempts failed because Docker was stopped;
+  all suites were rerun successfully after startup.
+- Independent review reported no concrete defects; runtime evidence was confirmed
+  separately by the parent. Existing generic Retry selectors were narrowed to
+  warning panels because product trash buttons now also exist in table rows.
+- Fresh local Docker app: `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets`
+  and `pnpm test:health` passed. Product confirmation and desktop/narrow product/
+  order screenshot artifacts were inspected; no Firefox/WebKit/AT claim.
+- Evidence: `docs/acceptance.md#pre-stage-10-task-d-individual-product-deletion`.
 
-## Baseline and next action
+## Next action and baseline
 
-- Task A merged as `c69cc95` (PR #22); requirements merged as `1b89815` (PR #21).
-  The user's subsequent local Docker rebuild request was completed; stale Task A
-  merge statements in earlier handoff/plan snapshots are superseded.
-- Canonical remaining scope/dependencies:
-  `docs/implementation-plan/pre-stage-10-refinements.md`. Next: obtain publication/
-  merge authorization for Task B. After its confirmed merge, Task C (reproduce/fix
-  Overview → Products chart stutter) is the suggested next separate bounded task.
-  Do not start Task C or Stage 10 without authorization.
-- Resolve/explicitly defer remaining follow-ups before the final README/clean-start
-  gate. Historical Stage 9 evidence does not certify the expanded scope.
-- Hosted baseline: Render Free + Neon Free PostgreSQL 18, Frankfurt; provider
-  settings/Free status are user-reported, not billing-audited. Stage 9 evidence:
-  `docs/acceptance.md#task-93-monitoring-and-head-health-compatibility`.
-  UptimeRobot Up/five-minute/email settings are user-confirmed; email delivery and
-  uninterrupted uptime are not guaranteed. Health does not query DB/count sockets.
-- Preserve request-local Vuex/SSR, HttpOnly eight-hour JWT, exact independent
-  USD/UAH prices/calendar dates and active-tab-only sockets. Hosted startup DB
-  preparation remains opt-in/default-off (ADR 0009); do not reset initialized data.
+- Obtain publication/merge authorization for Task D. After its confirmed merge,
+  Task E (order creation) is next, then F, then the deferred C chart defect.
+  Do not start any of these or Stage 10 without a separate bounded request.
+- Requirements: PR #21. A merged as `c69cc95` (PR #22); B as `79c33ee` (PR #23).
+  Canonical scope/dependencies: `docs/implementation-plan/pre-stage-10-refinements.md`.
+  Historical stage acceptance does not certify these expanded refinements.
+- Hosted baseline: Render Free + Neon Free PostgreSQL 18, Frankfurt; provider Free/
+  region and UptimeRobot Up/five-minute/email settings are user-reported, not a
+  billing or email-delivery audit. Monitoring is DB-free; no availability guarantee.
+  Stage 9 evidence remains in `docs/acceptance.md`.
+- Preserve request-local SSR/Vuex, HttpOnly eight-hour JWT, exact independent prices/
+  calendar dates and active-tab-only sockets. Hosted startup preparation remains
+  opt-in/default-off (ADR 0009); never reset initialized data on normal startup.
 - Local DB: localhost:5433, Compose db:5432. Ordinary shutdown:
-  `docker compose down`, never `-v`. Destructive tests require isolated schemas;
-  prior public-demo reset authorization was a one-off, not continuing permission.
+  `docker compose down`, never `-v`. Public destructive testing needs a new explicit
+  exception; past reset authorization was one-off, not continuing permission.

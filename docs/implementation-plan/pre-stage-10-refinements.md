@@ -1,10 +1,11 @@
 # User-requested refinements before Stage 10
 
-Status: Task A is verified and merged as `c69cc95` (PR #22). Task B is implemented
-and verified locally on `codex/order-query-navigation`, not published/merged.
-Requirements were merged in PR #21. Tasks C–F and Stage 10 have not started.
-The user authorized Task B separately; request publication/merge and each next
-bounded implementation task separately. Preserve existing work.
+Status: Tasks A/B are verified and merged as `c69cc95` (PR #22) / `79c33ee`
+(PR #23). Task D is implemented and verified locally on `codex/product-deletion`,
+not published/merged. Requirements were merged in PR #21. The user moved Task C
+to the last follow-up position: **D → E → F → C → Stage 10**. Tasks E/F/C and
+Stage 10 have not started. Request publication/merge and each next bounded
+implementation separately; preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
 Keep the original numbering for follow-up discussions. These changes extend the
@@ -119,15 +120,18 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   margins from 3rem to 1.5rem. Shared localized text badges show the existing
   numeric `isNew` flag in Products and opened-order contents. No flag editing.
   See [acceptance evidence](../acceptance.md#pre-stage-10-task-a-presentation).
-- **B — Related-order navigation (verified locally; publication/merge pending):**
+- **B — Related-order navigation (verified and merged, PR #23):**
   item 4. Native Products links, URL-driven selection/history/SSR, invalid/missing
   recovery and scalar-ID-only post-login return are implemented. Same-page
   selection reuses ready list data; normal page/wake refresh remains. See
   [evidence](../acceptance.md#pre-stage-10-task-b-related-order-navigation) and
   [ADR 0010](../adr/0010-query-based-order-selection.md).
-- **C — Chart transition bug:** item 5; reproduce before selecting a fix.
-- **D — Individual deletion:** item 3; action placement/confirmation are agreed.
-  Implement server/domain behavior and then UI/reconciliation with meaningful tests.
+- **C — Chart transition bug (explicitly deferred until after D/E/F):** item 5;
+  reproduce before selecting a fix. Do not mix this investigation into Task D.
+- **D — Individual deletion (verified locally; publication/merge pending):** item 3.
+  Protected product GET/DELETE, parent-preserving transaction/exact totals, shared
+  confirmation in both product views, reconciliation and late/uncertain result
+  handling are implemented. See [evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion).
 - **E — Order creation:** item 7; fields/defaults/date precision are agreed.
   Implement persistence/API, then the plus-button/form workflow; reuse B's selected
   order URL contract for opening the created order.

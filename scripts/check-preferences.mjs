@@ -361,7 +361,7 @@ export async function checkPreferences({
             body: '{"products":[]}',
           }),
         )
-        await tab.locator('.inventory-content button').click()
+        await tab.locator('.inventory-content .alert-warning button').click()
         for (const locale of ['ru', 'en', 'uk']) {
           await tab.getByTestId('locale-select').selectOption(locale)
           await expect(

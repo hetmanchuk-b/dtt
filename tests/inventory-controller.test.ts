@@ -48,6 +48,33 @@ function setup(send: Parameters<typeof createInventoryController>[0]['send']) {
 }
 
 describe('inventory state and lifecycle', () => {
+  it('keeps the parent and unrelated data, applies authoritative totals, and rejects stale pre-product-deletion reads', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    const h = setup(() => held.promise)
+    h.store.commit('replaceInventory', {
+      ...parseInventory('products', {
+        products: [product, { ...product, id: 8 }],
+      }),
+      orders: [
+        { ...order, productCount: 1 },
+        { ...order, id: 2 },
+      ],
+    })
+    const reading = h.controller.load('products', { preserve: true })
+    const empty = {
+      ...order,
+      productCount: 0,
+      totals: { USD: '0.00', UAH: '0.00' },
+    }
+    h.controller.removeProduct(product.id, empty)
+    expect(h.store.state.inventory.products.map((item) => item.id)).toEqual([8])
+    expect(h.store.state.inventory.orders).toHaveLength(2)
+    expect(h.store.state.inventory.orders[0]).toEqual(empty)
+    held.resolve({ status: 200, body: { products: [product] } })
+    await reading
+    expect(h.store.state.inventory.products.map((item) => item.id)).toEqual([8])
+    expect(h.store.state.inventory.activity).toBeUndefined()
+  })
   it('resolves canonical, trailing-slash and case-insensitive router paths', () => {
     for (const path of ['/orders', '/orders/', '/Orders', '/ORDERS/'])
       expect(inventoryResource(path)).toBe('orders')

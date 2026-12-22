@@ -9,6 +9,7 @@ import { useAppI18n } from '~/composables/useAppI18n'
 import { useInventoryView } from '~/composables/useInventoryView'
 import InventoryContent from './InventoryContent.vue'
 import ProductTable from './ProductTable.vue'
+import ProductDeletion from './ProductDeletion.vue'
 
 const { $store, $preferences } = useNuxtApp()
 const { message } = useAppI18n()
@@ -35,6 +36,7 @@ const options = computed(() => {
 const id = useId()
 const select = useTemplateRef('select')
 const table = useTemplateRef('table')
+const productDeletion = useTemplateRef('productDeletion')
 watch(
   [inventory, selected],
   ([value, type]) => {
@@ -83,6 +85,12 @@ function change(event: Event) {
         </select>
       </div>
     </header>
+    <ProductDeletion
+      ref="productDeletion"
+      resource="products"
+      :disabled="leaving"
+      @restore-focus="select?.focus()"
+    />
     <InventoryContent resource="products" :state="inventory">
       <p
         :role="filtered.length > 0 ? 'status' : undefined"
@@ -92,7 +100,13 @@ function change(event: Event) {
         {{ message('SHOWN_PRODUCTS_LABEL') }}: {{ filtered.length }} /
         {{ message('TOTAL_PRODUCTS_LABEL') }}: {{ products.length }}
       </p>
-      <ProductTable ref="table" :products="filtered" :total="products.length" />
+      <ProductTable
+        ref="table"
+        :products="filtered"
+        :total="products.length"
+        :disabled="leaving"
+        @remove="(product, event) => productDeletion?.open(product, event)"
+      />
     </InventoryContent>
   </section>
 </template>

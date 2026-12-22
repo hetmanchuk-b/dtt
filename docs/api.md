@@ -28,18 +28,20 @@ exception: public, lightweight, with no database access or socket connection.
 
 ## Endpoints
 
-| Method | Path              | Input / success response                                                            |
-| ------ | ----------------- | ----------------------------------------------------------------------------------- |
-| POST   | /api/auth/login   | `{ "username": "demo", "password": "demo-inventory-2026" }` → `{ user, expiresAt }` |
-| GET    | /api/auth/session | `{ user, expiresAt }`                                                               |
-| POST   | /api/auth/logout  | No body required → `{ "loggedOut": true }`                                          |
-| GET    | /api/orders       | `{ orders: [...] }`                                                                 |
-| GET    | /api/orders/:id   | `{ order: { ...summary, products: [...] } }`                                        |
-| DELETE | /api/orders/:id   | `{ "deleted": true }`; also deletes all owned products atomically                   |
-| GET    | /api/products     | `{ products: [...], types: [...], countsByType: [{ type, count }] }`                |
-| POST   | /api/demo/reset   | `{ "confirm": true }` → `{ "restored": true }`                                      |
-| GET    | /api/health       | `{ "status": "ok" }`                                                                |
-| HEAD   | /api/health       | 200 with no response body; same DB-free process health as GET                       |
+| Method | Path              | Input / success response                                                              |
+| ------ | ----------------- | ------------------------------------------------------------------------------------- |
+| POST   | /api/auth/login   | `{ "username": "demo", "password": "demo-inventory-2026" }` → `{ user, expiresAt }`   |
+| GET    | /api/auth/session | `{ user, expiresAt }`                                                                 |
+| POST   | /api/auth/logout  | No body required → `{ "loggedOut": true }`                                            |
+| GET    | /api/orders       | `{ orders: [...] }`                                                                   |
+| GET    | /api/orders/:id   | `{ order: { ...summary, products: [...] } }`                                          |
+| DELETE | /api/orders/:id   | `{ "deleted": true }`; also deletes all owned products atomically                     |
+| GET    | /api/products     | `{ products: [...], types: [...], countsByType: [{ type, count }] }`                  |
+| GET    | /api/products/:id | `{ product: { ...referenceFields, orderTitle } }`                                     |
+| DELETE | /api/products/:id | `{ "deleted": true, order: { ...summary } }`; deletes only this product, keeps parent |
+| POST   | /api/demo/reset   | `{ "confirm": true }` → `{ "restored": true }`                                        |
+| GET    | /api/health       | `{ "status": "ok" }`                                                                  |
+| HEAD   | /api/health       | 200 with no response body; same DB-free process health as GET                         |
 
 `user` is `{ "id": "demo", "username": "demo" }`. `expiresAt` is a UTC ISO
 instant. JWT lifetime is eight hours, without refresh/automatic renewal. Login
@@ -79,6 +81,23 @@ or cannot finish later. A new reset requires read reconciliation and a new expli
 confirmation; see [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md). Missing/already deleted orders
 return 404; clients should refetch rather than treating stale data as fatal.
 
+### Individual product deletion (Task D)
+
+Read the current product before confirming DELETE. The server deletes only that
+row in a transaction and returns the updated parent summary (including exact,
+independent currency totals). An empty parent remains with zero count/totals.
+Acquire the parent/order table lock before product row locks, matching cascade/
+reset ordering; concurrent repeat deletion yields one success and one 404.
+Missing products, including products removed by parent deletion, return 404.
+
+After success/absence, cancel older reads, remove the known product locally, apply
+any returned parent summary, and refetch relevant inventory/details. Other tabs
+refresh on navigation/wake; Socket.io broadcasts no domain changes. A timeout,
+lost/malformed success or any 5xx is uncertain, not rollback. **Check outcome**
+sends only GET: absence confirms removal, presence cannot prove the original
+DELETE has finished. Keep the destructive action disabled and require closing/
+reopening for a separate new confirmation. Never automatically repeat DELETE.
+
 ## Errors
 
 Responses use the correct HTTP status and a stable code, without internal details:
@@ -95,6 +114,7 @@ Responses use the correct HTTP status and a stable code, without internal detail
 | ---- | --------------------------- | ------------------------------------------------------------ |
 | 400  | INVALID_BODY                | Invalid JSON/object/credential input                         |
 | 400  | INVALID_ORDER_ID            | Invalid order identifier                                     |
+| 400  | INVALID_PRODUCT_ID          | Invalid product identifier                                   |
 | 400  | INVALID_QUERY               | Unsupported orders-list query                                |
 | 400  | INVALID_PRODUCT_TYPE        | Invalid product filter/query                                 |
 | 400  | RESET_CONFIRMATION_REQUIRED | Reset body must be exactly `{ confirm: true }`               |
@@ -102,6 +122,7 @@ Responses use the correct HTTP status and a stable code, without internal detail
 | 401  | UNAUTHENTICATED             | Missing, invalid, expired or revoked session                 |
 | 403  | ORIGIN_FORBIDDEN            | Origin/custom-header/Fetch Metadata failure                  |
 | 404  | ORDER_NOT_FOUND             | Order missing or already deleted                             |
+| 404  | PRODUCT_NOT_FOUND           | Product missing, already deleted or removed with its parent  |
 | 409  | LOGIN_SESSION_CHANGED       | Existing session was rotated/revoked by a concurrent request |
 | 413  | BODY_TOO_LARGE              | JSON body exceeds 4096 bytes                                 |
 | 415  | JSON_REQUIRED               | Expected application/json                                    |

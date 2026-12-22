@@ -4,6 +4,7 @@ import {
   parseInventory,
   type InventoryResource,
   type InventoryState,
+  type OrderSummary,
 } from './state'
 
 export function createInventoryController(options: {
@@ -227,6 +228,29 @@ export function createInventoryController(options: {
         next.products.length === current.products.length
       )
         return
+      options.replace(next)
+    },
+    removeProduct(id: number, order?: OrderSummary) {
+      if (disposed || !options.authenticated()) return
+      const current = options.state()
+      const base =
+        current.status === 'ready'
+          ? current
+          : lastReady?.resource === current.resource
+            ? lastReady
+            : current
+      cancel()
+      const next = inventorySnapshot(base)
+      delete next.activity
+      next.products = next.products.filter((product) => product.id !== id)
+      if (order)
+        next.orders = next.orders.map((item) =>
+          item.id === order.id
+            ? { ...order, totals: { ...order.totals } }
+            : item,
+        )
+      if (next.resource) next.status = 'ready'
+      lastReady = next.resource ? inventorySnapshot(next) : undefined
       options.replace(next)
     },
     dispose() {

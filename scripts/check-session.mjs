@@ -20,6 +20,7 @@ import {
   mockWarehouseTiles,
 } from './check-warehouse-map.mjs'
 import { checkDeletion } from './check-deletion.mjs'
+import { checkProductDeletion } from './check-product-deletion.mjs'
 import { checkTabs } from './check-tabs.mjs'
 import {
   observeBrowserContext,
@@ -376,6 +377,14 @@ try {
     check,
     clientErrors,
     cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+  })
+  await checkProductDeletion({
+    browser,
+    origin,
+    database,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
   })
   await checkDeletion({
     browser,
