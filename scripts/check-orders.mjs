@@ -61,7 +61,7 @@ export async function checkOrders({
         await expect(row(1)).toContainText(expected.totals.UAH)
         assert.equal(
           await tab
-            .locator('.orders-title')
+            .locator('.orders-heading')
             .evaluate((element) => getComputedStyle(element).marginBlockEnd),
           '24px',
         )
@@ -153,7 +153,7 @@ export async function checkOrders({
         await expect(panel.locator('h2')).toBeInViewport()
         assert.equal(
           await tab
-            .locator('.orders-title')
+            .locator('.orders-heading')
             .evaluate((element) => getComputedStyle(element).marginBlockEnd),
           '24px',
         )

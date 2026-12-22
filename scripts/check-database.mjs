@@ -4,6 +4,7 @@ import pg from 'pg'
 import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import {
+  createOrder,
   deleteOrder,
   deleteProduct,
   readOrders,
@@ -47,6 +48,7 @@ try {
   assert.deepEqual(migrationRuns.flat(), [
     '001_inventory.sql',
     '002_auth_sessions.sql',
+    '003_order_creation.sql',
   ])
   assert.deepEqual(await migrate(db), [])
   const migrationRecord = (
@@ -113,6 +115,99 @@ try {
     { orders: await readOrders(db), products: await readProducts(db) },
     original,
   )
+
+  // Simulate an upgrade from the explicit-ID schema, including a preexisting
+  // non-baseline ID. The new sequence starts above it without altering old rows.
+  await transaction(db, async (client) => {
+    await client.query('ALTER TABLE orders ALTER COLUMN id DROP DEFAULT')
+    await client.query('DROP SEQUENCE orders_id_seq')
+    await client.query(
+      "DELETE FROM schema_migrations WHERE name = '003_order_creation.sql'",
+    )
+    await client.query(
+      "INSERT INTO orders(id, title, date, description) VALUES (1000, 'Legacy order', '2028-01-01T00:00:00Z', '')",
+    )
+  })
+  assert.deepEqual(await migrate(db), ['003_order_creation.sql'])
+  const upgraded = await createOrder(db, {
+    title: 'After upgrade',
+    date: '2028-01-01',
+  })
+  assert.ok(upgraded.id > 1000)
+  assert.deepEqual((await readOrders(db)).slice(0, 6), original.orders)
+  await resetDemo(db)
+
+  // Concurrent creation generates unique IDs, exact empty summaries and UTC days
+  // even with a non-UTC database timezone. Reset never rewinds generated IDs.
+  const created = await Promise.all(
+    ['0001-01-01', '0099-12-31', '2000-02-29', '9999-12-31'].map((date) =>
+      createOrder(db, {
+        title: '  New order  ',
+        description: '  Details  ',
+        date,
+      }),
+    ),
+  )
+  assert.equal(new Set(created.map((order) => order.id)).size, created.length)
+  for (const [index, order] of created.entries()) {
+    assert.ok(order.id > 6 && order.id <= 2147483647)
+    assert.deepEqual(order, {
+      id: order.id,
+      title: 'New order',
+      description: 'Details',
+      date:
+        ['0001-01-01', '0099-12-31', '2000-02-29', '9999-12-31'][index] +
+        'T00:00:00.000Z',
+      productCount: 0,
+      totals: { USD: '0.00', UAH: '0.00' },
+    })
+  }
+  assert.deepEqual(await readProducts(db), original.products)
+  assert.deepEqual((await readOrders(db)).slice(0, 6), original.orders)
+  for (const body of [
+    { title: ' ', date: '2028-01-01' },
+    { title: 'Title', date: '1900-02-29' },
+    { title: 'Title', date: '2028-01-01', id: 123 },
+  ])
+    await assert.rejects(createOrder(db, body))
+  await db.end()
+  db = new pg.Pool(options)
+  await assertIsolation(db)
+  assert.equal(
+    (await readOrders(db)).length,
+    10,
+    'Created orders survive reconnect',
+  )
+  await resetDemo(db)
+  const next = await createOrder(db, {
+    title: 'After reset',
+    date: '2028-01-01',
+  })
+  assert.ok(next.id > Math.max(...created.map((order) => order.id)))
+  assert.equal(next.description, '')
+  await resetDemo(db)
+  await db.query(`CREATE FUNCTION reject_order_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-order-diagnostic'; END $$;
+    CREATE TRIGGER reject_order_insert AFTER INSERT ON orders FOR EACH ROW EXECUTE FUNCTION reject_order_insert()`)
+  await assert.rejects(createOrder(db, { title: 'Fails', date: '2028-01-01' }))
+  assert.deepEqual(await readOrders(db), original.orders)
+  await db.query(
+    'DROP TRIGGER reject_order_insert ON orders; DROP FUNCTION reject_order_insert()',
+  )
+  // Creation and reset serialize; either a complete baseline or baseline plus
+  // the complete new empty order is visible after both have committed.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [, order] = await Promise.all([
+      resetDemo(db),
+      createOrder(db, { title: 'Concurrent', date: '2028-01-01' }),
+    ])
+    const orders = await readOrders(db)
+    assert.deepEqual(
+      orders,
+      orders.length === 6 ? original.orders : [...original.orders, order],
+    )
+    assert.deepEqual(await readProducts(db), original.products)
+    await resetDemo(db)
+  }
 
   // Product reads share the full list DTO; IDs remain canonical PostgreSQL ints.
   for (const product of original.products)
@@ -343,7 +438,7 @@ try {
     original,
   )
   console.log(
-    'Database checks passed (isolated schema; migration, seed, exact totals, constraints, individual deletion/empty parent, parent-first locks, cascade/reset races, rollback, concurrency, reconnect)',
+    'Database checks passed (isolated schema; migration, seed, concurrent creation/UTC dates/monotonic IDs/reset/rollback, exact totals, constraints, individual deletion/empty parent, parent-first locks, cascade/reset races, rollback, concurrency, reconnect)',
   )
 } catch {
   console.error(

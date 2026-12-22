@@ -1,11 +1,12 @@
 # User-requested refinements before Stage 10
 
 Status: Tasks A/B are verified and merged as `c69cc95` (PR #22) / `79c33ee`
-(PR #23). Task D is implemented and verified locally on `codex/product-deletion`,
-not published/merged. Requirements were merged in PR #21. The user moved Task C
-to the last follow-up position: **D → E → F → C → Stage 10**. Tasks E/F/C and
-Stage 10 have not started. Request publication/merge and each next bounded
-implementation separately; preserve existing work.
+(PR #23). Task D is verified and merged as `dbdd503` (PR #24). Task E is
+verified locally on `codex/order-creation`; see the handoff for current
+acceptance/publication. Requirements were merged in PR #21. The user moved Task C
+to the last follow-up position: **E → F → C → Stage 10**. Tasks F/C and Stage 10
+have not started. Request publication/merge and each next bounded implementation
+separately; preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
 Keep the original numbering for follow-up discussions. These changes extend the
@@ -128,13 +129,17 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   [ADR 0010](../adr/0010-query-based-order-selection.md).
 - **C — Chart transition bug (explicitly deferred until after D/E/F):** item 5;
   reproduce before selecting a fix. Do not mix this investigation into Task D.
-- **D — Individual deletion (verified locally; publication/merge pending):** item 3.
+- **D — Individual deletion (verified and merged, PR #24):** item 3.
   Protected product GET/DELETE, parent-preserving transaction/exact totals, shared
   confirmation in both product views, reconciliation and late/uncertain result
   handling are implemented. See [evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion).
-- **E — Order creation:** item 7; fields/defaults/date precision are agreed.
-  Implement persistence/API, then the plus-button/form workflow; reuse B's selected
-  order URL contract for opening the created order.
+- **E — Order creation (verified locally; publication/merge pending):** item 7. Protected POST, strict
+  title/optional description/calendar-day validation, sequence-generated IDs and
+  empty transactional summaries; localized native plus-button/form workflow opens
+  the acknowledged order with B's selected-order URL. Duplicate/stale intent guards
+  and GET-only uncertain recovery preserve the reset baseline and refresh rules.
+  See [acceptance evidence](../acceptance.md#pre-stage-10-task-e-order-creation);
+  publication/merge remains separate.
 - **F — Product creation and condition input:** item 6 and item 8's agreed
   creation-form defaults; implement persistence/API, then the opened-order
   action/form and refresh. Existing status visibility belongs to A.

@@ -270,6 +270,21 @@ local timezone, with 00–23 hours and a stable SSR placeholder. Product/order t
 product-type domain values and exact decimal money strings remain unchanged.
 See [ADR 0006](docs/adr/0006-locale-preferences-and-browser-clock.md).
 
+## Order creation
+
+The plus beside Orders opens a RU/EN/UK modal form: required title (up to 255
+characters), optional description (up to 2000) and required calendar date. Date
+defaults to the browser's current local day; a manually selected day is stored as
+UTC midnight unchanged. Migration 003 generates IDs automatically without changing
+the reset baseline. After creation the empty order opens at `/orders?order=<id>`
+with zero products and independent zero USD/UAH totals.
+
+A pending form blocks double submission/dismissal. Lost/malformed/5xx responses
+remain uncertain: load the current list without repeating POST; close/reopen for
+a separate attempt. A confirmed creation survives failed read reconciliation,
+which offers GET Retry. Other tabs use normal navigation/wake refresh. Product
+creation is the separate Task F, not part of this workflow yet.
+
 ## Order deletion and refresh
 
 Use the delete action on an Orders row. Confirmation checks the current order
@@ -309,8 +324,8 @@ tabs follow normal navigation/wake refresh. Socket.io remains a tab counter only
 
 Lost/malformed/5xx responses are uncertain. **Check outcome** sends GET only; if
 the product still exists, the earlier DELETE may still finish. Close/reopen for a
-separate new confirmation, never an automatic retry. Task D is verified locally;
-publication/hosted verification remain separate. See [API](docs/api.md#individual-product-deletion-task-d).
+separate new confirmation, never an automatic retry. Task D is merged in PR #24;
+hosted verification remains separate. See [API](docs/api.md#individual-product-deletion-task-d).
 
 ## Active tab counter
 
@@ -364,13 +379,15 @@ The follow-up evidence records current commands and limits;
 [Stage 8's quality gate](docs/acceptance.md#stage-8-quality-gate) remains separate
 historical proof of the earlier baseline.
 Stage 9 free deployment/monitoring is complete; Stage 10's final README-only
-clean-start gate has not started. Tasks A/B are merged (PRs #22/#23); Task D is
-verified locally, not published/merged. Remaining order: D → E → F → C → Stage 10;
+clean-start gate has not started. Tasks A/B/D are merged (PRs #22/#23/#24).
+Task E is implemented/verified locally on `codex/order-creation`; acceptance/publication
+are tracked in the handoff. Remaining order: E → F → C → Stage 10;
 the user explicitly deferred the chart-transition fix until after D/E/F.
 Local acceptance is separate from hosted verification of these refinements.
 
-Orders follows screenshots 1–2 with deliberate scope differences: no add/search
-or Groups/Users/Settings. Order-delete and individual product-delete actions have
+Orders follows screenshots 1–2 with deliberate scope differences: no global search
+or Groups/Users/Settings. The user-requested plus creates an order through a modal
+form; product creation remains separate. Order-delete and individual product-delete actions have
 working confirmation. Counts are real. The reduced
 list keeps readable titles and totals rather than hiding them; details show the
 actual product type, not an invented availability status. Domain images use a

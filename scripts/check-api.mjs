@@ -40,7 +40,15 @@ async function check(label, operation) {
 
 async function request(
   path,
-  { method = 'GET', cookie, body, headers = {}, status = 200, code } = {},
+  {
+    method = 'GET',
+    cookie,
+    body,
+    rawBody,
+    headers = {},
+    status = 200,
+    code,
+  } = {},
 ) {
   step = `${step.split(' :: ')[0]} :: ${method} ${path}`
   const requestHeaders = new Headers()
@@ -57,7 +65,7 @@ async function request(
   const response = await fetch(`${origin}${path}`, {
     method,
     headers: requestHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: rawBody ?? (body === undefined ? undefined : JSON.stringify(body)),
     signal: AbortSignal.timeout(5000),
   })
   const data = await response.json()
@@ -208,6 +216,12 @@ try {
       '/api/products/1',
     ])
       await request(path, { status: 401, code: 'UNAUTHENTICATED' })
+    await request('/api/orders', {
+      method: 'POST',
+      body: { title: 'Unauthorized', date: '2028-01-01' },
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
     await request('/api/orders/1', {
       method: 'DELETE',
       status: 401,
@@ -415,6 +429,217 @@ try {
         })
     },
   )
+  await check(
+    'order creation validation, authorization and unchanged inventory on rejection',
+    async () => {
+      const body = { title: 'New order', date: '2028-02-29' }
+      for (const headers of [
+        { Origin: 'https://attacker.invalid' },
+        { Origin: null },
+        { 'X-Inventory-Request': null },
+        { 'Sec-Fetch-Site': 'cross-site' },
+      ])
+        await request('/api/orders', {
+          method: 'POST',
+          cookie: browserA,
+          body,
+          headers,
+          status: 403,
+          code: 'ORIGIN_FORBIDDEN',
+        })
+      await request('/api/orders', {
+        method: 'POST',
+        cookie: `${sessionCookie}=invalid.jwt`,
+        body,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      await request('/api/orders?extra=1', {
+        method: 'POST',
+        cookie: browserA,
+        body,
+        status: 400,
+        code: 'INVALID_QUERY',
+      })
+      for (const invalid of [
+        null,
+        [],
+        'text',
+        12,
+        {},
+        { ...body, title: '' },
+        { ...body, title: '  \n ' },
+        { ...body, title: 1 },
+        { ...body, title: {} },
+        { ...body, title: 'x'.repeat(256) },
+        { ...body, description: null },
+        { ...body, description: false },
+        { ...body, description: 'x'.repeat(2001) },
+        { ...body, id: 100 },
+        { ...body, products: [] },
+        { ...body, totals: { USD: '10.00' } },
+        { ...body, title: 'NUL\u0000' },
+        { ...body, description: '\uD800' },
+        { title: 'Missing date' },
+        { ...body, date: 20280229 },
+        ...[
+          '1900-02-29',
+          '2027-02-29',
+          '2028-04-31',
+          '0000-01-01',
+          '10000-01-01',
+          '2028-1-01',
+          '2028-01-01T00:00:00Z',
+          '2028-01-01\n',
+        ].map((date) => ({ ...body, date })),
+      ])
+        await request('/api/orders', {
+          method: 'POST',
+          cookie: browserA,
+          body: invalid,
+          status: 400,
+          code: 'INVALID_BODY',
+        })
+      await request('/api/orders', {
+        method: 'POST',
+        cookie: browserA,
+        rawBody: '{',
+        headers: { 'Content-Type': 'application/json' },
+        status: 400,
+        code: 'INVALID_BODY',
+      })
+      await request('/api/orders', {
+        method: 'POST',
+        cookie: browserA,
+        body,
+        headers: { 'Content-Type': 'text/plain' },
+        status: 415,
+        code: 'JSON_REQUIRED',
+      })
+      await request('/api/orders', {
+        method: 'POST',
+        cookie: browserA,
+        body: { ...body, description: 'x'.repeat(17000) },
+        status: 413,
+        code: 'BODY_TOO_LARGE',
+      })
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
+  await check(
+    'order creation returns persisted empty summaries, supports Unicode bounds and reset',
+    async () => {
+      const inputs = [
+        {
+          title: '  New order  ',
+          description: '  Details  ',
+          date: '0001-01-01',
+        },
+        { title: 'Unicode', description: 'ї'.repeat(2000), date: '0099-12-31' },
+        { title: 'я'.repeat(255), date: '2000-02-29' },
+        { title: 'Last day', description: '', date: '9999-12-31' },
+      ]
+      const created = await Promise.all(
+        inputs.map(async (body) => {
+          const result = await request('/api/orders', {
+            method: 'POST',
+            cookie: browserA,
+            body,
+            status: 201,
+          })
+          assert.deepEqual(Object.keys(result.data), ['order'])
+          const order = result.data.order
+          assert.ok(
+            Number.isSafeInteger(order.id) &&
+              order.id > 6 &&
+              order.id <= 2147483647,
+          )
+          assert.deepEqual(order, {
+            id: order.id,
+            title: body.title.trim(),
+            description: (body.description ?? '').trim(),
+            date: `${body.date}T00:00:00.000Z`,
+            productCount: 0,
+            totals: { USD: '0.00', UAH: '0.00' },
+          })
+          assert.deepEqual(
+            (await request(`/api/orders/${order.id}`, { cookie: browserB }))
+              .data.order,
+            { ...order, products: [] },
+          )
+          return order
+        }),
+      )
+      assert.equal(
+        new Set(created.map((order) => order.id)).size,
+        inputs.length,
+      )
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        [...originalOrders, ...created].sort((a, b) => a.id - b.id),
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      const next = (
+        await request('/api/orders', {
+          method: 'POST',
+          cookie: browserA,
+          body: { title: 'After reset', date: '2028-01-01' },
+          status: 201,
+        })
+      ).data.order
+      assert.ok(next.id > Math.max(...created.map((order) => order.id)))
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+    },
+  )
+  await check('safe creation error rolls back the inserted row', async () => {
+    await database.query(`CREATE FUNCTION reject_order_creation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-order-diagnostic'; END $$;
+      CREATE TRIGGER reject_order_creation AFTER INSERT ON orders FOR EACH ROW EXECUTE FUNCTION reject_order_creation()`)
+    const failure = await request('/api/orders', {
+      method: 'POST',
+      cookie: browserA,
+      body: { title: 'Failed', date: '2028-01-01' },
+      status: 503,
+      code: 'SERVICE_UNAVAILABLE',
+    })
+    assert.doesNotMatch(
+      JSON.stringify(failure.data),
+      /private-order-diagnostic|postgresql:|reject_order_creation/,
+    )
+    assert.deepEqual(
+      (await request('/api/orders', { cookie: browserB })).data.orders,
+      originalOrders,
+    )
+    assert.deepEqual(
+      (await request('/api/products', { cookie: browserB })).data.products,
+      originalProducts,
+    )
+    await database.query(
+      'DROP TRIGGER reject_order_creation ON orders; DROP FUNCTION reject_order_creation()',
+    )
+  })
   await check('CSRF rejection preserves inventory', async () => {
     await request('/api/orders/1', {
       method: 'DELETE',
@@ -820,7 +1045,7 @@ try {
     assert.match(logout.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
   })
   console.log(
-    'PASS: isolated production API smoke (auth, CSRF, lists/detail/filter, individual/concurrent product deletion, empty parent, exact totals, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
+    'PASS: isolated production API smoke (auth, CSRF, order creation/validation/UTC dates/concurrent IDs/reset/rollback, lists/detail/filter, individual/concurrent product deletion, empty parent, exact totals, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
   )
 } catch {
   console.error(

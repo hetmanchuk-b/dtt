@@ -120,6 +120,7 @@ export function productId(event: H3Event) {
 /** Bounded JSON parser: limit bytes even for chunked requests, not just Content-Length. */
 export async function readJsonObject(
   event: H3Event,
+  maxBytes = 4096,
 ): Promise<Record<string, unknown>> {
   if (
     getHeader(event, 'content-type')?.split(';')[0]?.trim().toLowerCase() !==
@@ -132,7 +133,7 @@ export async function readJsonObject(
     let exceeded = false
     event.node.req.on('data', (chunk: Buffer) => {
       size += chunk.length
-      if (size > 4096) {
+      if (size > maxBytes) {
         exceeded = true
         chunks.length = 0
       } else if (!exceeded) chunks.push(chunk)

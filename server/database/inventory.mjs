@@ -1,4 +1,22 @@
 import { transaction } from './client.mjs'
+import { parseOrderCreation } from '../../shared/order-creation.mjs'
+
+/** Insert and read the empty summary before any other mutation can see the row.
+ * @param {import('pg').Pool} database
+ * @param {unknown} body
+ */
+export async function createOrder(database, body) {
+  const input = parseOrderCreation(body)
+  if (!input) throw new Error('Invalid order creation')
+  return transaction(database, async (client) => {
+    const { rows } = await client.query(
+      'INSERT INTO orders(title, date, description) VALUES ($1, $2, $3) RETURNING id',
+      [input.title, input.date, input.description],
+    )
+    const [order] = await readOrders(client, rows[0].id)
+    return order
+  })
+}
 
 /** Exact decimal JSON text; never coerce prices or totals to Number.
  * @param {string} minor
