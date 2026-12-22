@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useAppI18n } from '~/composables/useAppI18n'
 import { useInventoryView } from '~/composables/useInventoryView'
 import { overviewSummary } from '~/inventory/overview'
@@ -10,7 +11,18 @@ import DemoReset from './DemoReset.vue'
 
 const { inventory } = useInventoryView()
 const { message } = useAppI18n()
+const route = useRoute()
+const router = useRouter()
+const leaving = ref(false)
 const summary = computed(() => overviewSummary(inventory.value))
+
+onBeforeRouteLeave(() => {
+  leaving.value = true
+})
+const stopAfterEach = router.afterEach((to) => {
+  if (to.path === route.path) leaving.value = false
+})
+onBeforeUnmount(stopAfterEach)
 </script>
 
 <template>
@@ -52,7 +64,11 @@ const summary = computed(() => overviewSummary(inventory.value))
             </tbody>
           </table>
         </div>
-        <ProductTypeChart v-if="summary.total > 0" :groups="summary.groups" />
+        <ProductTypeChart
+          v-if="summary.total > 0"
+          :groups="summary.groups"
+          :leaving="leaving"
+        />
       </section>
     </InventoryContent>
     <WarehouseMap />

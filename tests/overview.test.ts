@@ -22,6 +22,7 @@ vi.mock('../app/inventory/warehouse-map', () => ({
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-router')>()),
   onBeforeRouteLeave: vi.fn(),
+  useRoute: () => ({ path: '/overview' }),
   useRouter: () => ({ afterEach: () => () => {} }),
 }))
 const wrappers: ReturnType<typeof mount>[] = []
@@ -223,6 +224,24 @@ describe('Lazy chart lifecycle', () => {
     expect(mocks.create).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ groups: [{ type: 'Latest', count: 9 }] }),
+    )
+  })
+  it('skips identical updates and defers updates while leaving until leaving resets', async () => {
+    const { wrapper, instance } = mountChart()
+    await flushPromises()
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+    await wrapper.setProps({ groups: [{ type: 'Monitors', count: 2 }] })
+    await nextTick()
+    expect(instance.update).not.toHaveBeenCalled()
+    await wrapper.setProps({ leaving: true })
+    await wrapper.setProps({ groups: [{ type: 'Laptops', count: 5 }] })
+    await nextTick()
+    expect(instance.update).not.toHaveBeenCalled()
+    await wrapper.setProps({ leaving: false })
+    await nextTick()
+    expect(instance.update).toHaveBeenCalledTimes(1)
+    expect(instance.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ groups: [{ type: 'Laptops', count: 5 }] }),
     )
   })
 })

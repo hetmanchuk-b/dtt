@@ -11,7 +11,7 @@ import type { ProductTypeCount } from '~/inventory/overview'
 import type { ProductChart, ChartInput } from '~/inventory/product-type-chart'
 import { useAppI18n } from '~/composables/useAppI18n'
 
-const props = defineProps<{ groups: ProductTypeCount[] }>()
+const props = defineProps<{ groups: ProductTypeCount[]; leaving?: boolean }>()
 const { message, locale } = useAppI18n()
 const canvas = useTemplateRef('canvas')
 const status = ref<'loading' | 'ready' | 'error'>('loading')
@@ -25,10 +25,32 @@ const input = computed<ChartInput>(() => ({
 let chart: ProductChart | undefined
 let disposed = false
 let generation = 0
+let lastInputKey: string | undefined
 let stopMedia: (() => void) | undefined
+function chartInputKey(value: ChartInput) {
+  return JSON.stringify([
+    value.locale,
+    value.label,
+    value.reducedMotion,
+    value.groups.map((group) => [group.type, group.count]),
+  ])
+}
 function destroy() {
   chart?.destroy()
   chart = undefined
+  lastInputKey = undefined
+}
+function syncChart(value: ChartInput) {
+  if (!chart || props.leaving) return
+  const key = chartInputKey(value)
+  if (key === lastInputKey) return
+  try {
+    chart.update(value)
+    lastInputKey = key
+  } catch {
+    destroy()
+    status.value = 'error'
+  }
 }
 async function load() {
   const current = ++generation
@@ -37,7 +59,9 @@ async function load() {
     const { createProductTypeChart } =
       await import('~/inventory/product-type-chart')
     if (disposed || current !== generation || !canvas.value) return
-    chart = createProductTypeChart(canvas.value, input.value)
+    const initial = input.value
+    chart = createProductTypeChart(canvas.value, initial)
+    lastInputKey = chartInputKey(initial)
     status.value = 'ready'
   } catch {
     if (disposed || current !== generation) return
@@ -45,15 +69,13 @@ async function load() {
     status.value = 'error'
   }
 }
-watch(input, (value) => {
-  if (!chart) return
-  try {
-    chart.update(value)
-  } catch {
-    destroy()
-    status.value = 'error'
-  }
-})
+watch(input, syncChart)
+watch(
+  () => props.leaving,
+  (leaving) => {
+    if (!leaving) syncChart(input.value)
+  },
+)
 onMounted(() => {
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
   const change = () => {
