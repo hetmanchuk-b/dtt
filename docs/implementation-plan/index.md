@@ -20,10 +20,10 @@ is verified and merged as `c69cc95` (PR #22). Task B (related-order URL navigati
 is merged as `79c33ee` (PR #23). Task D (individual product deletion) is verified
 and merged as `dbdd503` (PR #24). Task E (order creation) is verified and merged as
 `40359e9` (PR #25). Task F is verified and merged as `d938eda` (PR #26).
-The separately requested string-serial follow-up is verified locally on
-`codex/string-serial-numbers`; see the handoff for acceptance/publication.
-C and Stage 10 remain unstarted; the string-serial follow-up precedes them. Hosted verification
-of the expanded scope remains separate.
+The separately requested string-serial follow-up is verified and merged as
+`d142baf` (PR #27). Task C is canceled by explicit user decision: leave the chart
+transition unchanged, without investigation or a fix. Stage 10 is next and has
+not started. Hosted verification of the expanded scope remains separate.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -122,12 +122,11 @@ Task D is verified and merged in PR #24 ([evidence](../acceptance.md#pre-stage-1
 Task E is verified and merged in PR #25 ([evidence](../acceptance.md#pre-stage-10-task-e-order-creation)).
 Task F is verified and merged in PR #26 ([evidence](../acceptance.md#pre-stage-10-task-f-product-creation)).
 The user subsequently requested serial identifiers as strings; that bounded
-follow-up is verified locally ([evidence](../acceptance.md#string-serial-identifiers-follow-up));
-publication/merge remains separate.
-Task C is explicitly deferred until after D/E/F. These are explicit user
-additions/refinements to the previous scope, not Stage 10 implementation. Resolve
-open UX details and request each bounded implementation task separately. Do not
-start Stage 10 until these are resolved or explicitly deferred by the user.
+follow-up is verified and merged in PR #27 ([evidence](../acceptance.md#string-serial-identifiers-follow-up)).
+Task C is canceled by explicit user decision; the current chart transition is
+left unchanged, not counted as fixed. These follow-ups no longer block Stage 10.
+They are explicit user additions/refinements to the previous scope, not Stage 10
+implementation. Stage 10 is the next bounded task and needs a separate request.
 
 ## Requirement coverage
 

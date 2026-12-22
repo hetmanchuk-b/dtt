@@ -2,15 +2,17 @@
 
 ## Current state
 
-**Stages 1–9 and follow-ups A/B/D/E/F are verified and merged. The user-requested
-string-serial follow-up is implemented and verified locally on
-`codex/string-serial-numbers`. Not published/merged.
-Task C and Stage 10 have not started.**
+**Stages 1–9, follow-ups A/B/D/E/F and the string-serial follow-up are verified
+and merged. String serials merged as `d142baf` (PR #27).
+Task C is canceled by explicit user decision; Stage 10 is next, not started.**
 
-- F and its presentation follow-up merged as `d938eda` (PR #26). Started this
-  bounded task from clean, fetched, up-to-date main at that commit.
-- User authorized converting serial identifiers to strings only, not publication/
-  merge or C/Stage 10. No general editing or chart investigation is included.
+- User explicitly requested leaving C's chart transition behavior as is: no
+  investigation or fix. Do not count C as implemented or keep it as pending work.
+- Current bounded task updates the plan and handoff only, on
+  `codex/docs-skip-chart-task`, from clean local main at `d142baf`.
+  No application changes or Stage 10 implementation included. The user authorized
+  publication and merge of this documentation task; confirm the remote result
+  before treating it as merged.
 - Public app: <https://dzencode-tt.onrender.com>. No hosted verification or public
   demo mutations. Local build/container checks are not deployment claims.
 - Communicate in Russian; docs are English. Keep hosting strictly Free; ignored
@@ -38,7 +40,15 @@ Task C and Stage 10 have not started.**
 - README/API/scope/plan/ADR 0007 updated for the new contract and F's merge status.
   Modern Web Guidance informed identifier input behavior, without new dependencies.
 
-## Checks actually run
+## Current documentation task
+
+- Updated the plan index and pre-Stage-10 follow-up plan: C is canceled, PR #27
+  is merged, and Stage 10 is next. Historical chart symptom text remains context,
+  not an outstanding requirement. No claim of a chart fix or hosted verification.
+- Validation: documentation formatting and `git diff --check` passed. Application
+  tests/build were not rerun for these documentation-only changes.
+
+## String-serial checks actually run (prior task)
 
 - `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (571 tests /
   49 files), `pnpm build` and diff gates passed. Existing sourcemap deprecation
@@ -68,9 +78,11 @@ Task C and Stage 10 have not started.**
 
 ## Next action and baseline
 
-- Await user review/publication and merge authorization for this bounded task.
-  Evidence: `docs/acceptance.md#string-serial-identifiers-follow-up`.
-  C and Stage 10 need separate requests.
+- Publication/merge is authorized for this documentation task. Confirm the merged
+  remote revision and clean up the task branch after successful merge.
+  Next implementation task: Stage 10 README/handoff and isolated clean-start
+  verification, on separate request. C is canceled and does not block it.
+  String-serial evidence: `docs/acceptance.md#string-serial-identifiers-follow-up`.
 - Requirements PR #21; A `c69cc95` (#22), B `79c33ee` (#23), D `dbdd503` (#24),
   E `40359e9` (#25), F `d938eda` (#26). Canonical dependencies:
   `docs/implementation-plan/pre-stage-10-refinements.md`.
