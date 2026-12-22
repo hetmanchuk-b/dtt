@@ -21,9 +21,14 @@ if (!process.env.TEST_DATABASE_URL) {
   )
   process.exit(1)
 }
+const testUrl = new URL(process.env.TEST_DATABASE_URL)
+if (!['localhost', '127.0.0.1', '[::1]'].includes(testUrl.hostname)) {
+  console.error('Refusing destructive checks on a non-loopback database host.')
+  process.exit(1)
+}
 const schema = `stage3_${randomUUID().replaceAll('-', '')}`
-const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL })
-const url = new URL(process.env.TEST_DATABASE_URL)
+const admin = new pg.Pool({ connectionString: testUrl.href })
+const url = new URL(testUrl)
 url.searchParams.set('options', `-c search_path=${schema}`)
 const database = new pg.Pool({ connectionString: url.href })
 const secret = randomBytes(48).toString('base64url')
@@ -219,6 +224,12 @@ try {
     await request('/api/orders', {
       method: 'POST',
       body: { title: 'Unauthorized', date: '2028-01-01' },
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+    await request('/api/orders/1/products', {
+      method: 'POST',
+      body: {},
       status: 401,
       code: 'UNAUTHENTICATED',
     })
@@ -640,6 +651,427 @@ try {
       'DROP TRIGGER reject_order_creation ON orders; DROP FUNCTION reject_order_creation()',
     )
   })
+  const productBody = {
+    title: '  New product 💻  ',
+    type: 'Monitors',
+    serialNumber: 2147483647,
+    isNew: 1,
+    guarantee: { start: '0001-01-01', end: '9999-12-31' },
+    price: { USD: '92233720368547758.07', UAH: '0.01' },
+  }
+  const exactTotals = (products) =>
+    Object.fromEntries(
+      ['USD', 'UAH'].map((currency, index) => {
+        const minor = products.reduce(
+          (sum, product) =>
+            sum + BigInt(product.price[index].value.replace('.', '')),
+          0n,
+        )
+        return [
+          currency,
+          `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`,
+        ]
+      }),
+    )
+  const assertCreatedProduct = ({ product, order }) => {
+    assert.ok(
+      Number.isSafeInteger(product.id) &&
+        product.id > 20 &&
+        product.id <= 2147483647,
+    )
+    assert.equal(product.order, order.id)
+    assert.equal(product.orderTitle, order.title)
+    assert.deepEqual(
+      order.products.find((row) => row.id === product.id),
+      product,
+    )
+    assert.ok(order.products.every((row) => row.order === order.id))
+    assert.equal(order.productCount, order.products.length)
+    assert.deepEqual(order.totals, exactTotals(order.products))
+    assert.equal(product.photo, '/images/product-placeholder.svg')
+    assert.equal(product.specification, '')
+    assert.ok(Math.abs(Date.parse(product.date) - Date.now()) < 30000)
+  }
+  await check(
+    'product creation strict validation, auth, owner and bounded body',
+    async () => {
+      for (const headers of [
+        { Origin: 'https://attacker.invalid' },
+        { Origin: null },
+        { 'X-Inventory-Request': null },
+        { 'Sec-Fetch-Site': 'cross-site' },
+      ])
+        await request('/api/orders/6/products', {
+          method: 'POST',
+          cookie: browserA,
+          body: productBody,
+          headers,
+          status: 403,
+          code: 'ORIGIN_FORBIDDEN',
+        })
+      await request('/api/orders/6/products', {
+        method: 'POST',
+        cookie: `${sessionCookie}=invalid.jwt`,
+        body: productBody,
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      })
+      for (const id of ['0', '-1', '1.2', '2147483648', '001', '1e0', 'abc'])
+        await request(`/api/orders/${id}/products`, {
+          method: 'POST',
+          cookie: browserA,
+          body: productBody,
+          status: 400,
+          code: 'INVALID_ORDER_ID',
+        })
+      await request('/api/orders/2147483647/products', {
+        method: 'POST',
+        cookie: browserA,
+        body: productBody,
+        status: 404,
+        code: 'ORDER_NOT_FOUND',
+      })
+      await request('/api/orders/6/products?order=1', {
+        method: 'POST',
+        cookie: browserA,
+        body: productBody,
+        status: 400,
+        code: 'INVALID_QUERY',
+      })
+      for (const body of [
+        null,
+        [],
+        'text',
+        1,
+        {},
+        ...Object.keys(productBody).map((key) =>
+          Object.fromEntries(
+            Object.entries(productBody).filter(([name]) => name !== key),
+          ),
+        ),
+        ...[
+          'id',
+          'order',
+          'orderId',
+          'photo',
+          'date',
+          'specification',
+          'extra',
+        ].map((key) => ({ ...productBody, [key]: 'untrusted' })),
+        ...[
+          '',
+          ' \n ',
+          'x'.repeat(256),
+          '\u0000',
+          '\uD800',
+          '\uDC00',
+          null,
+          1,
+        ].map((title) => ({ ...productBody, title })),
+        ...['Other', 'monitors', '', null, []].map((type) => ({
+          ...productBody,
+          type,
+        })),
+        ...['1', true, null, -1, 1.5, 2147483648].map((serialNumber) => ({
+          ...productBody,
+          serialNumber,
+        })),
+        ...[true, false, '1', null, 2].map((isNew) => ({
+          ...productBody,
+          isNew,
+        })),
+        ...[
+          null,
+          [],
+          {},
+          { ...productBody.guarantee, extra: 'x' },
+          { start: '1900-02-29', end: '2028-01-01' },
+          { start: '0000-01-01', end: '9999-12-31' },
+          { start: '2028-03-01', end: '2028-02-29' },
+          { start: '2028-02-29', end: '2028-02-29\n' },
+        ].map((guarantee) => ({ ...productBody, guarantee })),
+        ...[null, [], {}, { ...productBody.price, EUR: '1' }].map((price) => ({
+          ...productBody,
+          price,
+        })),
+        ...[
+          null,
+          1,
+          true,
+          '-1',
+          '1e2',
+          '1.234',
+          '01',
+          '1\n',
+          '92233720368547758.08',
+        ].flatMap((price) =>
+          ['USD', 'UAH'].map((currency) => ({
+            ...productBody,
+            price: { ...productBody.price, [currency]: price },
+          })),
+        ),
+      ])
+        await request('/api/orders/6/products', {
+          method: 'POST',
+          cookie: browserA,
+          body,
+          status: 400,
+          code: 'INVALID_BODY',
+        })
+      await request('/api/orders/6/products', {
+        method: 'POST',
+        cookie: browserA,
+        rawBody: '{',
+        headers: { 'Content-Type': 'application/json' },
+        status: 400,
+        code: 'INVALID_BODY',
+      })
+      await request('/api/orders/6/products', {
+        method: 'POST',
+        cookie: browserA,
+        body: productBody,
+        headers: { 'Content-Type': 'text/plain' },
+        status: 415,
+        code: 'JSON_REQUIRED',
+      })
+      await request('/api/orders/6/products', {
+        method: 'POST',
+        cookie: browserA,
+        body: { ...productBody, title: 'x'.repeat(9000) },
+        status: 413,
+        code: 'BODY_TOO_LARGE',
+      })
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
+  await check(
+    'concurrent product creation returns full authoritative detail and exact independent prices',
+    async () => {
+      const created = await Promise.all(
+        Array.from({ length: 3 }, async () => {
+          const response = await request('/api/orders/6/products', {
+            method: 'POST',
+            cookie: browserA,
+            body: productBody,
+            status: 201,
+          })
+          assert.deepEqual(Object.keys(response.data).sort(), [
+            'order',
+            'product',
+          ])
+          assert.match(
+            response.response.headers.get('cache-control'),
+            /private/,
+          )
+          assert.equal(response.response.headers.get('vary'), 'Cookie')
+          assertCreatedProduct(response.data)
+          const { product } = response.data
+          assert.equal(product.title, productBody.title.trim())
+          assert.equal(product.serialNumber, productBody.serialNumber)
+          assert.equal(product.type, 'Monitors')
+          assert.equal(product.isNew, 1)
+          assert.deepEqual(product.guarantee, productBody.guarantee)
+          assert.deepEqual(product.price, [
+            { value: productBody.price.USD, symbol: 'USD', isDefault: 1 },
+            { value: '0.01', symbol: 'UAH', isDefault: 0 },
+          ])
+          return response.data
+        }),
+      )
+      assert.equal(new Set(created.map(({ product }) => product.id)).size, 3)
+      assert.deepEqual(
+        created.map(({ order }) => order.productCount).sort(),
+        [1, 2, 3],
+      )
+      const detail = (await request('/api/orders/6', { cookie: browserB })).data
+        .order
+      assert.deepEqual(
+        detail,
+        created.find(({ order }) => order.productCount === 3).order,
+      )
+      assert.deepEqual(detail.totals, {
+        USD: '276701161105643274.21',
+        UAH: '0.03',
+      })
+      for (const { product } of created)
+        assert.deepEqual(
+          (await request(`/api/products/${product.id}`, { cookie: browserB }))
+            .data.product,
+          product,
+        )
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      const next = (
+        await request('/api/orders/6/products', {
+          method: 'POST',
+          cookie: browserA,
+          body: {
+            ...productBody,
+            title: 'я'.repeat(255),
+            serialNumber: 0,
+            isNew: 0,
+            guarantee: { start: '0099-12-31', end: '0400-02-29' },
+            price: { USD: '1.2', UAH: '0' },
+          },
+          status: 201,
+        })
+      ).data
+      assertCreatedProduct(next)
+      assert.ok(
+        next.product.id > Math.max(...created.map(({ product }) => product.id)),
+      )
+      assert.equal(next.product.title.length, 255)
+      assert.equal(next.product.serialNumber, 0)
+      assert.equal(next.product.isNew, 0)
+      assert.deepEqual(next.product.guarantee, {
+        start: '0099-12-31',
+        end: '0400-02-29',
+      })
+      assert.deepEqual(next.order.totals, { USD: '1.20', UAH: '0.00' })
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
+  await check(
+    'product creation safe errors and transaction rollback',
+    async () => {
+      await database.query(`CREATE FUNCTION reject_product_creation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-product-diagnostic'; END $$;
+      CREATE TRIGGER reject_product_creation AFTER INSERT ON products FOR EACH ROW EXECUTE FUNCTION reject_product_creation()`)
+      const failure = await request('/api/orders/6/products', {
+        method: 'POST',
+        cookie: browserA,
+        body: productBody,
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+      })
+      assert.doesNotMatch(
+        JSON.stringify(failure.data),
+        /private-product-diagnostic|postgresql:|reject_product_creation/,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      await database.query(
+        'DROP TRIGGER reject_product_creation ON products; DROP FUNCTION reject_product_creation()',
+      )
+    },
+  )
+  await check(
+    'product creation serializes with product deletion, parent deletion and reset',
+    async () => {
+      const reset = () =>
+        request('/api/demo/reset', {
+          method: 'POST',
+          cookie: browserA,
+          body: { confirm: true },
+        })
+      const create = () =>
+        request('/api/orders/1/products', {
+          method: 'POST',
+          cookie: browserA,
+          body: productBody,
+          status: 201,
+        })
+      const [created] = await Promise.all([
+        create(),
+        request('/api/products/1', { method: 'DELETE', cookie: browserB }),
+      ])
+      assertCreatedProduct(created.data)
+      const detail = (await request('/api/orders/1', { cookie: browserB })).data
+        .order
+      assert.equal(detail.productCount, originalOrders[0].productCount)
+      assert.ok(
+        detail.products.some((row) => row.id === created.data.product.id),
+      )
+      assert.ok(detail.products.every((row) => row.id !== 1))
+      assert.deepEqual(detail.totals, exactTotals(detail.products))
+      await reset()
+      // Either serialization is valid: successful create is then cascaded, or the
+      // deleted parent is reported missing. Never return a driver/FK error.
+      const responses = await Promise.all([
+        fetch(`${origin}/api/orders/1/products`, {
+          method: 'POST',
+          headers: {
+            Origin: origin,
+            'X-Inventory-Request': '1',
+            'Content-Type': 'application/json',
+            Cookie: browserA,
+          },
+          body: JSON.stringify(productBody),
+          signal: AbortSignal.timeout(5000),
+        }),
+        request('/api/orders/1', { method: 'DELETE', cookie: browserB }),
+      ])
+      const response = responses[0]
+      const payload = await response.json()
+      assert.match(response.headers.get('cache-control'), /no-store/)
+      assert.ok([201, 404].includes(response.status))
+      if (response.status === 201) assertCreatedProduct(payload)
+      else assert.equal(payload.data.code, 'ORDER_NOT_FOUND')
+      await request('/api/orders/1', {
+        cookie: browserA,
+        status: 404,
+        code: 'ORDER_NOT_FOUND',
+      })
+      await reset()
+      const [restored] = await Promise.all([create(), reset()])
+      assertCreatedProduct(restored.data)
+      const products = (await request('/api/products', { cookie: browserB }))
+        .data.products
+      assert.deepEqual(
+        products,
+        products.length === 20
+          ? originalProducts
+          : [...originalProducts, restored.data.product],
+      )
+      await reset()
+      // Fixed types remain available when every original product has been removed.
+      await database.query('DELETE FROM products')
+      for (const type of ['Monitors', 'Laptops', 'Keyboards']) {
+        const result = (
+          await request('/api/orders/6/products', {
+            method: 'POST',
+            cookie: browserA,
+            body: { ...productBody, type },
+            status: 201,
+          })
+        ).data
+        assertCreatedProduct(result)
+        assert.equal(result.product.type, type)
+      }
+      await reset()
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
   await check('CSRF rejection preserves inventory', async () => {
     await request('/api/orders/1', {
       method: 'DELETE',
@@ -1045,7 +1477,7 @@ try {
     assert.match(logout.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
   })
   console.log(
-    'PASS: isolated production API smoke (auth, CSRF, order creation/validation/UTC dates/concurrent IDs/reset/rollback, lists/detail/filter, individual/concurrent product deletion, empty parent, exact totals, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
+    'PASS: isolated production API smoke (auth, CSRF, strict order/product creation, UTC dates/calendar warranties, concurrent generated IDs, full snapshots/exact bigint money, create/delete/reset races/rollback, empty inventory types, lists/detail/filter, individual product deletion, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
   )
 } catch {
   console.error(

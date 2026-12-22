@@ -15,6 +15,42 @@ const ru = {
   DEMO_ACCOUNT: 'Демонстрационный аккаунт',
   ORDERS_TITLE: 'Приходы',
   ADD_ORDER: 'Добавить приход',
+  ADD_PRODUCT: 'Добавить продукт',
+  CREATE_PRODUCT: 'Создать продукт',
+  PRODUCT_FORM_FIELDS: 'Данные нового продукта',
+  PRODUCT_FORM_REQUIRED:
+    'Все поля обязательны. Продукт будет добавлен в указанный приход.',
+  SERIAL_NUMBER_LABEL: 'Серийный номер',
+  CONDITION_LABEL: 'Состояние',
+  PRODUCT_WARRANTY_START: 'Начало гарантии',
+  PRODUCT_WARRANTY_END: 'Окончание гарантии',
+  PRICE_USD_LABEL: 'Цена USD',
+  PRICE_UAH_LABEL: 'Цена UAH',
+  SELECT_PRODUCT_TYPE: 'Выберите тип',
+  PRODUCT_SERIAL_HINT: 'Целое число от 0 до 2147483647.',
+  PRODUCT_PRICE_HINT:
+    'Независимая цена: от 0 до 92233720368547758.07; точка и не более двух знаков после неё.',
+  INVALID_PRODUCT_SERIAL: 'Введите целый серийный номер от 0 до 2147483647.',
+  INVALID_PRODUCT_PRICE:
+    'Введите неотрицательную цену до 92233720368547758.07, используя точку и до двух знаков после неё.',
+  INVALID_PRODUCT_WARRANTY:
+    'Выберите существующие дни с 0001 по 9999 год; окончание не раньше начала гарантии.',
+  INVALID_PRODUCT_INPUT: 'Проверьте обязательные поля продукта, даты и цены.',
+  CREATING_PRODUCT:
+    'Создание… Дождитесь результата; закрытие временно недоступно.',
+  PRODUCT_CREATED: 'Продукт создан в выбранном приходе.',
+  PRODUCT_CREATE_UNCERTAIN:
+    'Результат создания неизвестен: сервер мог добавить продукт или ещё выполнять запрос. Загрузите текущие данные, не повторяйте создание автоматически.',
+  PRODUCT_CREATE_CHECKING:
+    'Загрузка текущих данных… Результат создания остаётся неизвестным.',
+  PRODUCT_CREATE_CHECKED_UNKNOWN:
+    'Текущие данные загружены, но прежний запрос ещё может завершиться. Они не доказывают результат создания. Для новой попытки закройте и снова откройте форму.',
+  PRODUCT_CREATE_CHECK_FAILED:
+    'Не удалось загрузить данные. Результат создания неизвестен; повторите загрузку, не создание.',
+  PRODUCT_CREATE_REFRESH_FAILED:
+    'Продукт создан, но обновить список не удалось. Подтверждённый результат сохранён; повторите загрузку, не создание.',
+  PRODUCT_CREATE_DETAIL_REFRESH_FAILED:
+    'Продукт создан, но обновить состав прихода не удалось. Показан подтверждённый состав; повторите загрузку.',
   CREATE_ORDER: 'Создать приход',
   ORDER_FORM_FIELDS: 'Данные нового прихода',
   ORDER_TITLE_FIELD: 'Название (обязательно)',
@@ -196,6 +232,43 @@ const en: Record<keyof typeof ru, string> = {
   DEMO_ACCOUNT: 'Demo account',
   ORDERS_TITLE: 'Orders',
   ADD_ORDER: 'Add order',
+  ADD_PRODUCT: 'Add product',
+  CREATE_PRODUCT: 'Create product',
+  PRODUCT_FORM_FIELDS: 'New product details',
+  PRODUCT_FORM_REQUIRED:
+    'All fields are required. The product belongs to the order shown above.',
+  SERIAL_NUMBER_LABEL: 'Serial number',
+  CONDITION_LABEL: 'Condition',
+  PRODUCT_WARRANTY_START: 'Warranty start',
+  PRODUCT_WARRANTY_END: 'Warranty end',
+  PRICE_USD_LABEL: 'USD price',
+  PRICE_UAH_LABEL: 'UAH price',
+  SELECT_PRODUCT_TYPE: 'Choose a type',
+  PRODUCT_SERIAL_HINT: 'An integer from 0 to 2147483647.',
+  PRODUCT_PRICE_HINT:
+    'Independent price: 0 to 92233720368547758.07; use a dot and at most two decimal places.',
+  INVALID_PRODUCT_SERIAL:
+    'Enter an integer serial number from 0 to 2147483647.',
+  INVALID_PRODUCT_PRICE:
+    'Enter a nonnegative price up to 92233720368547758.07, using a dot and up to two decimal places.',
+  INVALID_PRODUCT_WARRANTY:
+    'Choose existing days from year 0001 to 9999; the warranty end must not precede its start.',
+  INVALID_PRODUCT_INPUT: 'Check the required product fields, dates and prices.',
+  CREATING_PRODUCT:
+    'Creating… Wait for the result; closing is temporarily disabled.',
+  PRODUCT_CREATED: 'Product created in the selected order.',
+  PRODUCT_CREATE_UNCERTAIN:
+    'The creation outcome is unknown: the server may have added the product or may still be processing it. Load current data; do not automatically repeat creation.',
+  PRODUCT_CREATE_CHECKING:
+    'Loading current data… The creation outcome remains unknown.',
+  PRODUCT_CREATE_CHECKED_UNKNOWN:
+    'Current data loaded, but the earlier request may still finish. This does not prove the creation outcome. Close and reopen the form for a new attempt.',
+  PRODUCT_CREATE_CHECK_FAILED:
+    'Could not load data. The creation outcome is unknown; retry loading, not creation.',
+  PRODUCT_CREATE_REFRESH_FAILED:
+    'Product created, but the list could not be refreshed. The confirmed result is retained; retry loading, not creation.',
+  PRODUCT_CREATE_DETAIL_REFRESH_FAILED:
+    'Product created, but order contents could not be refreshed. The confirmed contents are retained; retry loading.',
   CREATE_ORDER: 'Create order',
   ORDER_FORM_FIELDS: 'New order details',
   ORDER_TITLE_FIELD: 'Title (required)',
@@ -375,6 +448,42 @@ const uk: Record<keyof typeof ru, string> = {
   DEMO_ACCOUNT: 'Демонстраційний обліковий запис',
   ORDERS_TITLE: 'Надходження',
   ADD_ORDER: 'Додати надходження',
+  ADD_PRODUCT: 'Додати продукт',
+  CREATE_PRODUCT: 'Створити продукт',
+  PRODUCT_FORM_FIELDS: 'Дані нового продукту',
+  PRODUCT_FORM_REQUIRED:
+    'Усі поля обов’язкові. Продукт буде додано до вказаного надходження.',
+  SERIAL_NUMBER_LABEL: 'Серійний номер',
+  CONDITION_LABEL: 'Стан',
+  PRODUCT_WARRANTY_START: 'Початок гарантії',
+  PRODUCT_WARRANTY_END: 'Закінчення гарантії',
+  PRICE_USD_LABEL: 'Ціна USD',
+  PRICE_UAH_LABEL: 'Ціна UAH',
+  SELECT_PRODUCT_TYPE: 'Виберіть тип',
+  PRODUCT_SERIAL_HINT: 'Ціле число від 0 до 2147483647.',
+  PRODUCT_PRICE_HINT:
+    'Незалежна ціна: від 0 до 92233720368547758.07; крапка й не більше двох знаків після неї.',
+  INVALID_PRODUCT_SERIAL: 'Уведіть цілий серійний номер від 0 до 2147483647.',
+  INVALID_PRODUCT_PRICE:
+    'Уведіть невід’ємну ціну до 92233720368547758.07, використовуючи крапку та до двох знаків після неї.',
+  INVALID_PRODUCT_WARRANTY:
+    'Виберіть наявні дні з 0001 до 9999 року; закінчення не раніше початку гарантії.',
+  INVALID_PRODUCT_INPUT: 'Перевірте обов’язкові поля продукту, дати та ціни.',
+  CREATING_PRODUCT:
+    'Створення… Дочекайтеся результату; закриття тимчасово недоступне.',
+  PRODUCT_CREATED: 'Продукт створено у вибраному надходженні.',
+  PRODUCT_CREATE_UNCERTAIN:
+    'Результат створення невідомий: сервер міг додати продукт або ще виконувати запит. Завантажте поточні дані, не повторюйте створення автоматично.',
+  PRODUCT_CREATE_CHECKING:
+    'Завантаження поточних даних… Результат створення залишається невідомим.',
+  PRODUCT_CREATE_CHECKED_UNKNOWN:
+    'Поточні дані завантажено, але попередній запит ще може завершитися. Вони не доводять результат створення. Для нової спроби закрийте та знову відкрийте форму.',
+  PRODUCT_CREATE_CHECK_FAILED:
+    'Не вдалося завантажити дані. Результат створення невідомий; повторіть завантаження, не створення.',
+  PRODUCT_CREATE_REFRESH_FAILED:
+    'Продукт створено, але оновити список не вдалося. Підтверджений результат збережено; повторіть завантаження, не створення.',
+  PRODUCT_CREATE_DETAIL_REFRESH_FAILED:
+    'Продукт створено, але оновити склад надходження не вдалося. Показано підтверджений склад; повторіть завантаження.',
   CREATE_ORDER: 'Створити надходження',
   ORDER_FORM_FIELDS: 'Дані нового надходження',
   ORDER_TITLE_FIELD: 'Назва (обов’язково)',

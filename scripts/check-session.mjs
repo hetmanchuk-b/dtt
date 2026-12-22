@@ -12,6 +12,7 @@ import { checkPreferences } from './check-preferences.mjs'
 import { checkOrders } from './check-orders.mjs'
 import { checkOrderNavigation } from './check-order-navigation.mjs'
 import { checkOrderCreation } from './check-order-creation.mjs'
+import { checkProductCreation } from './check-product-creation.mjs'
 import { checkProducts } from './check-products.mjs'
 import { checkInventoryRefresh } from './check-inventory-refresh.mjs'
 import { checkOverview } from './check-overview.mjs'
@@ -378,6 +379,14 @@ try {
     check,
     clientErrors,
     cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+  })
+  await checkProductCreation({
+    browser,
+    origin,
+    database,
+    cookie: `${sessionCookie}=${(await a.cookies()).find((value) => value.name === sessionCookie).value}`,
+    check,
+    clientErrors,
   })
   await checkOrderCreation({
     browser,

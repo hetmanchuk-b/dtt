@@ -15,9 +15,9 @@ const dateOptions: Intl.DateTimeFormatOptions = {
 // Rendering only: keep calendar strings in state. An explicit UTC surrogate and
 // UTC formatter prevent a warranty boundary moving to yesterday west of UTC.
 export function formatCalendarDate(value: string, locale: Locale): string {
-  const [year, month, day] = value.split('-').map(Number)
   return new Intl.DateTimeFormat(dateLocales[locale], dateOptions).format(
-    new Date(Date.UTC(year!, month! - 1, day!)),
+    // ISO parsing preserves years 0001–0099; Date.UTC remaps them to 1901–1999.
+    new Date(`${value}T00:00:00.000Z`),
   )
 }
 export function formatOrderDate(value: string, locale: Locale): string {

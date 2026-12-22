@@ -2,10 +2,10 @@
 
 Status: Tasks A/B are verified and merged as `c69cc95` (PR #22) / `79c33ee`
 (PR #23). Task D is verified and merged as `dbdd503` (PR #24). Task E is
-verified locally on `codex/order-creation`; see the handoff for current
-acceptance/publication. Requirements were merged in PR #21. The user moved Task C
-to the last follow-up position: **E → F → C → Stage 10**. Tasks F/C and Stage 10
-have not started. Request publication/merge and each next bounded implementation
+verified and merged as `40359e9` (PR #25). Task F is verified locally on
+`codex/product-creation`; see the handoff for current acceptance/publication.
+Requirements were merged in PR #21. The user moved Task C to the last follow-up
+position: **F → C → Stage 10**. Task C and Stage 10 have not started. Request publication/merge and each next bounded implementation
 separately; preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
@@ -133,17 +133,20 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   Protected product GET/DELETE, parent-preserving transaction/exact totals, shared
   confirmation in both product views, reconciliation and late/uncertain result
   handling are implemented. See [evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion).
-- **E — Order creation (verified locally; publication/merge pending):** item 7. Protected POST, strict
+- **E — Order creation (verified and merged, PR #25):** item 7. Protected POST, strict
   title/optional description/calendar-day validation, sequence-generated IDs and
   empty transactional summaries; localized native plus-button/form workflow opens
   the acknowledged order with B's selected-order URL. Duplicate/stale intent guards
   and GET-only uncertain recovery preserve the reset baseline and refresh rules.
-  See [acceptance evidence](../acceptance.md#pre-stage-10-task-e-order-creation);
+  See [acceptance evidence](../acceptance.md#pre-stage-10-task-e-order-creation).
+- **F — Product creation and condition input (verified locally; publication/merge pending):** items 6/8.
+  Protected parent-scoped POST, generated product IDs, exact independent prices,
+  validated warranty days and a native localized form with New default. The
+  authoritative returned contents/count/totals update the opened order without
+  changing its selected URL. Late/duplicate and uncertain-result guards preserve
+  confirmed data across failed reads. Existing status visibility belongs to A.
+  See [acceptance evidence](../acceptance.md#pre-stage-10-task-f-product-creation);
   publication/merge remains separate.
-- **F — Product creation and condition input:** item 6 and item 8's agreed
-  creation-form defaults; implement persistence/API, then the opened-order
-  action/form and refresh. Existing status visibility belongs to A.
-  This can use existing orders and is not technically blocked by order creation.
 
 A–C are independent of the new write features. D–F's basic UX/fields/defaults are
 agreed; B includes the bounded post-login return, and E reuses B's URL contract.

@@ -194,6 +194,41 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   containment without a new UI dependency. Other tabs retain navigation/wake
   refresh; the active-tab-only socket contract remains unchanged.
 
+## Pre-Stage-10 Task F — Product creation in a fixed order
+
+- Use protected `POST /api/orders/:id/products`, with strict nested body validation
+  and the URL as the only owner source. Keep existing integer serial numbers and
+  the three established domain types, even when current inventory is empty.
+  New/Used is required and defaults to New; warranty dates and exact independent
+  price inputs begin empty. No uploads, reassignment, new types or editing.
+- Shared validation parses decimal strings into bigint minor-unit **strings**,
+  bounded by PostgreSQL bigint, without Number arithmetic. Calendar warranty days
+  support years 0001–9999 and inclusive end >= start. Fix UTC rendering's 0–99 year
+  remapping so newly selectable low warranty years display the day/year actually
+  stored. Migration 004 generates product IDs above existing/reserved baseline IDs;
+  reset never rewinds the sequence or changes its baseline.
+- Take the orders table lock before parent row locking and child INSERT, matching
+  delete/reset ordering. Read the created product and complete order contents/
+  exact totals within that same transaction. Return both in 201 so the initiating
+  UI can immediately publish an authoritative snapshot, not combine stale child
+  rows with a fresh count/total. Missing parent is a recoverable 404.
+- Cancel old inventory/detail reads before publishing the acknowledged summary and
+  full detail. Retain that acknowledged detail on failed reconciliation until a
+  successful authoritative detail read; distinguish a read warning/GET Retry from
+  another creation. Clear it on selection/session changes, reset or disposal.
+  Move focus to stable detail content before a preserve-read removes its warning
+  Retry, even while status remains ready. Other tabs/Products/Overview keep the
+  existing navigation/wake refresh; Socket.io still carries no domain changes.
+- Reuse E's early navigation-intent guard for both creation forms; session
+  validation must not leave an old product POST able to win over new query intent.
+  Disable opening another form during that wait and ignore late session/revision
+  results. All lost/malformed/unexpected/5xx outcomes stay uncertain; fresh list/
+  detail checking is GET-only and cannot identify/prove completion or unlock POST.
+  A separate close/reopen is required. No idempotency service or automatic retry.
+- Modern Web Guidance informed native modal semantics, labelled required controls,
+  nonintrusive validation, keyboard focus and scroll containment without root
+  scroll locking or a new dependency.
+
 ## Consequences
 
 - Failed/uncertain mutations do not optimistically delete data, and late work

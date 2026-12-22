@@ -282,8 +282,28 @@ with zero products and independent zero USD/UAH totals.
 A pending form blocks double submission/dismissal. Lost/malformed/5xx responses
 remain uncertain: load the current list without repeating POST; close/reopen for
 a separate attempt. A confirmed creation survives failed read reconciliation,
-which offers GET Retry. Other tabs use normal navigation/wake refresh. Product
-creation is the separate Task F, not part of this workflow yet.
+which offers GET Retry. Other tabs use normal navigation/wake refresh.
+
+## Product creation in an opened order
+
+Use **Add product** in order details. The RU/EN/UK modal fixes the parent and
+requires title, existing type, numeric serial number, New/Used condition, warranty
+start/end and independent USD/UAH prices. New is the default; warranty dates and
+prices start empty. Zero prices are allowed. Prices use a dot and up to two decimal
+places, never floating-point arithmetic; warranty end cannot precede start.
+There are no uploads, new types, order reassignment or editing of existing products.
+
+Migration 004 generates product IDs without rewinding them on demo reset. The
+transaction returns the created product and authoritative full order contents/
+exact totals. Success keeps the selected order URL and updates it immediately.
+Failed reconciliation retains the acknowledged product and offers GET Retry.
+Unknown POST outcomes allow only read checking until a separate close/reopen,
+never automatic creation retry. Products/Overview and other tabs refresh on
+navigation/wake; Socket.io remains the active-tab counter only.
+
+The [API contract](docs/api.md#product-creation-task-f) documents exact field,
+calendar and numeric bounds. Serial numbers retain the existing integer format;
+types remain available even when all products of a type were deleted.
 
 ## Order deletion and refresh
 
@@ -379,15 +399,15 @@ The follow-up evidence records current commands and limits;
 [Stage 8's quality gate](docs/acceptance.md#stage-8-quality-gate) remains separate
 historical proof of the earlier baseline.
 Stage 9 free deployment/monitoring is complete; Stage 10's final README-only
-clean-start gate has not started. Tasks A/B/D are merged (PRs #22/#23/#24).
-Task E is implemented/verified locally on `codex/order-creation`; acceptance/publication
-are tracked in the handoff. Remaining order: E → F → C → Stage 10;
+clean-start gate has not started. Tasks A/B/D/E are merged (PRs #22/#23/#24/#25).
+Task F is implemented/verified locally on `codex/product-creation`; acceptance/publication
+are tracked in the handoff. Remaining order: F → C → Stage 10;
 the user explicitly deferred the chart-transition fix until after D/E/F.
 Local acceptance is separate from hosted verification of these refinements.
 
 Orders follows screenshots 1–2 with deliberate scope differences: no global search
 or Groups/Users/Settings. The user-requested plus creates an order through a modal
-form; product creation remains separate. Order-delete and individual product-delete actions have
+form; opened details provide product creation in that fixed parent. Order-delete and individual product-delete actions have
 working confirmation. Counts are real. The reduced
 list keeps readable titles and totals rather than hiding them; details show the
 actual product type, not an invented availability status. Domain images use a

@@ -244,7 +244,13 @@ export function createInventoryController(options: {
       delete next.activity
       next.orders = [
         ...next.orders.filter((item) => item.id !== order.id),
-        { ...order, totals: { ...order.totals } },
+        {
+          id: order.id,
+          title: order.title,
+          date: order.date,
+          productCount: order.productCount,
+          totals: { ...order.totals },
+        },
       ].sort((a, b) => a.id - b.id)
       next.resource = 'orders'
       next.status = 'ready'

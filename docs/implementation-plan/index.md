@@ -18,9 +18,10 @@ The user requested eight [pre-Stage-10 follow-ups](pre-stage-10-refinements.md).
 Their requirements were merged in PR #21. Task A (presentation/product condition)
 is verified and merged as `c69cc95` (PR #22). Task B (related-order URL navigation)
 is merged as `79c33ee` (PR #23). Task D (individual product deletion) is verified
-and merged as `dbdd503` (PR #24). Task E (order creation) is verified locally on
-`codex/order-creation`; acceptance/publication status is tracked in the handoff.
-User-selected remaining order: **E → F → C → Stage 10**; F/C remain unimplemented. Hosted verification
+and merged as `dbdd503` (PR #24). Task E (order creation) is verified and merged as
+`40359e9` (PR #25). Task F is verified locally on `codex/product-creation`;
+acceptance/publication status is tracked in the handoff. User-selected remaining
+order: **F → C → Stage 10**; C remains unimplemented. Hosted verification
 of the expanded scope remains separate.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
@@ -117,7 +118,8 @@ The [eight-item follow-up plan](pre-stage-10-refinements.md) tracks presentation
 changes, related-order links, the chart-transition defect, individual product
 deletion, order/product creation and the new/used flag. Tasks A/B are merged;
 Task D is verified and merged in PR #24 ([evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion)).
-Task E is verified locally ([evidence](../acceptance.md#pre-stage-10-task-e-order-creation));
+Task E is verified and merged in PR #25 ([evidence](../acceptance.md#pre-stage-10-task-e-order-creation)).
+Task F is verified locally ([evidence](../acceptance.md#pre-stage-10-task-f-product-creation));
 publication/merge remains separate.
 Task C is explicitly deferred until after D/E/F. These are explicit user
 additions/refinements to the previous scope, not Stage 10 implementation. Resolve

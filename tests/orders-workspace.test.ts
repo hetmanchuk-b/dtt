@@ -64,7 +64,10 @@ function setup(
   const addOrder = vi.fn((order: typeof first) =>
     store.commit('replaceInventory', {
       ...store.state.inventory,
-      orders: [...store.state.inventory.orders, order],
+      orders: [
+        ...store.state.inventory.orders.filter((item) => item.id !== order.id),
+        order,
+      ],
     }),
   )
   const unauthenticated = vi.fn(() => {
@@ -139,6 +142,159 @@ function setup(
   }
 }
 describe('Orders workspace', () => {
+  it('creates a product in the opened order without changing its URL and retains acknowledged contents after a list read failure', async () => {
+    const h = setup(
+      { order: '1', keep: 'yes' },
+      {
+        state: { id: 1, status: 'ready', order: { ...first, products: [] } },
+        missing: false,
+      },
+    )
+    await flushPromises()
+    const product = {
+      id: 21,
+      title: 'Manual product',
+      serialNumber: 0,
+      isNew: 0,
+      type: 'Monitors',
+      order: 1,
+      orderTitle: first.title,
+      guarantee: { start: '2024-02-29', end: '2030-01-01' },
+      price: [
+        { symbol: 'USD', value: '0.10' },
+        { symbol: 'UAH', value: '9.99' },
+      ],
+    }
+    const order = {
+      ...first,
+      productCount: 1,
+      totals: { USD: '0.10', UAH: '9.99' },
+      products: [product],
+    }
+    h.raw.mockImplementation(async (path) =>
+      path.endsWith('/products')
+        ? ({ status: 201, _data: { product, order } } as never)
+        : ({ status: 503, _data: {} } as never),
+    )
+    h.load.mockImplementation(async () => {
+      h.store.commit('replaceInventory', {
+        ...h.store.state.inventory,
+        activity: { resource: 'orders', status: 'error', navigation: false },
+      })
+      return false
+    })
+    await h.wrapper.get('[data-testid="add-product"]').trigger('click')
+    const dialog = h.wrapper.get('[data-testid="product-create-dialog"]')
+    for (const [name, value] of Object.entries({
+      title: product.title,
+      type: 'Monitors',
+      serialNumber: '0',
+      isNew: '0',
+      guaranteeStart: '2024-02-29',
+      guaranteeEnd: '2030-01-01',
+      USD: '0.1',
+      UAH: '9.99',
+    }))
+      await dialog.get(`[name="${name}"]`).setValue(value)
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(h.addOrder).toHaveBeenCalledOnce()
+    expect(h.route.query).toEqual({ order: '1', keep: 'yes' })
+    expect(h.router.push).not.toHaveBeenCalled()
+    expect(h.wrapper.get('[data-detail-product-id="21"]').text()).toContain(
+      'Manual product',
+    )
+    expect(h.wrapper.get('[data-testid="order-details"]').text()).toContain(
+      '0.10 USD',
+    )
+    expect(
+      h.wrapper.get('[data-testid="product-create-refresh-warning"]').exists(),
+    ).toBe(true)
+    expect(
+      h.wrapper.get('[data-testid="product-create-detail-warning"]').exists(),
+    ).toBe(true)
+    expect(
+      h.store.state.inventory.orders.find((item) => item.id === 1)
+        ?.productCount,
+    ).toBe(1)
+    expect((dialog.element as HTMLDialogElement).open).toBe(false)
+    const detailRetry = h.wrapper.get<HTMLButtonElement>(
+      '[data-testid="product-create-detail-warning"] button',
+    )
+    detailRetry.element.focus()
+    h.raw.mockResolvedValueOnce({ status: 200, _data: { order } } as never)
+    await detailRetry.trigger('click')
+    await flushPromises()
+    expect(
+      h.wrapper.find('[data-testid="product-create-detail-warning"]').exists(),
+    ).toBe(false)
+    expect(document.activeElement).toBe(
+      h.wrapper.get('[data-testid="order-details"] h2').element,
+    )
+    expect(h.wrapper.get('[data-detail-product-id="21"]').text()).toContain(
+      'Manual product',
+    )
+  })
+  it('recovers a missing parent after product POST without leaving focus on the body', async () => {
+    const h = setup(
+      { order: '1', keep: 'yes' },
+      {
+        state: { id: 1, status: 'ready', order: { ...first, products: [] } },
+        missing: false,
+      },
+    )
+    await flushPromises()
+    await h.wrapper.get('[data-testid="add-product"]').trigger('click')
+    const dialog = h.wrapper.get('[data-testid="product-create-dialog"]')
+    for (const [name, value] of Object.entries({
+      title: 'Created',
+      type: 'Monitors',
+      serialNumber: '0',
+      guaranteeStart: '2024-02-29',
+      guaranteeEnd: '2024-02-29',
+      USD: '0',
+      UAH: '0',
+    }))
+      await dialog.get(`[name="${name}"]`).setValue(value)
+    h.raw.mockResolvedValueOnce({ status: 404, _data: {} } as never)
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(h.wrapper.find('[data-testid="order-details"]').exists()).toBe(false)
+    expect(h.route.query).toEqual({ keep: 'yes' })
+    expect(h.removeOrder).toHaveBeenCalledWith(1)
+    expect(h.wrapper.text()).toContain('Приход больше недоступен.')
+    expect(document.activeElement).toBe(h.wrapper.get('.orders-title').element)
+  })
+  it('early navigation intent closes a product form and blocks opening another while session validation waits', async () => {
+    const h = setup(
+      { order: '1' },
+      {
+        state: { id: 1, status: 'ready', order: { ...first, products: [] } },
+        missing: false,
+      },
+    )
+    await flushPromises()
+    await h.wrapper.get('[data-testid="add-product"]').trigger('click')
+    expect(
+      h.wrapper.get<HTMLDialogElement>('[data-testid="product-create-dialog"]')
+        .element.open,
+    ).toBe(true)
+    h.navigationIntent()
+    await nextTick()
+    expect(
+      h.wrapper.get<HTMLDialogElement>('[data-testid="product-create-dialog"]')
+        .element.open,
+    ).toBe(false)
+    expect(
+      h.wrapper.get('[data-testid="add-product"]').attributes('disabled'),
+    ).toBeDefined()
+    expect(h.raw).not.toHaveBeenCalled()
+    h.completeNavigation()
+    await nextTick()
+    expect(
+      h.wrapper.get('[data-testid="add-product"]').attributes('disabled'),
+    ).toBeUndefined()
+  })
   it('creates once, retains a known empty order on read failure and opens its query preserving other intent', async () => {
     const h = setup({ keep: 'yes' })
     h.route.hash = '#content'
