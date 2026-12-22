@@ -1,10 +1,71 @@
 # Acceptance evidence
 
+## String serial identifiers follow-up
+
+Status: Implemented/verified locally on `codex/string-serial-numbers`, based on clean
+updated main `d938eda` (Task F and presentation, PR #26). Not published/merged or
+hosted-verified. Explicit user request changes the inherited numeric serial model
+only; C/Stage 10 remain separate unstarted requests.
+
+### Implemented
+
+- Immutable migration 005 converts existing serial integers to text via `::text`
+  after dropping the numeric check. Preserve current rows/values, IDs, ownership,
+  prices, demo state and sequences; no normal database reset. Baseline serials now
+  have string representation with the same visible values; old migrations remain
+  unchanged. Serial identifiers remain non-unique.
+- API input/output, creation DTO/acknowledgement checks, detail types/parser and
+  form use required strings, never Number. Trim surrounding whitespace only;
+  preserve letters/case/hyphens/interior text/leading zeroes/long numeric values.
+  Numeric JSON values are rejected rather than coerced. Bound text to 1–255
+  UTF-16 units and reject NUL/unpaired surrogates consistently with PostgreSQL.
+- Native text form removes numeric keyboard/pattern/coercion, disables identifier
+  correction/capitalization, updates RU/EN/UK hints/errors and retains required/
+  maxlength validation. Long serials wrap in opened-order contents on narrow
+  screens. No editing workflow, dependency, auth/socket or mutation-recovery change.
+- Independent review found the initial SQL length check counted Unicode code
+  points instead of UTF-16 units. Fixed it to add astral-point counts; reviewer
+  accepted the fix. Direct SQL regression accepts 127 emoji plus ASCII (255 units)
+  and rejects 128 emoji (256 units). No remaining concrete review findings.
+
+### Checks actually run
+
+- Lint, format, typecheck, **571 tests / 49 files**, production build and diff gates
+  passed. Existing sourcemap deprecation remains.
+- Parent reran full isolated database suite after the Unicode fix: actual 004
+  integer-schema upgrade preserves all rows/relations/prices/IDs/demo state/
+  sequence values, concurrent/rerun migration is safe, exact DTO round trips and
+  Unicode bounds hold. Seed/reset and previous create/delete/cascade/reset,
+  precision/date/generated-ID regressions passed.
+- Full isolated production API suite passed: strict string JSON input, numbers/
+  empty/oversized/invalid Unicode rejected, case/hyphen/leading-zero/long-digit
+  values preserved across product list/GET, full detail, creation, restart and
+  reset. Existing auth/origin/no-store/rollback/concurrency checks passed.
+- Full isolated production Chromium session suite passed, including creation of
+  `000001`, trimmed `001-AB-CZ`, `90071992547409931234567890`, `0`, Cyrillic text and
+  a 255-unit serial; exact API/SQL/SSR/reload/detail values retained. Text keyboard/
+  pattern/maxlength semantics and invalid empty/oversized forms verified. Long
+  serials fit narrow details without page overflow; inspected the temporary
+  `inventory-string-serial-narrow.png` artifact. Existing F/E/deletion/reset/
+  navigation/localization/focus/socket regressions passed under strict diagnostics.
+- Local Docker rebuilt; migration 005 applied explicitly without reset or volume
+  deletion. Fresh SSR/socket/secrets/health checks passed. No public mutations or
+  hosted-deployment claim; destructive suites used random schemas on loopback-
+  validated PostgreSQL with `.env` URL kept only in process memory.
+- Thirteen CRLF-only checkout artifacts were verified against Prettier and normalized
+  without unrelated tracked content changes. Modern Web Guidance informed text
+  identifier input; no Firefox/WebKit/assistive-technology claim.
+
+Next: user may check the local result; publication/merge needs separate
+string-serial authorization. C and Stage 10 need separate bounded requests.
+
 ## Pre-Stage-10 Task F product creation
 
 Status: Implemented/verified locally on `codex/product-creation`, based on clean
-updated main `40359e9` (Task E, PR #25). F is not published/merged or hosted-verified. Task C and Stage 10 remain
-separate, unstarted requests; remaining order F → C → Stage 10.
+updated main `40359e9` (Task E, PR #25), then merged as `d938eda` (PR #26).
+No independent hosted F verification. Checks below are historical F evidence with
+its original numeric serial contract; the later user-requested string contract
+and current follow-up evidence are recorded above.
 
 ### Implemented
 
@@ -104,8 +165,9 @@ separate, unstarted requests; remaining order F → C → Stage 10.
 - Local Docker rebuilt without reset/volume deletion; health, SSR and secrets
   checks passed. No new public demo mutation/deployment or other-browser claim.
 
-Next: user checks the local same-branch result; publication/merge needs separate
-F authorization. C and Stage 10 need separate bounded requests.
+F and the presentation follow-up were published/merged with user authorization
+in PR #26. The subsequently requested string-serial follow-up is recorded above;
+C and Stage 10 remain separate bounded requests.
 
 ## Pre-Stage-10 Task E order creation
 

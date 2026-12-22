@@ -72,7 +72,7 @@ const names = [
 
 export const baselineProducts = names.map((title, index) => ({
   id: index + 1,
-  serialNumber: 1234 + index,
+  serialNumber: String(1234 + index),
   isNew: index % 4 === 0 ? 0 : 1,
   photo: placeholderPhoto,
   title,

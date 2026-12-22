@@ -2,10 +2,11 @@
 
 Status: Tasks A/B are verified and merged as `c69cc95` (PR #22) / `79c33ee`
 (PR #23). Task D is verified and merged as `dbdd503` (PR #24). Task E is
-verified and merged as `40359e9` (PR #25). Task F is verified locally on
-`codex/product-creation`; see the handoff for current acceptance/publication.
-Requirements were merged in PR #21. The user moved Task C to the last follow-up
-position: **F → C → Stage 10**. Task C and Stage 10 have not started. Request publication/merge and each next bounded implementation
+verified and merged as `40359e9` (PR #25). Task F is verified and merged as
+`d938eda` (PR #26). The user subsequently requested string serial identifiers;
+that bounded follow-up is verified locally on `codex/string-serial-numbers`.
+Requirements were merged in PR #21. C remains deferred until after this follow-up;
+Task C and Stage 10 have not started. Request publication/merge and each next bounded implementation
 separately; preserve existing work.
 
 The user's latest eight-item list supersedes the earlier three-item message.
@@ -139,13 +140,18 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   the acknowledged order with B's selected-order URL. Duplicate/stale intent guards
   and GET-only uncertain recovery preserve the reset baseline and refresh rules.
   See [acceptance evidence](../acceptance.md#pre-stage-10-task-e-order-creation).
-- **F — Product creation and condition input (verified locally; publication/merge pending):** items 6/8.
+- **F — Product creation and condition input (verified and merged, PR #26):** items 6/8.
   Protected parent-scoped POST, generated product IDs, exact independent prices,
   validated warranty days and a native localized form with New default. The
   authoritative returned contents/count/totals update the opened order without
   changing its selected URL. Late/duplicate and uncertain-result guards preserve
   confirmed data across failed reads. Existing status visibility belongs to A.
-  See [acceptance evidence](../acceptance.md#pre-stage-10-task-f-product-creation);
+  See [acceptance evidence](../acceptance.md#pre-stage-10-task-f-product-creation).
+- **String serial follow-up (verified locally; publication/merge pending):**
+  migrate stored numeric serials to text without data loss, require string input/
+  output through API/types/form and preserve letters, hyphens, leading zeroes and
+  long numeric identifiers. Retain existing creation/refresh/security contracts;
+  no general editing or chart C work. See [acceptance evidence](../acceptance.md#string-serial-identifiers-follow-up);
   publication/merge remains separate.
 
 A–C are independent of the new write features. D–F's basic UX/fields/defaults are

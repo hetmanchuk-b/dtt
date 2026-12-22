@@ -154,7 +154,7 @@ describe('Orders workspace', () => {
     const product = {
       id: 21,
       title: 'Manual product',
-      serialNumber: 0,
+      serialNumber: '001-AB',
       isNew: 0,
       type: 'Monitors',
       order: 1,
@@ -188,7 +188,7 @@ describe('Orders workspace', () => {
     for (const [name, value] of Object.entries({
       title: product.title,
       type: 'Monitors',
-      serialNumber: '0',
+      serialNumber: '001-AB',
       isNew: '0',
       guaranteeStart: '2024-02-29',
       guaranteeEnd: '2030-01-01',
@@ -475,7 +475,7 @@ describe('Orders workspace', () => {
             type: 'Monitors',
             order: 1,
             orderTitle: first.title,
-            serialNumber: isNew + 100,
+            serialNumber: String(isNew + 100),
             guarantee: { start: '2024-02-29', end: '2030-01-01' },
             price: [
               { value: '0.00', symbol: 'USD' },

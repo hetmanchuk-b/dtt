@@ -216,7 +216,7 @@ describe('confirmed order deletion lifecycle', () => {
               type: 'Monitors',
               order: 1,
               orderTitle: order.title,
-              serialNumber: 1,
+              serialNumber: '1',
               guarantee: { start: '2026-01-01', end: '2030-01-01' },
               price: [
                 { value: '0.10', symbol: 'USD' },

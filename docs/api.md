@@ -133,7 +133,7 @@ All body fields below are required, with no extra top-level or nested keys:
 {
   "title": "Manual product",
   "type": "Monitors",
-  "serialNumber": 0,
+  "serialNumber": "001-AB-CZ",
   "isNew": 1,
   "guarantee": { "start": "2024-02-29", "end": "2030-01-01" },
   "price": { "USD": "0.10", "UAH": "9.99" }
@@ -142,9 +142,13 @@ All body fields below are required, with no extra top-level or nested keys:
 
 Trimmed title is 1–255 UTF-16 units, without NUL/unpaired surrogates. Types are the
 existing `Monitors`, `Laptops`, `Keyboards` domain choices, including when inventory
-is empty; no type creation. Serial number keeps the existing numeric integer
-contract (0–2147483647). Condition is numeric 0/1 (Used/New). Warranty boundaries
-are real `YYYY-MM-DD` days, years 0001–9999, with end not before start.
+is empty; no type creation. Serial number is a required **string**, trimmed at the
+edges, 1–255 UTF-16 units, without NUL/unpaired surrogates. Letters, hyphens,
+leading zeroes and long numeric strings are preserved (e.g. `"000001"`,
+`"001-AB-CZ"`, `"900719925474099312345"`). Numeric JSON values are rejected, not
+coerced; all product GET/POST/detail responses also return strings. Serial numbers
+need not be unique. Condition is numeric 0/1 (Used/New). Warranty boundaries are
+real `YYYY-MM-DD` days, years 0001–9999, with end not before start.
 
 Prices are **strings**, independent by currency, using a dot and at most two
 fractional digits (e.g. `"0"`, `"0.1"`, `"0.10"`); no negatives, exponent notation,
@@ -158,6 +162,10 @@ one transaction serialize insert/read against child deletion, parent cascade and
 reset; missing parent returns 404 ORDER_NOT_FOUND. Photo uses the standard local
 placeholder, specification is empty, default currency USD, creation date server-owned.
 The 201 includes both the created product and the full authoritative order snapshot.
+Migration 005 converts existing integer serials to text without replacing rows,
+changing IDs/ownership/prices, resetting data or rewinding sequences. Its text-length
+constraint counts UTF-16 units consistently with the form/API, including astral
+Unicode. Demo seed/reset returns the same visible serial values as strings.
 
 The opened-order action uses a native localized modal: New by default, prices and
 warranty days empty/required. Acknowledged success keeps the current URL/selection,

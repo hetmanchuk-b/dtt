@@ -26,7 +26,9 @@ function setup() {
 async function fill(wrapper: ReturnType<typeof mount>) {
   await wrapper.get('[name="title"]').setValue(' New ')
   await wrapper.get('[name="type"]').setValue('Monitors')
-  await wrapper.get('[name="serialNumber"]').setValue('0')
+  await wrapper
+    .get('[name="serialNumber"]')
+    .setValue('001-AB-900719925474099312345')
   await wrapper.get('[name="guaranteeStart"]').setValue('2024-01-01')
   await wrapper.get('[name="guaranteeEnd"]').setValue('2024-01-01')
   await wrapper.get('[name="USD"]').setValue('90071992547409.93')
@@ -62,8 +64,15 @@ describe('native product create dialog', () => {
       .get('[name="serialNumber"]')
       .attributes('aria-describedby')!
     expect(document.getElementById(serialDescription)?.textContent).toBe(
-      'Целое число.',
+      'Можно использовать буквы, цифры и дефисы.',
     )
+    const serial = h.wrapper.get('[name="serialNumber"]')
+    expect(serial.attributes('type')).toBe('text')
+    expect(serial.attributes('maxlength')).toBe('255')
+    expect(serial.attributes('pattern')).toBeUndefined()
+    expect(serial.attributes('inputmode')).toBeUndefined()
+    expect(serial.attributes('autocapitalize')).toBe('none')
+    expect(serial.attributes('spellcheck')).toBe('false')
     await fill(h.wrapper)
     await h.wrapper.get('form').trigger('submit')
     expect(h.wrapper.emitted('submit')).toEqual([
@@ -71,7 +80,7 @@ describe('native product create dialog', () => {
         {
           title: ' New ',
           type: 'Monitors',
-          serialNumber: 0,
+          serialNumber: '001-AB-900719925474099312345',
           isNew: 1,
           guarantee: { start: '2024-01-01', end: '2024-01-01' },
           price: { USD: '90071992547409.93', UAH: '0.1' },
@@ -79,6 +88,19 @@ describe('native product create dialog', () => {
       ],
     ])
   })
+  it.each(['', '   ', 'x'.repeat(256)])(
+    'rejects an empty or oversized serial identifier without submitting: %s',
+    async (serial) => {
+      const h = setup()
+      await fill(h.wrapper)
+      await h.wrapper.get('[name="serialNumber"]').setValue(serial)
+      await h.wrapper.get('form').trigger('submit')
+      expect(
+        h.wrapper.get('[name="serialNumber"]').attributes('aria-invalid'),
+      ).toBe('true')
+      expect(h.wrapper.emitted('submit')).toBeUndefined()
+    },
+  )
   it('blocks invalid submission, marks fields and prevents Escape while pending', async () => {
     const h = setup()
     await h.wrapper.get('form').trigger('submit')

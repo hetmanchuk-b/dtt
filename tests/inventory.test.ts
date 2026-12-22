@@ -21,6 +21,9 @@ describe('inventory baseline and exact money representation', () => {
           !baselineProducts.some((product) => product.order === order.id),
       ),
     ).toHaveLength(1)
+    expect(baselineProducts.map((product) => product.serialNumber)).toEqual(
+      Array.from({ length: 20 }, (_, index) => String(1234 + index)),
+    )
     for (const product of baselineProducts) {
       expect(Object.keys(product).sort()).toEqual(
         [

@@ -197,8 +197,9 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
 ## Pre-Stage-10 Task F — Product creation in a fixed order
 
 - Use protected `POST /api/orders/:id/products`, with strict nested body validation
-  and the URL as the only owner source. Keep existing integer serial numbers and
-  the three established domain types, even when current inventory is empty.
+  and the URL as the only owner source. Initially kept integer serial numbers
+  (superseded by the string-serial decision below) and the three established domain
+  types, even when current inventory is empty.
   New/Used is required and defaults to New; warranty dates and exact independent
   price inputs begin empty. No uploads, reassignment, new types or editing.
 - Shared validation parses decimal strings into bigint minor-unit **strings**,
@@ -228,6 +229,27 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
 - Modern Web Guidance informed native modal semantics, labelled required controls,
   nonintrusive validation, keyboard focus and scroll containment without root
   scroll locking or a new dependency.
+
+## User-requested string serial identifiers
+
+- Serial numbers are identifiers, not arithmetic values. The user explicitly
+  replaced the inherited integer constraint with strings. Keep them non-unique as
+  in the reference, but preserve case, letters, hyphens, interior text, leading
+  zeroes and long numeric values; trim only surrounding whitespace.
+- Use one shared required-string validator, bounded to 1–255 UTF-16 units like
+  HTML maxlength. Reject NUL/unpaired surrogates and numeric JSON rather than
+  coercing them. Creation input, transport responses, detail types/parsers and
+  acknowledgement comparisons all use the normalized string without Number.
+- Immutable migration 005 converts the existing column via `serial_number::text`,
+  dropping the inherited numeric constraint first and adding a text-length check.
+  Count astral Unicode as two UTF-16 units in SQL too, so stored data respects the
+  API/form bound. Do not replace rows, reset data, change ownership/IDs/prices or
+  rewind sequences. Baseline serials become strings with the same visible values.
+- Keep the native text input, removing numeric keyboard/pattern restrictions and
+  disabling automatic identifier correction/capitalization. Localized hints/errors
+  describe text input. Wrap long identifiers in order details on narrow screens.
+  Modern Web Guidance informed these input semantics; no new dependency, editing
+  workflow, domain socket event or mutation retry policy is introduced.
 
 ## Consequences
 
