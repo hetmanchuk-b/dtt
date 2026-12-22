@@ -133,6 +133,32 @@ export function createOrderDetailController(options: {
         if (active === request) active = undefined
       }
     },
+    removeProduct(id: number) {
+      if (disposed || !options.authenticated()) return
+      cancel()
+      if (!lastReady) return
+      const products = lastReady.products.filter((product) => product.id !== id)
+      const total = (symbol: 'USD' | 'UAH') => {
+        const minor = products.reduce(
+          (sum, product) =>
+            sum +
+            BigInt(
+              product.price
+                .find((price) => price.symbol === symbol)!
+                .value.replace('.', ''),
+            ),
+          0n,
+        )
+        return `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`
+      }
+      lastReady = {
+        ...lastReady,
+        products,
+        productCount: products.length,
+        totals: { USD: total('USD'), UAH: total('UAH') },
+      }
+      options.replace({ id: selected, status: 'ready', order: lastReady })
+    },
     dispose() {
       disposed = true
       clear()

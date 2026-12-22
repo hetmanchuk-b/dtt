@@ -5,13 +5,19 @@ import type { OrderDetailState } from '~/inventory/order-detail'
 import { useAppI18n } from '~/composables/useAppI18n'
 import OrderDates from './OrderDates.vue'
 import ProductCondition from './ProductCondition.vue'
+import ProductDeleteButton from './ProductDeleteButton.vue'
+import type { InventoryProduct } from '~/inventory/state'
 const props = defineProps<{
   state: OrderDetailState
   title: string
   panelId: string
   disabled?: boolean
 }>()
-const emit = defineEmits<{ close: []; retry: [] }>()
+const emit = defineEmits<{
+  close: []
+  retry: []
+  removeProduct: [product: InventoryProduct, event: MouseEvent]
+}>()
 const { message } = useAppI18n()
 const panel = useTemplateRef('panel')
 const heading = useTemplateRef('heading')
@@ -101,6 +107,11 @@ defineExpose({
             </div>
           </div>
           <span class="product-type">{{ product.type }}</span>
+          <ProductDeleteButton
+            :product="product"
+            :disabled="disabled"
+            @remove="(product, event) => emit('removeProduct', product, event)"
+          />
         </li>
       </ul>
     </template>
@@ -143,7 +154,7 @@ defineExpose({
 }
 .detail-product {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.5rem;
@@ -166,10 +177,14 @@ defineExpose({
 }
 @media (max-width: 39.99rem) {
   .detail-product {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .product-type {
     grid-column: 2;
+  }
+  .product-delete {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }
 </style>

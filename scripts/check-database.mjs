@@ -5,7 +5,9 @@ import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import {
   deleteOrder,
+  deleteProduct,
   readOrders,
+  readProduct,
   readProducts,
   moneyValue,
 } from '../server/database/inventory.mjs'
@@ -112,6 +114,154 @@ try {
     original,
   )
 
+  // Product reads share the full list DTO; IDs remain canonical PostgreSQL ints.
+  for (const product of original.products)
+    assert.deepEqual(await readProduct(db, product.id), product)
+  assert.equal(await readProduct(db, 2147483647), null)
+  for (const id of [0, -1, 1.5, 2147483648, Number.NaN])
+    await assert.rejects(deleteProduct(db, id))
+  assert.equal(await deleteProduct(db, 2147483647), null)
+
+  // Deletion must not UPDATE its parent, even to acquire a row lock.
+  await db.query(`CREATE FUNCTION reject_parent_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'unexpected parent update'; END $$;
+    CREATE TRIGGER reject_parent_update BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION reject_parent_update()`)
+  const parent = original.orders[0]
+  const owned = original.products.filter(
+    (product) => product.order === parent.id,
+  )
+  const results = await Promise.all([
+    deleteProduct(db, owned[0].id),
+    deleteProduct(db, owned[0].id),
+  ])
+  assert.equal(results.filter((result) => result === null).length, 1)
+  const afterFirst = owned.slice(1)
+  const expectedSummary = (products) => ({
+    ...parent,
+    productCount: products.length,
+    totals: Object.fromEntries(
+      ['USD', 'UAH'].map((currency, index) => [
+        currency,
+        moneyValue(
+          String(
+            products.reduce(
+              (sum, product) =>
+                sum +
+                BigInt(
+                  baselineProducts.find((row) => row.id === product.id).price[
+                    index
+                  ].minor,
+                ),
+              0n,
+            ),
+          ),
+        ),
+      ]),
+    ),
+  })
+  assert.deepEqual(results.find(Boolean), expectedSummary(afterFirst))
+  assert.equal(await deleteProduct(db, owned[0].id), null)
+  assert.equal(await readProduct(db, owned[0].id), null)
+  for (const [index, product] of afterFirst.entries())
+    assert.deepEqual(
+      await deleteProduct(db, product.id),
+      expectedSummary(afterFirst.slice(index + 1)),
+    )
+  assert.deepEqual(await readOrders(db), [
+    { ...parent, productCount: 0, totals: { USD: '0.00', UAH: '0.00' } },
+    ...original.orders.slice(1),
+  ])
+  assert.deepEqual(
+    await readProducts(db),
+    original.products.filter((product) => product.order !== parent.id),
+  )
+  await db.query(
+    'DROP TRIGGER reject_parent_update ON orders; DROP FUNCTION reject_parent_update()',
+  )
+  await resetDemo(db)
+  // Independently stored UAH must not follow USD; aggregate beyond bigint/JS limits.
+  await db.query(
+    "UPDATE products SET usd_minor = '9223372036854775807', uah_minor = 1 WHERE order_id = 1",
+  )
+  const largeSummary = await deleteProduct(db, owned[0].id)
+  assert.deepEqual(largeSummary.totals, {
+    USD: '276701161105643274.21',
+    UAH: '0.03',
+  })
+  await resetDemo(db)
+
+  // A locked parent blocks BEFORE the product is locked/deleted. A concurrently
+  // committed cascade makes the individual deletion return missing, not a summary.
+  for (const cascade of [false, true]) {
+    const blocker = await db.connect()
+    let pending
+    try {
+      await blocker.query('BEGIN')
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid'))
+        .rows[0].pid
+      await blocker.query(
+        cascade
+          ? 'DELETE FROM orders WHERE id = 1'
+          : 'SELECT id FROM orders WHERE id = 1 FOR UPDATE',
+      )
+      pending = deleteProduct(db, owned[0].id)
+      const deadline = Date.now() + 5000
+      while (
+        !(
+          await db.query(
+            'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+            [pid],
+          )
+        ).rowCount
+      ) {
+        assert.ok(
+          Date.now() < deadline,
+          'Individual deletion must wait for parent',
+        )
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      if (!cascade)
+        await db.query(
+          'SELECT id FROM products WHERE id = $1 FOR UPDATE NOWAIT',
+          [owned[0].id],
+        )
+      assert.deepEqual(await readProducts(db), original.products)
+      await blocker.query('COMMIT')
+      assert.deepEqual(
+        await pending,
+        cascade ? null : expectedSummary(afterFirst),
+      )
+    } finally {
+      await blocker.query('ROLLBACK')
+      blocker.release()
+      await pending
+    }
+    await resetDemo(db)
+  }
+  // Reset and individual deletion can serialize in either order, never deadlock
+  // or expose a partially restored inventory / remove the parent order.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await Promise.all([resetDemo(db), deleteProduct(db, owned[0].id)])
+    const products = await readProducts(db)
+    assert.ok([19, 20].includes(products.length))
+    assert.deepEqual(
+      products,
+      products.length === 20
+        ? original.products
+        : original.products.filter((product) => product.id !== owned[0].id),
+    )
+    assert.deepEqual(
+      await readOrders(db),
+      products.length === 20
+        ? original.orders
+        : [expectedSummary(afterFirst), ...original.orders.slice(1)],
+    )
+    await resetDemo(db)
+  }
+  assert.deepEqual(
+    { orders: await readOrders(db), products: await readProducts(db) },
+    original,
+  )
+
   await assert.rejects(
     transaction(db, async (client) => {
       await client.query('DELETE FROM orders WHERE id = 1')
@@ -193,7 +343,7 @@ try {
     original,
   )
   console.log(
-    'Stage 2 database checks passed (isolated schema; migration, seed, exact totals, constraints, cascade, rollback, concurrency, reconnect)',
+    'Database checks passed (isolated schema; migration, seed, exact totals, constraints, individual deletion/empty parent, parent-first locks, cascade/reset races, rollback, concurrency, reconnect)',
   )
 } catch {
   console.error(

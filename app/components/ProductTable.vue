@@ -4,9 +4,17 @@ import type { InventoryProduct } from '~/inventory/state'
 import { useAppI18n } from '~/composables/useAppI18n'
 import { placeholderPhoto } from '../../shared/product-photo.mjs'
 import ProductCondition from './ProductCondition.vue'
+import ProductDeleteButton from './ProductDeleteButton.vue'
 import { orderLocation } from '~/inventory/order-selection'
 
-defineProps<{ products: InventoryProduct[]; total: number }>()
+defineProps<{
+  products: InventoryProduct[]
+  total: number
+  disabled?: boolean
+}>()
+const emit = defineEmits<{
+  remove: [product: InventoryProduct, event: MouseEvent]
+}>()
 const { message, calendarDate } = useAppI18n()
 const id = useId()
 const scroll = useTemplateRef('scroll')
@@ -40,6 +48,7 @@ defineExpose({
           <col class="warranty-column" />
           <col class="price-column" />
           <col class="order-column" />
+          <col class="action-column" />
         </colgroup>
         <thead>
           <tr>
@@ -48,6 +57,11 @@ defineExpose({
             <th scope="col">{{ message('WARRANTY_LABEL') }}</th>
             <th scope="col">{{ message('PRICES_LABEL') }}</th>
             <th scope="col">{{ message('ORDER_LABEL') }}</th>
+            <th scope="col">
+              <span class="visually-hidden">{{
+                message('ACTIONS_LABEL')
+              }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -95,6 +109,13 @@ defineExpose({
                 product.orderTitle
               }}</NuxtLink>
             </td>
+            <td>
+              <ProductDeleteButton
+                :product="product"
+                :disabled="disabled"
+                @remove="(product, event) => emit('remove', product, event)"
+              />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -135,7 +156,10 @@ defineExpose({
   width: 12%;
 }
 .order-column {
-  width: 24%;
+  width: 18%;
+}
+.action-column {
+  width: 6%;
 }
 .product-table th,
 .product-table td {

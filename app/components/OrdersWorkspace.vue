@@ -26,6 +26,7 @@ import InventoryContent from './InventoryContent.vue'
 import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
 import OrderDeleteDialog from './OrderDeleteDialog.vue'
+import ProductDeletion from './ProductDeletion.vue'
 
 const props = defineProps<{ initialSelection?: InitialOrderSelection }>()
 const route = useRoute()
@@ -47,6 +48,7 @@ const heading = useTemplateRef('heading')
 const list = useTemplateRef('list')
 const panel = useTemplateRef('panel')
 const refreshRetry = useTemplateRef('refreshRetry')
+const productDeletion = useTemplateRef('productDeletion')
 const panelId = `order-details-${useId()}`
 let alive = true
 let reconcileVersion = 0
@@ -325,6 +327,13 @@ defineExpose({ clear })
         {{ message('RETRY_INVENTORY') }}
       </button>
     </div>
+    <ProductDeletion
+      ref="productDeletion"
+      resource="orders"
+      :disabled="leaving"
+      @removed="(product) => controller.removeProduct(product.id)"
+      @restore-focus="panel ? panel.focus() : heading?.focus()"
+    />
     <div
       class="orders-workspace"
       :class="{ 'has-selection': detail.id !== null }"
@@ -355,6 +364,9 @@ defineExpose({ clear })
         :disabled="leaving"
         :title="selectedTitle"
         :panel-id="panelId"
+        @remove-product="
+          (product, event) => productDeletion?.open(product, event)
+        "
         @close="close"
         @retry="!leaving && detail.id !== null && controller.load(detail.id)"
       />

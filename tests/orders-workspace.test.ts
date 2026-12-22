@@ -13,8 +13,13 @@ const routeHooks = vi.hoisted(() => ({
 }))
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-router')>()),
+  onBeforeRouteUpdate: vi.fn(),
   onBeforeRouteLeave: (callback: typeof routeHooks.leave) => {
-    routeHooks.leave = callback
+    const previous = routeHooks.leave
+    routeHooks.leave = (to) => {
+      previous?.(to)
+      callback?.(to)
+    }
   },
   useRouter: () => ({ afterEach: () => () => {} }),
 }))
@@ -38,6 +43,7 @@ function setup(
   query: LocationQuery = {},
   initialSelection?: InitialOrderSelection,
 ) {
+  routeHooks.leave = undefined
   const store = createAppStore()
   store.commit('patchSession', { status: 'authenticated' })
   store.commit(
@@ -420,7 +426,7 @@ describe('Orders workspace', () => {
       products: [],
     })
     await nextTick()
-    const dialog = wrapper.find('dialog')
+    const dialog = wrapper.get('[data-testid="order-delete-dialog"]')
     expect(dialog.find('[role="alert"]').text()).toContain(
       'Не удалось загрузить состав',
     )

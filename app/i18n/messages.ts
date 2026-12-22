@@ -116,6 +116,27 @@ const ru = {
   SHOWN_PRODUCTS_LABEL: 'Показано',
   TOTAL_PRODUCTS_LABEL: 'Всего',
   PRODUCTS_TABLE_LABEL: 'Список продуктов',
+  ACTIONS_LABEL: 'Действия',
+  DELETE_PRODUCT: 'Удалить продукт',
+  CONFIRM_PRODUCT_DELETE: 'Удалить этот продукт?',
+  PRODUCT_DELETE_WARNING:
+    'Будет удалён только этот продукт. Приход сохранится, даже если станет пустым. Это действие нельзя отменить.',
+  DELETING_PRODUCT:
+    'Удаление… Дождитесь результата; закрытие временно недоступно.',
+  PRODUCT_UNAVAILABLE:
+    'Не удалось проверить продукт. Повторите загрузку перед удалением.',
+  PRODUCT_DELETE_FAILED:
+    'Удаление отклонено. Проверьте продукт перед новой попыткой.',
+  PRODUCT_DELETE_UNCERTAIN:
+    'Результат удаления неизвестен: сервер мог выполнить запрос или ещё выполнять его. Проверьте текущие данные, не повторяйте удаление автоматически.',
+  PRODUCT_DELETE_STILL_UNKNOWN:
+    'Продукт пока существует, но прежний запрос ещё может завершиться. Закройте окно; для новой попытки потребуется отдельное подтверждение.',
+  PRODUCT_DELETED: 'Продукт удалён. Приход сохранён.',
+  PRODUCT_REMOVED: 'Продукт больше недоступен. Список обновляется.',
+  PRODUCT_DELETE_REFRESH_FAILED:
+    'Удаление подтверждено, но обновить данные не удалось. Показанный список может быть устаревшим; повторите загрузку, не удаление.',
+  INVALID_PRODUCT_ID: 'Указан неверный номер продукта.',
+  PRODUCT_NOT_FOUND: 'Продукт не найден. Обновите список.',
   PRODUCT_NEW: 'Новый',
   PRODUCT_USED: 'Б/У',
   PRODUCT_COUNT_LABEL: 'Продуктов',
@@ -252,6 +273,27 @@ const en: Record<keyof typeof ru, string> = {
   SHOWN_PRODUCTS_LABEL: 'Shown',
   TOTAL_PRODUCTS_LABEL: 'Total',
   PRODUCTS_TABLE_LABEL: 'Product list',
+  ACTIONS_LABEL: 'Actions',
+  DELETE_PRODUCT: 'Delete product',
+  CONFIRM_PRODUCT_DELETE: 'Delete this product?',
+  PRODUCT_DELETE_WARNING:
+    'Only this product will be deleted. Its order will remain, even if empty. This action cannot be undone.',
+  DELETING_PRODUCT:
+    'Deleting… Wait for the result; closing is temporarily disabled.',
+  PRODUCT_UNAVAILABLE:
+    'Could not verify the product. Reload it before deleting.',
+  PRODUCT_DELETE_FAILED:
+    'Deletion was rejected. Check the product before trying again.',
+  PRODUCT_DELETE_UNCERTAIN:
+    'The deletion outcome is unknown: the server may have completed it or may still be processing it. Check current data; do not automatically repeat deletion.',
+  PRODUCT_DELETE_STILL_UNKNOWN:
+    'The product currently exists, but the earlier request may still finish. Close this dialog; another attempt requires a separate confirmation.',
+  PRODUCT_DELETED: 'Product deleted. Its order was retained.',
+  PRODUCT_REMOVED: 'The product is no longer available. Refreshing data.',
+  PRODUCT_DELETE_REFRESH_FAILED:
+    'Removal is confirmed, but data could not be refreshed. Displayed data may be outdated; retry loading, not deletion.',
+  INVALID_PRODUCT_ID: 'The product ID is invalid.',
+  PRODUCT_NOT_FOUND: 'Product not found. Refresh the list.',
   PRODUCT_NEW: 'New',
   PRODUCT_USED: 'Used',
   PRODUCT_COUNT_LABEL: 'Products',
@@ -390,6 +432,27 @@ const uk: Record<keyof typeof ru, string> = {
   SHOWN_PRODUCTS_LABEL: 'Показано',
   TOTAL_PRODUCTS_LABEL: 'Усього',
   PRODUCTS_TABLE_LABEL: 'Список продуктів',
+  ACTIONS_LABEL: 'Дії',
+  DELETE_PRODUCT: 'Видалити продукт',
+  CONFIRM_PRODUCT_DELETE: 'Видалити цей продукт?',
+  PRODUCT_DELETE_WARNING:
+    'Буде видалено лише цей продукт. Надходження залишиться, навіть якщо стане порожнім. Цю дію неможливо скасувати.',
+  DELETING_PRODUCT:
+    'Видалення… Дочекайтеся результату; закриття тимчасово недоступне.',
+  PRODUCT_UNAVAILABLE:
+    'Не вдалося перевірити продукт. Завантажте його знову перед видаленням.',
+  PRODUCT_DELETE_FAILED:
+    'Видалення відхилено. Перевірте продукт перед новою спробою.',
+  PRODUCT_DELETE_UNCERTAIN:
+    'Результат видалення невідомий: сервер міг виконати запит або ще виконувати його. Перевірте поточні дані, не повторюйте видалення автоматично.',
+  PRODUCT_DELETE_STILL_UNKNOWN:
+    'Продукт поки існує, але попередній запит ще може завершитися. Закрийте вікно; для нової спроби потрібне окреме підтвердження.',
+  PRODUCT_DELETED: 'Продукт видалено. Надходження збережено.',
+  PRODUCT_REMOVED: 'Продукт більше недоступний. Список оновлюється.',
+  PRODUCT_DELETE_REFRESH_FAILED:
+    'Видалення підтверджено, але оновити дані не вдалося. Показаний список може бути застарілим; повторіть завантаження, не видалення.',
+  INVALID_PRODUCT_ID: 'Указано неправильний номер продукту.',
+  PRODUCT_NOT_FOUND: 'Продукт не знайдено. Оновіть список.',
   PRODUCT_NEW: 'Новий',
   PRODUCT_USED: 'Вживаний',
   PRODUCT_COUNT_LABEL: 'Продуктів',

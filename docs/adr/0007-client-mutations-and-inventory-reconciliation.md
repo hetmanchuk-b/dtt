@@ -137,6 +137,36 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   unchanged. Modern Web Guidance informed restrained loading semantics and motion
   behavior without adding a spinner library or unsupported UI dependency.
 
+## Pre-Stage-10 Task D — Individual product deletion
+
+- Add protected product GET/DELETE with existing same-origin/header/session and
+  safe-error contracts. Read current product/ownership before confirmation; delete
+  exactly that product, never its parent. Return the parent summary in the same
+  transaction. Empty parents remain with zero products and exact zero totals.
+- Take an orders ROW EXCLUSIVE table lock before locking the parent row and
+  deleting the child. This matches existing order cascade/reset lock ordering;
+  the shared reset table lock cannot interleave partial data or deadlock by
+  holding product table locks while waiting on our parent. Serialize deletions
+  within one parent, with concurrent repeats resolved as success/404.
+- Share a product-deletion controller/native dialog workflow between Products and
+  opened Orders. Cancellation, dismissal, session invalidation, same-page query
+  updates and route leave revoke intent; pending mutations cannot be submitted
+  twice or dismissed through UI controls. Late GET/DELETE responses carry both
+  operation revision and session context checks. Modern Web Guidance informed
+  native modality, safe Cancel focus, pending `cancel` fallback and scroll containment.
+- All 5xx/lost/malformed success outcomes are uncertain. A Check action performs
+  GET only. A still-present product keeps confirmation disabled and the unknown
+  warning; a later server completion remains possible. New deletion requires a
+  separate close/reopen confirmation. A 404 establishes absence and reconciles.
+  Do not infer rollback from cancellation or turn a check into a DELETE retry.
+- On confirmed removal, invalidate pre-mutation inventory/detail reads, remove only
+  the known product, retain its order/selection, and apply returned authoritative
+  order-list totals. Rebuild retained opened-order totals from remaining exact
+  minor-unit strings while fetching fresh detail/list data. Failed reconciliation
+  keeps the known outcome, warns about other stale data and retries only reads.
+  No persistent tombstones/cache, schema migration, dependency or domain socket
+  broadcast. Existing reset baseline and future order/product creation are unchanged.
+
 ## Consequences
 
 - Failed/uncertain mutations do not optimistically delete data, and late work

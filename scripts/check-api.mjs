@@ -205,9 +205,15 @@ try {
       '/api/orders',
       '/api/orders/1',
       '/api/products',
+      '/api/products/1',
     ])
       await request(path, { status: 401, code: 'UNAUTHENTICATED' })
     await request('/api/orders/1', {
+      method: 'DELETE',
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    })
+    await request('/api/products/1', {
       method: 'DELETE',
       status: 401,
       code: 'UNAUTHENTICATED',
@@ -431,6 +437,214 @@ try {
     )
   })
   await check(
+    'individual product read, validation, CSRF, deletion, exact totals and empty parent',
+    async () => {
+      for (const product of originalProducts)
+        assert.deepEqual(
+          (await request(`/api/products/${product.id}`, { cookie: browserA }))
+            .data,
+          { product },
+        )
+      for (const method of ['GET', 'DELETE']) {
+        for (const id of [
+          '0',
+          '-1',
+          '1.2',
+          '2147483648',
+          '001',
+          '1e0',
+          'abc',
+          '1%20OR%201=1',
+        ])
+          await request(`/api/products/${id}`, {
+            method,
+            cookie: browserA,
+            status: 400,
+            code: 'INVALID_PRODUCT_ID',
+          })
+        await request('/api/products/2147483647', {
+          method,
+          cookie: browserA,
+          status: 404,
+          code: 'PRODUCT_NOT_FOUND',
+        })
+      }
+      for (const headers of [
+        { Origin: 'https://attacker.invalid' },
+        { Origin: null },
+        { 'X-Inventory-Request': null },
+        { 'Sec-Fetch-Site': 'cross-site' },
+      ])
+        await request('/api/products/1', {
+          method: 'DELETE',
+          cookie: browserA,
+          headers,
+          status: 403,
+          code: 'ORIGIN_FORBIDDEN',
+        })
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+
+      const parent = originalOrders.find(
+        (order) => order.id === originalProducts[0].order,
+      )
+      let remaining = originalProducts
+      function expectedParent() {
+        const products = remaining.filter(
+          (product) => product.order === parent.id,
+        )
+        return {
+          ...parent,
+          productCount: products.length,
+          totals: Object.fromEntries(
+            ['USD', 'UAH'].map((currency) => {
+              const minor = products.reduce(
+                (sum, product) =>
+                  sum +
+                  BigInt(
+                    product.price
+                      .find((price) => price.symbol === currency)
+                      .value.replace('.', ''),
+                  ),
+                0n,
+              )
+              return [
+                currency,
+                `${minor / 100n}.${String(minor % 100n).padStart(2, '0')}`,
+              ]
+            }),
+          ),
+        }
+      }
+      for (const [index, product] of originalProducts
+        .filter((product) => product.order === parent.id)
+        .entries()) {
+        remaining = remaining.filter((row) => row.id !== product.id)
+        const options = { method: 'DELETE', cookie: browserA }
+        if (index === 0) {
+          const responses = await Promise.all(
+            [browserA, browserB].map((cookie) =>
+              fetch(`${origin}/api/products/${product.id}`, {
+                method: 'DELETE',
+                headers: {
+                  Origin: origin,
+                  'X-Inventory-Request': '1',
+                  Cookie: cookie,
+                },
+                signal: AbortSignal.timeout(5000),
+              }),
+            ),
+          )
+          assert.deepEqual(
+            responses.map((response) => response.status).sort(),
+            [200, 404],
+          )
+          for (const response of responses) {
+            assert.match(response.headers.get('cache-control'), /no-store/)
+            const data = await response.json()
+            if (response.status === 200)
+              assert.deepEqual(data, { deleted: true, order: expectedParent() })
+            else assert.equal(data.data.code, 'PRODUCT_NOT_FOUND')
+          }
+        } else
+          assert.deepEqual(
+            (await request(`/api/products/${product.id}`, options)).data,
+            { deleted: true, order: expectedParent() },
+          )
+        await request(`/api/products/${product.id}`, {
+          ...options,
+          status: 404,
+          code: 'PRODUCT_NOT_FOUND',
+        })
+        await request(`/api/products/${product.id}`, {
+          cookie: browserB,
+          status: 404,
+          code: 'PRODUCT_NOT_FOUND',
+        })
+        assert.deepEqual(
+          (await request('/api/products', { cookie: browserB })).data.products,
+          remaining,
+        )
+        assert.deepEqual(
+          (await request('/api/orders', { cookie: browserB })).data.orders,
+          originalOrders.map((order) =>
+            order.id === parent.id ? expectedParent() : order,
+          ),
+        )
+        const detail = (
+          await request(`/api/orders/${parent.id}`, { cookie: browserB })
+        ).data.order
+        assert.deepEqual(detail, {
+          ...expectedParent(),
+          products: remaining.filter((product) => product.order === parent.id),
+        })
+        const overview = (await request('/api/products', { cookie: browserB }))
+          .data
+        assert.equal(
+          overview.countsByType.reduce((sum, row) => sum + row.count, 0),
+          remaining.length,
+        )
+        for (const { type, count } of overview.countsByType)
+          assert.equal(
+            count,
+            remaining.filter((product) => product.type === type).length,
+          )
+      }
+      assert.deepEqual(expectedParent(), {
+        ...parent,
+        productCount: 0,
+        totals: { USD: '0.00', UAH: '0.00' },
+      })
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+    },
+  )
+  await check(
+    'safe individual deletion failure rolls back inventory',
+    async () => {
+      await database.query(`CREATE FUNCTION reject_product_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-product-diagnostic'; END $$;
+    CREATE TRIGGER reject_product_delete AFTER DELETE ON products FOR EACH ROW EXECUTE FUNCTION reject_product_delete()`)
+      const failure = await request('/api/products/1', {
+        method: 'DELETE',
+        cookie: browserA,
+        status: 503,
+        code: 'SERVICE_UNAVAILABLE',
+      })
+      assert.doesNotMatch(
+        JSON.stringify(failure.data),
+        /private-product-diagnostic|postgresql:|reject_product_delete/,
+      )
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      assert.deepEqual(
+        (await request('/api/orders', { cookie: browserB })).data.orders,
+        originalOrders,
+      )
+      await database.query(
+        'DROP TRIGGER reject_product_delete ON products; DROP FUNCTION reject_product_delete()',
+      )
+    },
+  )
+  await check(
     'delete cascade, stale deletion, reset confirmation and reproducibility',
     async () => {
       await request('/api/orders/1', { method: 'DELETE', cookie: browserA })
@@ -606,7 +820,7 @@ try {
     assert.match(logout.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
   })
   console.log(
-    'PASS: isolated production API smoke (auth, CSRF, lists/detail/filter, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
+    'PASS: isolated production API smoke (auth, CSRF, lists/detail/filter, individual/concurrent product deletion, empty parent, exact totals, deletion/reset/rollback, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
   )
 } catch {
   console.error(

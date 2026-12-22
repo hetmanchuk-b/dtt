@@ -134,7 +134,7 @@ export async function checkProducts({
         await expect(first).toContainText(all[0].orderTitle)
         for (const price of all[0].price)
           await expect(first).toContainText(`${price.value} ${price.symbol}`)
-        await expect(tab.locator('thead th[scope="col"]')).toHaveCount(5)
+        await expect(tab.locator('thead th[scope="col"]')).toHaveCount(6)
         await expect(tab.locator('tbody th[scope="row"]')).toHaveCount(
           all.length,
         )
@@ -261,7 +261,7 @@ export async function checkProducts({
           }
         })
         try {
-          await tab.locator('.inventory-content button').click()
+          await tab.locator('.inventory-content .alert-warning button').click()
           await expect(tab.locator('.inventory-content')).toHaveAttribute(
             'aria-busy',
             'true',

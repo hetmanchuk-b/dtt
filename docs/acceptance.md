@@ -1,10 +1,81 @@
 # Acceptance evidence
 
+## Pre-Stage-10 Task D individual product deletion
+
+Status: Implemented/verified locally on `codex/product-deletion`, based on main
+`79c33ee`. Not published/merged or hosted-verified. A/B are merged (PRs #22/#23).
+User explicitly ordered remaining work D → E → F → C → Stage 10; E/F/C and
+Stage 10 have not started. No chart-stutter investigation is claimed here.
+
+### Implemented
+
+- Trash actions in Products and opened-order product lists share a native
+  translated confirmation: current product GET before enabling Delete, safe Cancel,
+  pending dismissal/double-submit guards and keyboard focus recovery.
+- Protected GET/DELETE `/api/products/:id` reuse existing session/origin/header,
+  canonical PostgreSQL ID and no-store/safe-error rules. Missing product returns
+  PRODUCT_NOT_FOUND; invalid ID returns INVALID_PRODUCT_ID. DELETE returns
+  `{ deleted: true, order: <updated parent summary> }`.
+- The product transaction locks the parent before its child, matching order
+  cascade/shared-reset ordering, and deletes only the selected row. Parent, other
+  orders/products and original demo-reset baseline remain; the last product leaves
+  an empty order with zero count and independent exact zero currency totals.
+- Confirmed success/absence invalidates old reads, removes the known product and
+  retains the selected order/URL. Returned parent summary updates list counts/
+  totals; opened details recompute from remaining decimal minor units while fresh
+  list/detail data loads. Failed reconciliation retains the known removal and
+  offers read-only Retry. Other tabs and Overview use existing navigation/wake
+  refresh; Socket.io remains active-tab-only.
+- Timeout/lost/malformed success/all 5xx outcomes stay explicitly uncertain.
+  Check performs GET only; a still-present product keeps Delete disabled because
+  the earlier request may still complete. A separate close/reopen is required
+  for a new confirmation. Late old-context GET/DELETE responses are ignored after
+  route/query/session invalidation/disposal. Abort is not presented as rollback.
+- No schema/dependency changes, creation/general editing, auth redesign or public
+  demo mutations. Decision: [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md#pre-stage-10-task-d--individual-product-deletion).
+
+### Checks actually run
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**298 tests /
+  42 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
+  remains. Sixteen verified CRLF-only checkout artifacts were normalized without
+  unrelated tracked content changes.
+- Extended isolated database suite passed: migration/seed, exact independent
+  totals, single/concurrent deletion, empty parent, unrelated data, rollback,
+  parent-first locks and product-delete/order-cascade/reset races.
+- Extended production API suite passed: authenticated reads, strict IDs/404,
+  anonymous/cross-origin/header rejection, concurrent duplicate DELETE, exact
+  returned parent summary and empty-parent retention, safe rollback diagnostics,
+  session/logout/expiry/restart/socket baseline.
+- Final full production Chromium session suite passed. New product helper covers
+  safe initial focus/keyboard Cancel, RU/EN/UK/narrow modal, Products deletion,
+  deleting all four opened-order products while keeping the parent/URL, exact
+  totals, second-tab/Overview wake, stale GET404, uncommitted 503 and lost committed
+  DELETE with GET-only checking, and delayed GET/DELETE across navigation/logout.
+  Existing Orders/Products/navigation/SSR/locale/socket/reset/deletion checks pass.
+- All destructive suites used random schemas on hostname-validated loopback
+  PostgreSQL. Local `.env` URL stayed in process memory. Initial setup failed
+  because Docker Desktop was stopped; started Desktop and the existing database
+  with `docker compose up -d --wait db`, then all suites passed. No database reset
+  or volume deletion. One old test selected the first dialog; two browser Retry
+  selectors matched new trash buttons. Scoped them to their actual dialogs/warnings.
+- Independent review reported no concrete defects; the parent independently ran
+  the runtime checks. Modern Web Guidance informed native modality, pending
+  cancellation fallback, focus and progressive scroll containment.
+- Rebuilt/recreated only local app via `docker compose up --build -d --no-deps app`.
+  `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets`, `pnpm test:health` passed
+  on this fresh Docker build. Existing database container/volume preserved.
+- Inspected temporary Products desktop/narrow, opened-order desktop/narrow and
+  `inventory-product-confirmation-narrow.png` screenshots. No screenshot files
+  committed. No Firefox/WebKit, assistive-technology or public hosted D claim.
+
+Next: obtain Task D publication/merge authorization, then a separate Task E request.
+
 ## Pre-Stage-10 Task B related-order navigation
 
-Status: Implemented and verified locally on `codex/order-query-navigation`, based
-on main `c69cc95`. Not published/merged; no hosted Task B verification. Task A is
-already merged in PR #22. Tasks C–F and Stage 10 have not started.
+Status: Implemented/verified locally, then merged as `79c33ee` (PR #23), based
+on main `c69cc95`. No independent hosted Task B verification. Checks below are
+historical Task B evidence; current Task D evidence and C deferral are above.
 
 ### Implemented
 
@@ -62,8 +133,8 @@ already merged in PR #22. Tasks C–F and Stage 10 have not started.
   passed against the fresh local production container.
 - Modern Web Guidance informed native link semantics and focus recovery.
 
-Publication/merge authorization is still required. Local Docker availability is
-not evidence of Render deployment or hosted acceptance of Task B.
+Publication and squash merge were subsequently user-authorized and completed in
+PR #23. Local Docker availability is not evidence of hosted Task B acceptance.
 
 ## Pre-Stage-10 Task A presentation
 

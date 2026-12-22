@@ -292,10 +292,25 @@ focus and table scroll instead of flashing a full loading message. A quiet statu
 appears after 200ms; failure explicitly warns that retained data may be outdated
 and offers GET Retry. During navigation the current page stays intact until the
 destination response is prepared, with old mutation/detail controls disabled.
-There is no TTL or persistent per-page cache: every navigation/wake still reads
-HTTP. First/no-snapshot loads, reset reconciliation and auth invalidation retain
+There is no TTL or persistent per-page cache: cross-page navigation/wake reads
+HTTP. Same-page selected-order query/history changes reuse the ready Orders list
+and fetch the addressed detail (ADR 0010). First/no-snapshot loads, reset reconciliation and auth invalidation retain
 blocking loading/error/clearing behavior. Details:
 [ADR 0007](docs/adr/0007-client-mutations-and-inventory-reconciliation.md#user-requested-smooth-inventory-refresh).
+
+## Individual product deletion
+
+Trash actions in Products and opened-order contents show a native confirmation.
+The current product is checked before Delete is enabled. Cancel leaves data
+unchanged; pending submission blocks duplicate clicks and dismissal. Deleting the
+last product leaves its order present and empty, with zero USD/UAH totals.
+Confirmed success updates the initiating tab and refetches relevant data; other
+tabs follow normal navigation/wake refresh. Socket.io remains a tab counter only.
+
+Lost/malformed/5xx responses are uncertain. **Check outcome** sends GET only; if
+the product still exists, the earlier DELETE may still finish. Close/reopen for a
+separate new confirmation, never an automatic retry. Task D is verified locally;
+publication/hosted verification remain separate. See [API](docs/api.md#individual-product-deletion-task-d).
 
 ## Active tab counter
 
@@ -348,12 +363,15 @@ is user-authorized through [PR #15](https://github.com/hetmanchuk-b/dtt/pull/15)
 The follow-up evidence records current commands and limits;
 [Stage 8's quality gate](docs/acceptance.md#stage-8-quality-gate) remains separate
 historical proof of the earlier baseline.
-Local acceptance is separate from public deployment. Stages 9–10 (free hosting,
-monitoring, clean README-only startup and final handoff) remain later work.
+Stage 9 free deployment/monitoring is complete; Stage 10's final README-only
+clean-start gate has not started. Tasks A/B are merged (PRs #22/#23); Task D is
+verified locally, not published/merged. Remaining order: D → E → F → C → Stage 10;
+the user explicitly deferred the chart-transition fix until after D/E/F.
+Local acceptance is separate from hosted verification of these refinements.
 
-Orders follows screenshots 1–2 with deliberate scope differences: no add/search,
-Groups/Users/Settings or individual product-delete controls. Order-delete actions
-have working confirmation. Counts are real. The reduced
+Orders follows screenshots 1–2 with deliberate scope differences: no add/search
+or Groups/Users/Settings. Order-delete and individual product-delete actions have
+working confirmation. Counts are real. The reduced
 list keeps readable titles and totals rather than hiding them; details show the
 actual product type, not an invented availability status. Domain images use a
 local placeholder. Confirmation follows screenshot 4's modal/footer structure,
@@ -363,9 +381,9 @@ ambiguous sample product row. Existing locale/logout controls remain available.
 Products follows screenshot 3's row/column structure, type selector and scrolling,
 with visible semantic column headers and full wrapping titles instead of inert
 links. Only agreed fields are shown: title, type, warranty, independent prices and
-related order title. No specification filter, group/user/status fields or product
-delete action is added. Narrow screens keep the same table in a bounded scroll
+related order link, new/used condition and confirmed product deletion. No
+specification filter or group/user fields are added. Narrow screens keep the same table in a bounded scroll
 region, not a separate mobile card design.
 
-Free-hosting deployment (Render + Neon) remains pending; local build/container
-verification does not prove deployment.
+The public app uses Render Free + Neon Free. A local build/container check does
+not prove hosted deployment of newly implemented refinements.
