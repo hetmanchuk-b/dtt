@@ -86,7 +86,7 @@ defineExpose({
       </button>
       <span
         v-if="order.id === selectedId"
-        class="selected-mark"
+        class="selected-mark rounded-end"
         aria-hidden="true"
         >›</span
       >
