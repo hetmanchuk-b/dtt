@@ -2,20 +2,23 @@
 
 ## Current state
 
-**Stages 1–9, follow-ups A/B/D/E/F and the string-serial follow-up are verified
-and merged. String serials merged as `d142baf` (PR #27).
-Task C is canceled by explicit user decision; Stage 10 is next, not started.**
+**Stages 1–9, follow-ups A/B/D/E/F, string serials (`d142baf`, PR #27), and
+Stage 10 documentation/handoff are complete. Task C is canceled by explicit user
+decision. Stage 10 is published on `docs/stage-10-readme-handoff` without merge.**
 
 - User explicitly requested leaving C's chart transition behavior as is: no
   investigation or fix. Do not count C as implemented or keep it as pending work.
-- Current bounded task updates the plan and handoff only, on
-  `codex/docs-skip-chart-task`, from clean local main at `d142baf`.
-  No application changes or Stage 10 implementation included. The user authorized
-  publication and merge of this documentation task; confirm the remote result
-  before treating it as merged.
-- Public app: <https://dzencode-tt.onrender.com>. No hosted verification or public
-  demo mutations. Local build/container checks are not deployment claims.
-- Communicate in Russian; docs are English. Keep hosting strictly Free; ignored
+- Current bounded task rewrote `README.md`, added Russian companion
+  `docs/README.ru.md`, clarified clean-start setup instructions, added the
+  verified repository URL and concise Git workflow, and updated Stage 10 statuses
+  in `docs/implementation-plan/stage-10-handoff.md`, `docs/implementation-plan/index.md`,
+  `docs/acceptance.md` and `HANDOFF.md`. No application code changes.
+- Clean-start verification following the README was confirmed by the user.
+  Public Render deployment check (<https://dzencode-tt.onrender.com>) is left to
+  the user; no hosted mutations or claims of hosted verification of the latest
+  changes were made.
+- Communicate in Russian; docs are English (with `docs/README.ru.md` as an explicit
+  user-requested Russian companion). Keep hosting strictly Free; ignored
   `.env`/credentials/signing secrets must never be printed or put in URLs.
 
 ## String serial identifiers

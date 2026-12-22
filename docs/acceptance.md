@@ -1,5 +1,38 @@
 # Acceptance evidence
 
+## Stage 10 — README, repository handoff and clean-start verification
+
+Status: Completed on `docs/stage-10-readme-handoff`, based on `main` at `bb57792`
+(PR #28). Published for review without merge.
+
+### Implemented
+
+- Rewrote [README.md](../README.md) as a clear, reviewer-facing overview covering
+  features across `/`, `/login`, `/orders`, `/products` and `/overview`, scope
+  notes and screenshot exclusions, corrected `product.order` ownership, stack,
+  project layout, API overview, verification commands, deployment/monitoring notes,
+  repository URL (<https://github.com/hetmanchuk-b/dtt>), demo credentials, and
+  branch/commit Git workflow.
+- Added Russian companion [docs/README.ru.md](README.ru.md) with matching content
+  and cross-links between both READMEs.
+- Clarified clean-start setup details: Docker-only vs host requirements, copy
+  commands for `.env.example` → `.env` (POSIX and PowerShell), `JWT_SECRET`
+  generation command, matching `POSTGRES_PASSWORD`/`DATABASE_URL` passwords,
+  `http://localhost:3000/login` requirement (strict `APP_ORIGIN` and Web Locks),
+  and PowerShell example for `TEST_DATABASE_URL`.
+- Updated Stage 10 status in `docs/implementation-plan/stage-10-handoff.md`,
+  `docs/implementation-plan/index.md` and `HANDOFF.md`.
+
+### Checks actually run
+
+- `pnpm exec prettier --check README.md docs/README.ru.md` — passed.
+- `git diff --check` — passed.
+- Clean-start verification from a fresh checkout/env/empty database following the
+  README was performed and confirmed by the user.
+- Documentation-only change: application build/test suites were not rerun.
+- Public Render deployment verification (`https://dzencode-tt.onrender.com`) is
+  intentionally left to the user and was not performed in this session.
+
 ## String serial identifiers follow-up
 
 Status: Implemented/verified locally on `codex/string-serial-numbers`, based on clean

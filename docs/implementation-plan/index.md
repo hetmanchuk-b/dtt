@@ -22,8 +22,9 @@ and merged as `dbdd503` (PR #24). Task E (order creation) is verified and merged
 `40359e9` (PR #25). Task F is verified and merged as `d938eda` (PR #26).
 The separately requested string-serial follow-up is verified and merged as
 `d142baf` (PR #27). Task C is canceled by explicit user decision: leave the chart
-transition unchanged, without investigation or a fix. Stage 10 is next and has
-not started. Hosted verification of the expanded scope remains separate.
+transition unchanged, without investigation or a fix. Stage 10 documentation and
+handoff are completed on `docs/stage-10-readme-handoff` (PR pending merge;
+clean-start verified by the user, Render deployment verification left to the user).
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
 
@@ -92,7 +93,7 @@ dependency order; tasks within a stage follow its explicit dependencies.
 | 7     | [Overview, chart, map and demo reset](stage-07-overview.md)                           | Completed locally and merged |
 | 8     | [Quality checks and acceptance evidence](stage-08-quality.md)                         | Completed locally and merged |
 | 9     | [Free deployment and monitoring](stage-09-deployment.md)                              | Completed and merged         |
-| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Not started                  |
+| 10    | [README, repository handoff and clean-start verification](stage-10-handoff.md)        | Completed (PR pending merge) |
 
 Stage 6 is split into **6.1 → 6.2 → 6.3**: server counter, client integration,
 then end-to-end verification and the stage gate. Each task has its own branch/PR;
