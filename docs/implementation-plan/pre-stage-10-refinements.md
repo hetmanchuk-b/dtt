@@ -4,10 +4,10 @@ Status: Tasks A/B are verified and merged as `c69cc95` (PR #22) / `79c33ee`
 (PR #23). Task D is verified and merged as `dbdd503` (PR #24). Task E is
 verified and merged as `40359e9` (PR #25). Task F is verified and merged as
 `d938eda` (PR #26). The user subsequently requested string serial identifiers;
-that bounded follow-up is verified locally on `codex/string-serial-numbers`.
-Requirements were merged in PR #21. C remains deferred until after this follow-up;
-Task C and Stage 10 have not started. Request publication/merge and each next bounded implementation
-separately; preserve existing work.
+that bounded follow-up is verified and merged as `d142baf` (PR #27).
+Requirements were merged in PR #21. Task C is canceled by explicit user decision:
+leave the chart transition as is, without investigation or a fix. Stage 10 has
+not started and is the next planned task; request its implementation separately.
 
 The user's latest eight-item list supersedes the earlier three-item message.
 Keep the original numbering for follow-up discussions. These changes extend the
@@ -63,6 +63,9 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   report that and revisit the conditional addition before expanding the work.
 
 ## 5. Investigate the Overview chart during navigation
+
+**Canceled by user decision.** Leave the current behavior unchanged; the original
+request below is retained for context, not as pending work or a Stage 10 blocker.
 
 - User-observed defect: when leaving Overview for Products, the chart appears to
   stutter, as though it rerenders several times rapidly.
@@ -128,8 +131,9 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   selection reuses ready list data; normal page/wake refresh remains. See
   [evidence](../acceptance.md#pre-stage-10-task-b-related-order-navigation) and
   [ADR 0010](../adr/0010-query-based-order-selection.md).
-- **C — Chart transition bug (explicitly deferred until after D/E/F):** item 5;
-  reproduce before selecting a fix. Do not mix this investigation into Task D.
+- **C — Chart transition bug (canceled by user decision):** item 5.
+  Leave the current behavior as is; no investigation or fix is planned. This is
+  not an implemented fix and does not block Stage 10.
 - **D — Individual deletion (verified and merged, PR #24):** item 3.
   Protected product GET/DELETE, parent-preserving transaction/exact totals, shared
   confirmation in both product views, reconciliation and late/uncertain result
@@ -147,12 +151,11 @@ previous exclusions only where explicitly requested; see [scope](../scope.md).
   changing its selected URL. Late/duplicate and uncertain-result guards preserve
   confirmed data across failed reads. Existing status visibility belongs to A.
   See [acceptance evidence](../acceptance.md#pre-stage-10-task-f-product-creation).
-- **String serial follow-up (verified locally; publication/merge pending):**
+- **String serial follow-up (verified and merged, PR #27, `d142baf`):**
   migrate stored numeric serials to text without data loss, require string input/
   output through API/types/form and preserve letters, hyphens, leading zeroes and
   long numeric identifiers. Retain existing creation/refresh/security contracts;
-  no general editing or chart C work. See [acceptance evidence](../acceptance.md#string-serial-identifiers-follow-up);
-  publication/merge remains separate.
+  no general editing or chart C work. See [acceptance evidence](../acceptance.md#string-serial-identifiers-follow-up).
 
 A–C are independent of the new write features. D–F's basic UX/fields/defaults are
 agreed; B includes the bounded post-login return, and E reuses B's URL contract.
@@ -170,6 +173,8 @@ Resolve these requested follow-ups and their verification/publication before the
 final README/clean-start submission gate, unless the user explicitly defers an
 item. Historical Stages 1–9 acceptance remains evidence of the previous scope,
 not proof that the newly requested features exist. Stage 10 must document only
-features actually implemented and verified.
+features actually implemented and verified. A/B/D/E/F and the string-serial
+follow-up are merged; the user's cancellation of C removes that remaining
+follow-up blocker. Stage 10 is next, not yet started.
 
 [Back to plan index](index.md).
