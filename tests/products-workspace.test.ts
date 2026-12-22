@@ -171,7 +171,14 @@ describe('product filtering and fallback', () => {
 describe('Products workspace and table', () => {
   it('uses semantic headers, calendar dates and exact independent price strings', () => {
     const { wrapper } = setup()
-    expect(wrapper.findAll('thead th[scope="col"]')).toHaveLength(6)
+    expect(wrapper.findAll('thead th[scope="col"]')).toHaveLength(7)
+    expect(wrapper.findAll('thead th')[2]?.text()).toBe('Состояние')
+    expect(
+      wrapper.findAll('[data-testid="product-condition-cell"]'),
+    ).toHaveLength(3)
+    expect(
+      wrapper.findAll('tbody th [data-testid="product-condition"]'),
+    ).toHaveLength(0)
     expect(wrapper.findAll('tbody th[scope="row"]')).toHaveLength(3)
     expect(wrapper.find('caption').text()).toBe('Список продуктов')
     const scroll = wrapper.get('[data-testid="product-table-scroll"]')
@@ -300,14 +307,20 @@ describe('Products workspace and table', () => {
       'Продуктов выбранного типа нет.',
     )
     store.commit('replaceInventory', ready())
-    for (const [locale, column, used, fresh] of [
-      ['en', 'Product title', 'Used', 'New'],
-      ['uk', 'Назва продукту', 'Вживаний', 'Новий'],
-      ['ru', 'Название продукта', 'Б/У', 'Новый'],
+    for (const [locale, column, used, fresh, condition] of [
+      ['en', 'Product title', 'Used', 'New', 'Condition'],
+      ['uk', 'Назва продукту', 'Вживаний', 'Новий', 'Стан'],
+      ['ru', 'Название продукта', 'Б/У', 'Новый', 'Состояние'],
     ]) {
       store.commit('patchPreferences', { locale })
       await nextTick()
       expect(wrapper.find('thead th').text()).toBe(column)
+      expect(wrapper.findAll('thead th')[2]?.text()).toBe(condition)
+      expect(
+        wrapper
+          .findAll('[data-testid="product-condition-cell"]')
+          .map((node) => node.text()),
+      ).toEqual([used, fresh, used])
       expect(
         wrapper
           .findAll('[data-testid="product-condition"]')

@@ -233,8 +233,23 @@ within the agreed scope. These are not additional product features.
 - Pending submission blocks duplicates. Uncertain results offer read-only current
   data loading, not automatic creation retry; a failed refresh after acknowledged
   success retains the known created row. No editing workflow is introduced.
-- Task E is implemented/verified locally; publication status is tracked in
-  [HANDOFF.md](../HANDOFF.md). Product creation remains separate Task F.
+- Task E is verified and merged in PR #25.
+
+## Product creation within an order
+
+- The opened-order action creates a product in that fixed parent through a modal.
+  Required fields: title, existing type, numeric serial number, New/Used condition,
+  warranty start/end, and independent USD/UAH prices. New is the default; dates and
+  prices start empty. Zero is allowed; negative/excess-precision prices and warranty
+  end before start are rejected. Preserve exact money and calendar-day semantics.
+- Reuse existing domain types, integer serial numbers and standard placeholder.
+  No uploads, new types, parent reassignment or general editing. Success retains
+  the selected URL and updates authoritative contents/count/totals immediately.
+- Pending/unknown outcomes follow the creation guards/read-only recovery contract;
+  failed follow-up reads retain acknowledged contents. Products/Overview and other
+  tabs use normal navigation/wake refresh without domain socket broadcasts.
+- Task F is implemented/verified locally; publication status is tracked in
+  [HANDOFF.md](../HANDOFF.md).
 
 ## Source ambiguities
 

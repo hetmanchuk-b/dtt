@@ -21,6 +21,10 @@ describe('date semantics', () => {
       )
     }
   })
+  it('preserves low warranty years instead of remapping them into the twentieth century', () => {
+    expect(formatCalendarDate('0001-01-01', 'en')).toBe('01 Jan 1')
+    expect(formatCalendarDate('0099-12-31', 'en')).toBe('31 Dec 99')
+  })
   it('presents the same UTC day in compact and long formats for every locale', () => {
     for (const zone of ['America/Los_Angeles', 'Pacific/Kiritimati']) {
       vi.stubEnv('TZ', zone)

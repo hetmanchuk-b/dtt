@@ -5,9 +5,11 @@ import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo, resetDemo } from '../server/database/demo.mjs'
 import {
   createOrder,
+  createProduct,
   deleteOrder,
   deleteProduct,
   readOrders,
+  readOrder,
   readProduct,
   readProducts,
   moneyValue,
@@ -22,8 +24,13 @@ if (!process.env.TEST_DATABASE_URL) {
   )
   process.exit(1)
 }
+const testUrl = new URL(process.env.TEST_DATABASE_URL)
+if (!['localhost', '127.0.0.1', '[::1]'].includes(testUrl.hostname)) {
+  console.error('Refusing destructive checks on a non-loopback database host.')
+  process.exit(1)
+}
 const schema = `stage2_${randomUUID().replaceAll('-', '')}`
-const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL })
+const admin = new pg.Pool({ connectionString: testUrl.href })
 // pg gives URL options precedence over Pool options. Override in the URL itself.
 const isolatedUrl = new URL(process.env.TEST_DATABASE_URL)
 isolatedUrl.searchParams.set(
@@ -49,7 +56,14 @@ try {
     '001_inventory.sql',
     '002_auth_sessions.sql',
     '003_order_creation.sql',
+    '004_product_creation.sql',
   ])
+  assert.equal(
+    (await db.query('SELECT last_value FROM products_id_seq')).rows[0]
+      .last_value,
+    '20',
+    'Fresh migration reserves all baseline product IDs',
+  )
   assert.deepEqual(await migrate(db), [])
   const migrationRecord = (
     await db.query('SELECT * FROM schema_migrations ORDER BY name')
@@ -121,14 +135,19 @@ try {
   await transaction(db, async (client) => {
     await client.query('ALTER TABLE orders ALTER COLUMN id DROP DEFAULT')
     await client.query('DROP SEQUENCE orders_id_seq')
+    await client.query('ALTER TABLE products ALTER COLUMN id DROP DEFAULT')
+    await client.query('DROP SEQUENCE products_id_seq')
     await client.query(
-      "DELETE FROM schema_migrations WHERE name = '003_order_creation.sql'",
+      "DELETE FROM schema_migrations WHERE name IN ('003_order_creation.sql', '004_product_creation.sql')",
     )
     await client.query(
       "INSERT INTO orders(id, title, date, description) VALUES (1000, 'Legacy order', '2028-01-01T00:00:00Z', '')",
     )
   })
-  assert.deepEqual(await migrate(db), ['003_order_creation.sql'])
+  assert.deepEqual(await migrate(db), [
+    '003_order_creation.sql',
+    '004_product_creation.sql',
+  ])
   const upgraded = await createOrder(db, {
     title: 'After upgrade',
     date: '2028-01-01',
@@ -208,6 +227,247 @@ try {
     assert.deepEqual(await readProducts(db), original.products)
     await resetDemo(db)
   }
+
+  // Upgrade an explicit-ID inventory without changing old products or reusing IDs.
+  await transaction(db, async (client) => {
+    await client.query('ALTER TABLE products ALTER COLUMN id DROP DEFAULT')
+    await client.query('DROP SEQUENCE products_id_seq')
+    await client.query(
+      "DELETE FROM schema_migrations WHERE name = '004_product_creation.sql'",
+    )
+    await client.query(`INSERT INTO products SELECT 1000, serial_number, is_new,
+      photo, title, type, specification, guarantee_start, guarantee_end,
+      usd_minor, uah_minor, default_currency, order_id, date FROM products WHERE id = 1`)
+  })
+  assert.deepEqual(await migrate(db), ['004_product_creation.sql'])
+  const productBody = {
+    title: '  New product 💻  ',
+    type: 'Monitors',
+    serialNumber: 2147483647,
+    isNew: 1,
+    guarantee: { start: '0001-01-01', end: '9999-12-31' },
+    price: { USD: '92233720368547758.07', UAH: '0.01' },
+  }
+  const upgradedProduct = await createProduct(db, 6, productBody)
+  assert.ok(upgradedProduct.product.id > 1000)
+  assert.deepEqual((await readProducts(db)).slice(0, 20), original.products)
+  await resetDemo(db)
+
+  const detailTotals = (products) =>
+    Object.fromEntries(
+      ['USD', 'UAH'].map((currency, index) => [
+        currency,
+        moneyValue(
+          String(
+            products.reduce(
+              (sum, product) =>
+                sum + BigInt(product.price[index].value.replace('.', '')),
+              0n,
+            ),
+          ),
+        ),
+      ]),
+    )
+  const assertCreation = (result) => {
+    const { product, order } = result
+    assert.ok(product.id > 20 && product.id <= 2147483647)
+    assert.equal(product.title, productBody.title.trim())
+    assert.equal(product.serialNumber, productBody.serialNumber)
+    assert.equal(product.type, productBody.type)
+    assert.equal(product.isNew, productBody.isNew)
+    assert.equal(product.photo, '/images/product-placeholder.svg')
+    assert.equal(product.specification, '')
+    assert.deepEqual(product.guarantee, productBody.guarantee)
+    assert.deepEqual(product.price, [
+      { value: productBody.price.USD, symbol: 'USD', isDefault: 1 },
+      { value: '0.01', symbol: 'UAH', isDefault: 0 },
+    ])
+    assert.ok(Math.abs(Date.parse(product.date) - Date.now()) < 30000)
+    assert.equal(product.order, order.id)
+    assert.equal(product.orderTitle, order.title)
+    assert.deepEqual(
+      order.products.find((row) => row.id === product.id),
+      product,
+    )
+    assert.ok(order.products.every((row) => row.order === order.id))
+    assert.equal(order.productCount, order.products.length)
+    assert.deepEqual(order.totals, detailTotals(order.products))
+    JSON.stringify(result)
+  }
+  // Parent serialization yields complete authoritative snapshots, including totals
+  // greater than bigint and JS safe integer, without losing independent UAH cents.
+  const added = await Promise.all(
+    Array.from({ length: 4 }, () => createProduct(db, 6, productBody)),
+  )
+  assert.equal(new Set(added.map(({ product }) => product.id)).size, 4)
+  assert.deepEqual(
+    added.map(({ order }) => order.productCount).sort(),
+    [1, 2, 3, 4],
+  )
+  added.forEach(assertCreation)
+  assert.deepEqual((await readOrder(db, 6)).totals, {
+    USD: '368934881474191032.28',
+    UAH: '0.04',
+  })
+  await db.end()
+  db = new pg.Pool(options)
+  await assertIsolation(db)
+  assert.equal(
+    (await readProducts(db)).length,
+    24,
+    'Created products survive reconnect',
+  )
+  assert.equal(await createProduct(db, 2147483647, productBody), null)
+  for (const id of [0, -1, 1.5, 2147483648, NaN])
+    await assert.rejects(createProduct(db, id, productBody))
+  for (const body of [
+    { ...productBody, order: 1 },
+    { ...productBody, serialNumber: '1' },
+    { ...productBody, guarantee: { start: '1900-02-29', end: '2000-01-01' } },
+    { ...productBody, price: { USD: '92233720368547758.08', UAH: '0' } },
+  ])
+    await assert.rejects(createProduct(db, 6, body))
+  await resetDemo(db)
+  const afterProductReset = await createProduct(db, 6, productBody)
+  assert.ok(
+    afterProductReset.product.id >
+      Math.max(...added.map(({ product }) => product.id)),
+  )
+  await resetDemo(db)
+  await db.query(`CREATE FUNCTION reject_product_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private-product-diagnostic'; END $$;
+    CREATE TRIGGER reject_product_insert AFTER INSERT ON products FOR EACH ROW EXECUTE FUNCTION reject_product_insert()`)
+  await assert.rejects(createProduct(db, 6, productBody))
+  assert.deepEqual(
+    { orders: await readOrders(db), products: await readProducts(db) },
+    original,
+  )
+  await db.query(
+    'DROP TRIGGER reject_product_insert ON products; DROP FUNCTION reject_product_insert()',
+  )
+
+  // Creation waits for the parent before inserting. A committed parent deletion
+  // returns missing, not an FK error. Parent locking must never perform UPDATE.
+  await db.query(`CREATE FUNCTION reject_creation_parent_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'unexpected parent update'; END $$;
+    CREATE TRIGGER reject_creation_parent_update BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION reject_creation_parent_update()`)
+  for (const cascade of [false, true]) {
+    const blocker = await db.connect()
+    let pending
+    try {
+      await blocker.query('BEGIN')
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid'))
+        .rows[0].pid
+      await blocker.query(
+        cascade
+          ? 'DELETE FROM orders WHERE id = 1'
+          : 'SELECT id FROM orders WHERE id = 1 FOR UPDATE',
+      )
+      pending = createProduct(db, 1, productBody)
+      const deadline = Date.now() + 5000
+      while (
+        !(
+          await db.query(
+            'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+            [pid],
+          )
+        ).rowCount
+      ) {
+        assert.ok(Date.now() < deadline, 'Creation must wait for parent')
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      if (!cascade)
+        await db.query(
+          'SELECT id FROM products WHERE order_id = 1 FOR UPDATE NOWAIT',
+        )
+      assert.deepEqual(await readProducts(db), original.products)
+      await blocker.query('COMMIT')
+      const result = await pending
+      if (cascade) assert.equal(result, null)
+      else assertCreation(result)
+    } finally {
+      await blocker.query('ROLLBACK')
+      blocker.release()
+      await pending
+    }
+    await resetDemo(db)
+  }
+  await db.query(
+    'DROP TRIGGER reject_creation_parent_update ON orders; DROP FUNCTION reject_creation_parent_update()',
+  )
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [created] = await Promise.all([
+      createProduct(db, 1, productBody),
+      deleteProduct(db, 1),
+    ])
+    assertCreation(created)
+    const expected = [
+      ...original.products.filter((row) => row.id !== 1 && row.order === 1),
+      created.product,
+    ]
+    const detail = await readOrder(db, 1)
+    assert.deepEqual(detail.products, expected)
+    assert.deepEqual(detail.totals, detailTotals(expected))
+    await resetDemo(db)
+    const [racing] = await Promise.all([
+      createProduct(db, 1, productBody),
+      deleteOrder(db, 1),
+    ])
+    if (racing) assertCreation(racing)
+    assert.equal(await readOrder(db, 1), null)
+    assert.ok((await readProducts(db)).every((row) => row.order !== 1))
+    await resetDemo(db)
+    const [restored] = await Promise.all([
+      createProduct(db, 1, productBody),
+      resetDemo(db),
+    ])
+    assertCreation(restored)
+    const products = await readProducts(db)
+    assert.deepEqual(
+      products,
+      products.length === 20
+        ? original.products
+        : [...original.products, restored.product],
+    )
+    const restoredDetail = await readOrder(db, 1)
+    assert.deepEqual(
+      restoredDetail.totals,
+      detailTotals(restoredDetail.products),
+    )
+    await resetDemo(db)
+  }
+  // Type choices are fixed, not derived from the current (possibly empty) data.
+  await db.query('DELETE FROM orders')
+  const emptyOwner = await createOrder(db, {
+    title: 'Empty inventory',
+    date: '2028-01-01',
+  })
+  for (const [index, type] of ['Monitors', 'Laptops', 'Keyboards'].entries()) {
+    const result = await createProduct(db, emptyOwner.id, {
+      ...productBody,
+      type,
+      serialNumber: 0,
+      isNew: 0,
+      guarantee: { start: '0099-12-31', end: '0400-02-29' },
+      price: { USD: '1.2', UAH: '0' },
+    })
+    assert.equal(result.order.productCount, index + 1)
+    assert.equal(result.product.type, type)
+    assert.equal(result.product.isNew, 0)
+    assert.equal(result.product.serialNumber, 0)
+    assert.deepEqual(result.product.guarantee, {
+      start: '0099-12-31',
+      end: '0400-02-29',
+    })
+    assert.deepEqual(result.order.totals, {
+      USD: moneyValue(String((index + 1) * 120)),
+      UAH: '0.00',
+    })
+  }
+  await resetDemo(db)
+  assert.deepEqual(
+    { orders: await readOrders(db), products: await readProducts(db) },
+    original,
+  )
 
   // Product reads share the full list DTO; IDs remain canonical PostgreSQL ints.
   for (const product of original.products)
@@ -438,11 +698,15 @@ try {
     original,
   )
   console.log(
-    'Database checks passed (isolated schema; migration, seed, concurrent creation/UTC dates/monotonic IDs/reset/rollback, exact totals, constraints, individual deletion/empty parent, parent-first locks, cascade/reset races, rollback, concurrency, reconnect)',
+    'Database checks passed (isolated schema; migration/legacy IDs, seed, concurrent order/product creation, UTC dates/calendar warranties, strict inputs/exact bigint money, full snapshots, monotonic IDs/reset/rollback, parent-first locks, product/order deletion/reset races, empty inventory types, reconnect)',
   )
-} catch {
+} catch (error) {
+  const location =
+    error instanceof Error
+      ? error.stack?.match(/check-database\.mjs:\d+:\d+/)?.[0]
+      : null
   console.error(
-    'Stage 2 database checks failed (details suppressed to protect connection data)',
+    `Database checks failed${location ? ` near ${location}` : ''} (details suppressed to protect connection data)`,
   )
   process.exitCode = 1
 } finally {

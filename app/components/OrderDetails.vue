@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue'
 import { placeholderPhoto } from '../../shared/product-photo.mjs'
-import type { OrderDetailState } from '~/inventory/order-detail'
+import type { OrderDetail, OrderDetailState } from '~/inventory/order-detail'
 import { useAppI18n } from '~/composables/useAppI18n'
 import OrderDates from './OrderDates.vue'
 import ProductCondition from './ProductCondition.vue'
@@ -12,10 +12,12 @@ const props = defineProps<{
   title: string
   panelId: string
   disabled?: boolean
+  creationDisabled?: boolean
 }>()
 const emit = defineEmits<{
   close: []
   retry: []
+  create: [order: OrderDetail, event: MouseEvent]
   removeProduct: [product: InventoryProduct, event: MouseEvent]
 }>()
 const { message } = useAppI18n()
@@ -23,9 +25,10 @@ const panel = useTemplateRef('panel')
 const heading = useTemplateRef('heading')
 const retry = useTemplateRef('retry')
 watch(
-  () => props.state.status,
+  () => [props.state.status, props.state.refreshFailed],
   () => {
-    // Retry disappears on both explicit retry and background revalidation.
+    // Preserve reads can remove the creation warning while status stays ready.
+    // Repair focus before either Retry branch disappears.
     if (retry.value && retry.value === document.activeElement)
       heading.value?.focus()
   },
@@ -73,6 +76,35 @@ defineExpose({
       </button>
     </div>
     <template v-else-if="state.order">
+      <div class="px-4 pb-3">
+        <button
+          type="button"
+          class="btn btn-outline-success"
+          :disabled="disabled || creationDisabled"
+          data-testid="add-product"
+          @click="(event) => state.order && emit('create', state.order, event)"
+        >
+          <span aria-hidden="true">+ </span>{{ message('ADD_PRODUCT') }}
+        </button>
+      </div>
+      <div
+        v-if="state.refreshFailed"
+        class="alert alert-warning mx-4"
+        data-testid="product-create-detail-warning"
+      >
+        <p role="alert">
+          {{ message('PRODUCT_CREATE_DETAIL_REFRESH_FAILED') }}
+        </p>
+        <button
+          ref="retry"
+          type="button"
+          class="btn btn-outline-secondary"
+          :disabled="disabled"
+          @click="emit('retry')"
+        >
+          {{ message('RETRY_INVENTORY') }}
+        </button>
+      </div>
       <div class="detail-summary px-4 pb-3">
         <span
           >{{ message('PRODUCT_COUNT_LABEL') }}:

@@ -134,7 +134,14 @@ export async function checkProducts({
         await expect(first).toContainText(all[0].orderTitle)
         for (const price of all[0].price)
           await expect(first).toContainText(`${price.value} ${price.symbol}`)
-        await expect(tab.locator('thead th[scope="col"]')).toHaveCount(6)
+        await expect(tab.locator('thead th[scope="col"]')).toHaveCount(7)
+        await expect(tab.locator('thead th').nth(2)).toHaveText('Состояние')
+        await expect(first.getByTestId('product-condition-cell')).toHaveText(
+          all[0].isNew === 1 ? 'Новый' : 'Б/У',
+        )
+        await expect(
+          first.locator('th [data-testid="product-condition"]'),
+        ).toHaveCount(0)
         await expect(tab.locator('tbody th[scope="row"]')).toHaveCount(
           all.length,
         )
@@ -147,13 +154,14 @@ export async function checkProducts({
       'Products all-language labels and west-of-UTC warranty dates, keyboard scrolling',
       async () => {
         const titles = await tab.getByTestId('product-title').allTextContents()
-        for (const [locale, label] of [
-          ['ru', 'Название продукта'],
-          ['en', 'Product title'],
-          ['uk', 'Назва продукту'],
+        for (const [locale, label, condition] of [
+          ['ru', 'Название продукта', 'Состояние'],
+          ['en', 'Product title', 'Condition'],
+          ['uk', 'Назва продукту', 'Стан'],
         ]) {
           await tab.getByTestId('locale-select').selectOption(locale)
           await expect(tab.locator('thead th').first()).toHaveText(label)
+          await expect(tab.locator('thead th').nth(2)).toHaveText(condition)
           assert.deepEqual(
             await tab.getByTestId('product-title').allTextContents(),
             titles,

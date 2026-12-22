@@ -11,6 +11,7 @@ export interface OrderDetailState {
   id: number | null
   status: 'idle' | 'pending' | 'ready' | 'error'
   order: OrderDetail | null
+  refreshFailed?: boolean
 }
 export const createOrderDetailState = (): OrderDetailState => ({
   id: null,
@@ -69,6 +70,7 @@ export function createOrderDetailController(options: {
   let selected: number | null = options.initial?.id ?? null
   let lastReady: OrderDetail | null = options.initial?.order ?? null
   let disposed = false
+  let acknowledged = false
   function cancel() {
     revision++
     active?.abort()
@@ -78,15 +80,34 @@ export function createOrderDetailController(options: {
     cancel()
     selected = null
     lastReady = null
+    acknowledged = false
     options.replace(createOrderDetailState())
   }
   return {
     clear,
     invalidate: cancel,
+    accept(order: OrderDetail) {
+      if (disposed || !options.authenticated()) return
+      cancel()
+      selected = order.id
+      lastReady = parseOrderDetail({ order }, order.id)
+      acknowledged = true
+      options.replace({ id: selected, status: 'ready', order: lastReady })
+    },
     // Blocking reads/reset discard details but retain selection intent.
     pause(unavailable = false) {
       cancel()
+      if (unavailable && acknowledged && lastReady) {
+        options.replace({
+          id: selected,
+          status: 'ready',
+          order: lastReady,
+          refreshFailed: true,
+        })
+        return
+      }
       lastReady = null
+      acknowledged = false
       options.replace({
         id: selected,
         status: unavailable && selected !== null ? 'error' : 'idle',
@@ -97,7 +118,10 @@ export function createOrderDetailController(options: {
       if (disposed) return
       const retained = settings.preserve && selected === id ? lastReady : null
       cancel()
-      if (selected !== id) lastReady = null
+      if (selected !== id) {
+        lastReady = null
+        acknowledged = false
+      }
       if (!options.authenticated()) {
         clear()
         return
@@ -124,11 +148,19 @@ export function createOrderDetailController(options: {
           if (response.status !== 200) throw new Error('Detail unavailable')
           const order = parseOrderDetail(response.body, id)
           lastReady = order
+          acknowledged = false
           options.replace({ id, status: 'ready', order })
         }
       } catch {
         if (disposed || version !== revision || !options.authenticated()) return
-        options.replace({ id, status: 'error', order: null })
+        if (retained && acknowledged)
+          options.replace({
+            id,
+            status: 'ready',
+            order: retained,
+            refreshFailed: true,
+          })
+        else options.replace({ id, status: 'error', order: null })
       } finally {
         if (active === request) active = undefined
       }

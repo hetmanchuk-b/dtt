@@ -126,6 +126,36 @@ describe('order detail snapshot', () => {
   })
 })
 describe('order detail request lifecycle', () => {
+  it('accepts an authoritative creation snapshot, rejects stale reads and retains it until a successful new read', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    const send = vi
+      .fn()
+      .mockReturnValueOnce(held.promise)
+      .mockResolvedValueOnce({ status: 503, body: {} })
+      .mockResolvedValue({ status: 200, body })
+    const h = setup(send)
+    const oldRead = h.controller.load(1)
+    const order = parseOrderDetail(body, 1)
+    h.controller.accept(order)
+    order.products[0]!.title = 'Mutated outside'
+    held.resolve({
+      status: 200,
+      body: { order: { ...summary, productCount: 0, products: [] } },
+    })
+    await oldRead
+    expect(h.state().order?.products[0]!.title).toBe('Product')
+    h.controller.pause(true)
+    expect(h.state().status).toBe('ready')
+    expect(h.state().refreshFailed).toBe(true)
+    await h.controller.load(1, { preserve: true })
+    expect(h.state().order?.products).toHaveLength(1)
+    expect(h.state().refreshFailed).toBe(true)
+    await h.controller.load(1, { preserve: true })
+    expect(h.state().refreshFailed).toBeUndefined()
+    h.controller.pause(true)
+    expect(h.state().status).toBe('error')
+    expect(h.state().order).toBeNull()
+  })
   it('keeps a ready selected detail during background revalidation but never after clear/reset', async () => {
     const held = deferred<{ status: number; body: unknown }>()
     let calls = 0

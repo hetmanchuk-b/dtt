@@ -1,5 +1,53 @@
 import { transaction } from './client.mjs'
 import { parseOrderCreation } from '../../shared/order-creation.mjs'
+import { parseProductCreation } from '../../shared/product-creation.mjs'
+import { placeholderPhoto } from '../../shared/product-photo.mjs'
+
+/** Parent-first locking matches product deletion and reset. All response reads
+ * use this transaction, not readOrder's separate read-only transaction.
+ * @param {import('pg').Pool} database
+ * @param {number} orderId
+ * @param {unknown} body
+ */
+export async function createProduct(database, orderId, body) {
+  if (!Number.isSafeInteger(orderId) || orderId <= 0 || orderId > 2147483647)
+    throw new Error('Invalid order id')
+  const input = parseProductCreation(body)
+  if (!input) throw new Error('Invalid product creation')
+  return transaction(database, async (client) => {
+    await client.query('LOCK TABLE orders IN ROW EXCLUSIVE MODE')
+    const parent = await client.query(
+      'SELECT id FROM orders WHERE id = $1 FOR UPDATE',
+      [orderId],
+    )
+    if (!parent.rowCount) return null
+    const { rows } = await client.query(
+      `INSERT INTO products (
+        serial_number, is_new, photo, title, type, specification,
+        guarantee_start, guarantee_end, usd_minor, uah_minor,
+        default_currency, order_id, date
+      ) VALUES ($1, $2, $3, $4, $5, '', $6, $7, $8, $9, 'USD', $10, now())
+      RETURNING id`,
+      [
+        input.serialNumber,
+        Boolean(input.isNew),
+        placeholderPhoto,
+        input.title,
+        input.type,
+        input.guarantee.start,
+        input.guarantee.end,
+        input.minor.USD,
+        input.minor.UAH,
+        orderId,
+      ],
+    )
+    const [summary] = await readOrders(client, orderId)
+    const products = await readProducts(client, { order: orderId })
+    const product = products.find((item) => item.id === rows[0].id)
+    if (!product) throw new Error('Created product missing')
+    return { product, order: { ...summary, products } }
+  })
+}
 
 /** Insert and read the empty summary before any other mutation can see the row.
  * @param {import('pg').Pool} database

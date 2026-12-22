@@ -69,6 +69,9 @@ export async function checkOrderCreation({
   async function cancel(tab) {
     await tab.getByTestId('cancel-order-create').click()
     await expect(dialog(tab)).not.toBeVisible()
+    // Native close hides the element before its queued close event clears Vue
+    // state. Reopening sooner can still target the previous open intent.
+    await expect(dialog(tab).locator('form')).toHaveCount(0)
   }
   async function fill(
     tab,
@@ -206,6 +209,8 @@ export async function checkOrderCreation({
         ]) {
           await tab.getByTestId('locale-select').selectOption(locale)
           await expect(add(tab)).toHaveAccessibleName(label)
+          // Native Tab cycling may visit browser chrome; direct Enter to this tab.
+          await tab.bringToFront()
           await add(tab).focus()
           await tab.keyboard.press('Enter')
           await expect(dialog(tab)).toBeVisible()
@@ -263,6 +268,7 @@ export async function checkOrderCreation({
           }
           await tab.keyboard.press('Escape')
           await expect(dialog(tab)).not.toBeVisible()
+          await expect(dialog(tab).locator('form')).toHaveCount(0)
           await expect(add(tab)).toBeFocused()
           await open(tab)
           await expect(input(tab, 'title')).toHaveValue('')

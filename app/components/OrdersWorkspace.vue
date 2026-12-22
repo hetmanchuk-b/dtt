@@ -14,6 +14,7 @@ import {
   createOrderDetailController,
   createOrderDetailState,
   type InitialOrderSelection,
+  type OrderDetail,
 } from '~/inventory/order-detail'
 import {
   createOrderDeletionController,
@@ -28,6 +29,7 @@ import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
 import OrderDeleteDialog from './OrderDeleteDialog.vue'
 import ProductDeletion from './ProductDeletion.vue'
+import ProductCreation from './ProductCreation.vue'
 import OrderCreateDialog from './OrderCreateDialog.vue'
 import {
   createOrderCreationController,
@@ -59,6 +61,7 @@ const list = useTemplateRef('list')
 const panel = useTemplateRef('panel')
 const refreshRetry = useTemplateRef('refreshRetry')
 const productDeletion = useTemplateRef('productDeletion')
+const productAddition = useTemplateRef('productAddition')
 const panelId = `order-details-${useId()}`
 let alive = true
 let reconcileVersion = 0
@@ -91,7 +94,32 @@ function clear() {
   clearDetails()
   removal.clear()
   addition.clear()
+  productAddition.value?.clear()
   creationRefreshError.value = false
+}
+function productCreated(order: OrderDetail) {
+  $inventory.addOrder(order)
+  controller.accept(order)
+}
+function productParentMissing(id: number) {
+  notice.value = 'ORDER_REMOVED'
+  if (detail.value.id === id) {
+    clearDetails()
+    removeSelection(id)
+  }
+  $inventory.removeOrder(id)
+  void $inventory.load('orders', { preserve: true })
+  // The native dialog's invoker was removed together with the missing parent.
+  // Repair only this missing-target outcome, after the dialog has actually closed.
+  void nextTick(() => {
+    if (
+      alive &&
+      !leaving.value &&
+      detail.value.id === null &&
+      $store.state.session.status === 'authenticated'
+    )
+      heading.value?.focus()
+  })
 }
 async function close() {
   if (leaving.value) return
@@ -261,14 +289,14 @@ async function syncSelection(initial = false) {
 let mounted = false
 let stopCreationNavigation: (() => void) | undefined
 let stopCreationCompletion: (() => void) | undefined
-onBeforeRouteUpdate(() => addition.clear())
-watch(
-  () => [route.path, route.query, route.hash],
-  () => {
-    addition.clear()
-  },
-  { flush: 'sync' },
-)
+function revokeCreationIntent() {
+  addition.clear()
+  productAddition.value?.clear()
+}
+onBeforeRouteUpdate(revokeCreationIntent)
+watch(() => [route.path, route.query, route.hash], revokeCreationIntent, {
+  flush: 'sync',
+})
 watch(
   () => route.query.order,
   () => {
@@ -285,7 +313,7 @@ onMounted(() => {
     (to) => {
       destination = to
       creationNavigating.value = true
-      addition.clear()
+      revokeCreationIntent()
     },
     { global: true },
   )
@@ -461,6 +489,14 @@ defineExpose({ clear })
       @removed="(product) => controller.removeProduct(product.id)"
       @restore-focus="panel ? panel.focus() : heading?.focus()"
     />
+    <ProductCreation
+      ref="productAddition"
+      :order-id="detail.id"
+      :disabled="leaving || creationNavigating"
+      @created="productCreated"
+      @missing="productParentMissing"
+      @restore-focus="panel ? panel.focus() : heading?.focus()"
+    />
     <div
       class="orders-workspace"
       :class="{ 'has-selection': detail.id !== null }"
@@ -491,11 +527,17 @@ defineExpose({ clear })
         :disabled="leaving"
         :title="selectedTitle"
         :panel-id="panelId"
+        :creation-disabled="creationNavigating"
+        @create="(order, event) => productAddition?.open(order, event)"
         @remove-product="
           (product, event) => productDeletion?.open(product, event)
         "
         @close="close"
-        @retry="!leaving && detail.id !== null && controller.load(detail.id)"
+        @retry="
+          !leaving &&
+          detail.id !== null &&
+          controller.load(detail.id, { preserve: Boolean(detail.order) })
+        "
       />
     </div>
     <OrderCreateDialog
@@ -519,7 +561,7 @@ defineExpose({ clear })
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-block-end: 1.5rem;
+  margin-block-end: 0.5rem;
 }
 .add-order {
   flex-shrink: 0;

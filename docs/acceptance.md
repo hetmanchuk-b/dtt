@@ -1,10 +1,118 @@
 # Acceptance evidence
 
+## Pre-Stage-10 Task F product creation
+
+Status: Implemented/verified locally on `codex/product-creation`, based on clean
+updated main `40359e9` (Task E, PR #25). F is not published/merged or hosted-verified. Task C and Stage 10 remain
+separate, unstarted requests; remaining order F → C → Stage 10.
+
+### Implemented
+
+- Add product in opened-order details opens a native RU/EN/UK form in a fixed
+  parent. Required title, existing type, numeric serial, New/Used condition,
+  warranty start/end and independent USD/UAH prices. New defaults to 1; type,
+  serial, dates and prices start empty. Zero allowed, negatives/excess precision
+  rejected. No uploads, new types, reassignment or general editing.
+- Protected POST `/api/orders/:id/products` accepts only strict required fields/
+  nested keys. Trimmed title 1–255 UTF-16 units, integer serial 0–2147483647,
+  numeric condition 0/1, real calendar days years 0001–9999 with end >= start.
+  Decimal-string prices normalize exactly to cents, bounded by PostgreSQL bigint
+  minor units; USD/UAH are independent, with no Number/exchange-rate arithmetic.
+  Existing session/origin/header/no-store/safe-error contracts remain unchanged.
+- Migration 004 generates product IDs above existing/reserved baseline IDs 1–20.
+  Reset does not rewind the sequence or change baseline data. Parent-first table/
+  row locking serializes insert against child deletion, parent cascade and reset.
+  One transaction returns the created product and full authoritative order snapshot
+  including exact count/totals. Server owns standard placeholder/default metadata.
+- Acknowledged success invalidates earlier list/detail reads and publishes summary/
+  full contents immediately without changing the selected URL. Failed reads retain
+  acknowledged contents with explicit GET Retry until a fresh detail succeeds.
+  Missing parent is recoverable 404: remove stale selection/summary and refresh.
+  Other tabs/Products/Overview use normal navigation/wake, never domain sockets.
+- E's early global navigation guard now revokes both forms before session awaits;
+  pending navigation blocks reopening. Query/route/session/disposal invalidation
+  ignores old POST/check responses. Pending duplicate/Escape/Cancel guards, labelled
+  native required controls and stable warning/status focus preserve keyboard use.
+- Lost/malformed/unexpected/all 5xx outcomes remain uncertain. Checks invalidate
+  pre-check reads and send GET only, cannot infer completion/identity, and never
+  unlock creation. A separate close/reopen is required; no automatic POST retry.
+- Low warranty years render through explicit ISO UTC rather than Date.UTC's 1900
+  remapping. Fixed two observed focus defects: preserve reads removing a ready
+  detail warning Retry, and missing-parent 404 removing the dialog invoker. No
+  chart C investigation. Decision: [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md#pre-stage-10-task-f--product-creation-in-a-fixed-order).
+
+### Checks actually run
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**534 tests /
+  49 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
+  remains.
+- Parent independently reran complete isolated DB/API suites successfully: legacy
+  migration, strict field/type/body/auth/origin/calendar/Unicode/price bounds,
+  concurrent unique IDs, full snapshots/exact bigint prices, zero and low warranty
+  years, unchanged unrelated data, monotonic IDs after reset/reconnect, rollback,
+  parent-first create/delete/cascade/reset races and empty-inventory type choices.
+  Existing order/deletion/session/socket/API checks also passed.
+- Independent review found a P2 Retry-focus defect; fixed and covered in workspace
+  unit tests, with follow-up reviewer approval. Parent reproduced a missing-parent
+  focus loss locally via non-mutating mocked 404 and added repair/regression.
+  Browser helper asserts keyboard focus for both cases and the full runtime gate
+  passed. No remaining concrete production review findings.
+- Full isolated production Chromium session suite passed, including required/
+  invalid fields, New/Used/defaults/empty dates and prices, numeric serial zero,
+  exact independent fractional/zero/maximum prices, low warranty years, existing
+  and newly created empty parents, unchanged unrelated data, fixed URL/ownership,
+  Products filter/condition and Overview counts through navigation/wake, and
+  second-tab refresh. Keyboard/Cancel/RU/EN/UK/narrow sizing, duplicate/pending
+  Escape, genuine stale-parent 404, success with list/detail read failures and
+  GET-only Retry, uncertain 503/lost/malformed full refs, and delayed POST/check
+  responses across query/navigation/session/logout were verified. Existing
+  E/order/product deletion/reset/SSR/socket/preferences checks also passed under
+  strict diagnostics.
+- Early browser attempts needed deterministic waits for the old E dialog's close
+  event to clear its form, native keyboard focus, a disabled blank select, and
+  warning-free invalid-date fault injection. These were scoped harness fixes,
+  not skipped scenarios; the passing full run used a frozen final host build.
+- Rebuilt/recreated local Docker app and explicitly applied migration 004 without
+  reset or volume deletion. Fresh local SSR/socket/secrets/health checks passed.
+  Parent inspected local desktop/narrow form top/footer screenshots without
+  submitting creation; safe Cancel and logout completed. Rebuilt/rechecked the
+  final focus-fix Docker image, migration rerun was a no-op, and mocked-404 heading
+  focus passed without inventory mutation. Also inspected isolated desktop/narrow
+  UK long-field top/footer captures. Artifacts remain temporary, not committed.
+- All destructive tests use random disposable schemas on hostname-validated
+  loopback PostgreSQL. `.env` URL stays in process memory; no public mutations.
+  Eleven CRLF-only checkout artifacts were verified against Prettier and normalized
+  without unrelated tracked content changes. Modern Web Guidance informed native
+  form/dialog/focus/validation/scrolling. No Firefox/WebKit/assistive-tech claim.
+
+### Same-branch presentation follow-up
+
+- User-authored refinements committed separately as `2ba3c15`: Orders heading gap
+  reduced to 0.5rem, serial hints shortened, visible price hints removed. These
+  choices are retained; removed dangling price aria-describedby references and
+  tested the remaining serial hint without restoring removed copy.
+- Products exposes New/Used in a dedicated semantic Condition column (RU/EN/UK),
+  no longer inside the row-header/title. Kept existing domain data, filter, order
+  links, seven native column headers and named keyboard-scrollable table region.
+  Increased table minimum width only to accommodate the extra column; no cards/
+  mobile redesign or condition editing. Modern Web Guidance informed semantics.
+- Lint/format/typecheck, all 534 tests, build and diff checks passed. Extended unit/
+  production browser assertions for localized column/cells, no duplicate title
+  badges, removed price-hint references and the user-selected 8px Orders gap.
+  Full isolated production Chromium session suite passed, including F/E and
+  deletion/reset/navigation regressions. Desktop/narrow table screenshots inspected.
+- Local Docker rebuilt without reset/volume deletion; health, SSR and secrets
+  checks passed. No new public demo mutation/deployment or other-browser claim.
+
+Next: user checks the local same-branch result; publication/merge needs separate
+F authorization. C and Stage 10 need separate bounded requests.
+
 ## Pre-Stage-10 Task E order creation
 
 Status: Implemented/verified locally on `codex/order-creation`, based on clean
-updated main `dbdd503` (Task D, PR #24). E is not published/merged or hosted-verified. F/C and Stage 10 have not started. User's
-remaining order is E → F → C → Stage 10.
+updated main `dbdd503` (Task D, PR #24), then merged as `40359e9` (PR #25).
+No independent hosted E verification. Checks below are historical E evidence;
+current Task F evidence is recorded above.
 
 ### Implemented
 
@@ -78,8 +186,8 @@ remaining order is E → F → C → Stage 10.
   deletion. Seventeen verified CRLF-only checkout artifacts were normalized without
   unrelated tracked content changes.
 
-Next: request separate E publication/merge authorization. F/C/Stage 10 need separate
-bounded requests.
+E was published/merged with user authorization in PR #25. The separately
+requested F follows it; C and Stage 10 remain separate bounded requests.
 
 ## Pre-Stage-10 Task D individual product deletion
 

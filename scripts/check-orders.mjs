@@ -63,7 +63,7 @@ export async function checkOrders({
           await tab
             .locator('.orders-heading')
             .evaluate((element) => getComputedStyle(element).marginBlockEnd),
-          '24px',
+          '8px',
         )
         const closedShot = join(tmpdir(), 'inventory-orders-closed.png')
         await tab.screenshot({ path: closedShot, fullPage: true })
@@ -155,7 +155,7 @@ export async function checkOrders({
           await tab
             .locator('.orders-heading')
             .evaluate((element) => getComputedStyle(element).marginBlockEnd),
-          '24px',
+          '8px',
         )
         const narrowShot = join(tmpdir(), 'inventory-orders-narrow.png')
         await tab.screenshot({ path: narrowShot, fullPage: true })
