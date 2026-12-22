@@ -21,8 +21,8 @@ All POST/DELETE requests, including login and logout, require:
 - `X-Inventory-Request: 1`.
 - A session cookie except login; logout is idempotent for missing/invalid cookies.
 
-Login/reset also require `Content-Type: application/json` and a JSON object, at
-most 4096 bytes. Cross-site requests are rejected; no permissive CORS is enabled.
+Login/reset/order creation also require `Content-Type: application/json` and a JSON
+object. Login/reset allow at most 4096 bytes; order creation allows 16384 bytes. Cross-site requests are rejected; no permissive CORS is enabled.
 All API responses below use `Cache-Control: private, no-store`. Health is the
 exception: public, lightweight, with no database access or socket connection.
 
@@ -34,6 +34,7 @@ exception: public, lightweight, with no database access or socket connection.
 | GET    | /api/auth/session | `{ user, expiresAt }`                                                                 |
 | POST   | /api/auth/logout  | No body required → `{ "loggedOut": true }`                                            |
 | GET    | /api/orders       | `{ orders: [...] }`                                                                   |
+| POST   | /api/orders       | `{ title, description?, date: "YYYY-MM-DD" }` → 201 `{ order: { ...summary } }`       |
 | GET    | /api/orders/:id   | `{ order: { ...summary, products: [...] } }`                                          |
 | DELETE | /api/orders/:id   | `{ "deleted": true }`; also deletes all owned products atomically                     |
 | GET    | /api/products     | `{ products: [...], types: [...], countsByType: [{ type, count }] }`                  |
@@ -98,6 +99,28 @@ sends only GET: absence confirms removal, presence cannot prove the original
 DELETE has finished. Keep the destructive action disabled and require closing/
 reopening for a separate new confirmation. Never automatically repeat DELETE.
 
+### Order creation (Task E)
+
+The body accepts only `title`, optional `description` and `date`; query keys and
+client-assigned IDs/products are rejected. Trimmed title is required (1–255 UTF-16
+code units); description defaults to an empty string (maximum 2000). NUL/unpaired
+surrogates are invalid. Date is an existing calendar day, exactly `YYYY-MM-DD`,
+years 0001–9999, stored at UTC midnight without shifting the selected day.
+
+Migration 003 adds sequence-generated IDs above the reserved baseline range and
+existing IDs. Reset never rewinds the sequence. Creation inserts and reads the
+empty summary transactionally: zero products and `"0.00"` for each independent
+currency. Existing reset locking serializes insertion against baseline restore.
+
+The plus action opens a native localized form with the browser's current local
+calendar day. Confirmed success cancels old reads, adds the returned summary and
+opens `/orders?order=<id>`, preserving unrelated query/hash. Read failure retains
+the known created order and offers GET Retry. Other tabs refresh on navigation/
+wake. Lost/malformed/unexpected/5xx results are uncertain: checking performs a
+fresh GET only, leaves Create disabled, and cannot establish the earlier POST's
+outcome. Close/reopen is required for a separate attempt; creation is not an
+idempotent endpoint and is never automatically retried.
+
 ## Errors
 
 Responses use the correct HTTP status and a stable code, without internal details:
@@ -112,7 +135,7 @@ Responses use the correct HTTP status and a stable code, without internal detail
 
 | HTTP | Code                        | Meaning                                                      |
 | ---- | --------------------------- | ------------------------------------------------------------ |
-| 400  | INVALID_BODY                | Invalid JSON/object/credential input                         |
+| 400  | INVALID_BODY                | Invalid JSON/object/credential/order-creation input          |
 | 400  | INVALID_ORDER_ID            | Invalid order identifier                                     |
 | 400  | INVALID_PRODUCT_ID          | Invalid product identifier                                   |
 | 400  | INVALID_QUERY               | Unsupported orders-list query                                |
@@ -124,7 +147,7 @@ Responses use the correct HTTP status and a stable code, without internal detail
 | 404  | ORDER_NOT_FOUND             | Order missing or already deleted                             |
 | 404  | PRODUCT_NOT_FOUND           | Product missing, already deleted or removed with its parent  |
 | 409  | LOGIN_SESSION_CHANGED       | Existing session was rotated/revoked by a concurrent request |
-| 413  | BODY_TOO_LARGE              | JSON body exceeds 4096 bytes                                 |
+| 413  | BODY_TOO_LARGE              | JSON exceeds endpoint byte limit (4096 or 16384)             |
 | 415  | JSON_REQUIRED               | Expected application/json                                    |
 | 429  | LOGIN_RATE_LIMITED          | Demo-wide login limit; Retry-After: 60                       |
 | 503  | SERVICE_UNAVAILABLE         | Database/internal failure, details hidden                    |

@@ -1,11 +1,92 @@
 # Acceptance evidence
 
+## Pre-Stage-10 Task E order creation
+
+Status: Implemented/verified locally on `codex/order-creation`, based on clean
+updated main `dbdd503` (Task D, PR #24). E is not published/merged or hosted-verified. F/C and Stage 10 have not started. User's
+remaining order is E → F → C → Stage 10.
+
+### Implemented
+
+- Plus beside Orders opens a RU/EN/UK native modal with required title, optional
+  description and a required calendar date defaulting to the browser's local day.
+  Manual calendar selection maps to UTC midnight unchanged, without a time picker.
+- Protected POST `/api/orders` accepts only `{ title, description?, date }`.
+  Trimmed title is 1–255 UTF-16 units, description up to 2000; reject wrong types,
+  NUL/unpaired surrogates, unknown body/query keys and nonexistent/out-of-range
+  days. Dates support leap years and years 0001–9999. Existing cookie/session,
+  origin/header, bounded JSON, no-store and safe-error contracts are preserved.
+- Migration 003 supplies generated order IDs above existing/reserved baseline IDs.
+  Reset does not rewind the sequence. Transactional insert/read returns 201 with
+  the empty summary: zero products, exact independent zero USD/UAH totals. Existing
+  table locking serializes creation against reset; baseline data is unchanged.
+- Acknowledged success cancels pre-mutation reads, adds the returned summary and
+  opens B's selected-order query URL, preserving unrelated query/hash. Follow-up
+  read failure retains the known row and offers GET Retry. Other tabs/Overview
+  refresh through navigation/wake, not domain socket broadcasts.
+- Duplicate/pending dismissal guards, labelled native fields, validation feedback
+  and stable focus. An early global middleware revokes form intent before named
+  session middleware awaits; the plus remains disabled until matching navigation
+  completion. Query/route/session/disposal changes ignore old completions.
+- All lost/malformed/unexpected/5xx results stay uncertain. Checking invalidates
+  older list reads and sends GET only, cannot infer the new ID from matching data
+  and never unlocks Create. A separate close/reopen is required for another
+  attempt; no automatic POST retry or idempotency infrastructure is introduced.
+- Product creation/general editing and chart C are not part of E. Extended
+  [ADR 0007](adr/0007-client-mutations-and-inventory-reconciliation.md#pre-stage-10-task-e--order-creation),
+  API contract, scope, plan and README describe actual behavior only.
+
+### Checks actually run
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` (**374 tests /
+  45 files**), `pnpm build` and diff checks passed. Existing sourcemap deprecation
+  remains.
+- Parent independently ran full isolated database/API suites successfully:
+  migration upgrade from legacy IDs, concurrency/unique generated IDs, low-year/
+  leap-day UTC mapping, strict body/query/Unicode/byte-limit/auth/origin rejection,
+  empty exact summaries, monotonic IDs after reset/reconnect, rollback and existing
+  deletion/reset/session/socket regressions. Test schemas were cleaned up.
+- Full isolated production Chromium session suite passed. New E scenarios cover
+  keyboard/Cancel/required validation, RU/EN/UK, west-of-UTC local defaults and
+  narrow overflow, optional description, leap-day/0001/0099/9999 persistence,
+  independent zero totals/unchanged unrelated data, selected URL/history/reload/
+  shared-login return and other-tab wake/navigation. Pending Escape/Cancel/double
+  submission stay blocked. Failed post-success GET retains the created row and
+  selection, with GET-only Retry. 503/lost/malformed responses keep Create disabled
+  after read-only checking. Delayed POST/check responses across route/query/logout
+  and delayed session-validation navigation cannot reopen old intent.
+- Independent review found no concrete production defects. Fixed its browser DTO
+  assertion finding (missing existing `description`) and covered pending Escape/
+  post-success read failure gaps. Follow-up review accepted the early query-intent
+  guard/cleanup; parent inspected final scenarios and full-run evidence.
+  Earlier suite attempts exposed the old title-margin selector (now wrapper-owned),
+  assertions needing native focus/detail-recovery waits and one accidental rebuild
+  during the run. Final suite used a frozen host build and passed the full strict
+  browser diagnostics gate, including existing SSR/socket/reset/deletion checks.
+- Local `docker compose up --build -d app` and explicit migration 003 passed,
+  keeping the existing DB/container/volume and initialized data. Fresh local
+  Docker `pnpm test:ssr`, `pnpm test:socket`, `pnpm test:secrets` and
+  `pnpm test:health` passed. This is not hosted deployment or Stage 10 acceptance.
+- Parent inspected desktop 1440×960 and narrow 375×812 form screenshots from the
+  local production app, plus isolated-suite desktop/narrow (including long UK text)
+  artifacts. The local app capture did not submit creation; Cancel returned safely and
+  the temporary session logged out. Artifacts stay in the OS temp directory, not
+  committed. Modern Web Guidance informed native forms/dialog/focus/validation/
+  progressive scroll containment. No Firefox/WebKit/assistive-technology claim.
+- Destructive checks use random schemas on hostname-validated loopback PostgreSQL,
+  with `.env` URL passed only in process memory. No public demo mutations or volume
+  deletion. Seventeen verified CRLF-only checkout artifacts were normalized without
+  unrelated tracked content changes.
+
+Next: request separate E publication/merge authorization. F/C/Stage 10 need separate
+bounded requests.
+
 ## Pre-Stage-10 Task D individual product deletion
 
 Status: Implemented/verified locally on `codex/product-deletion`, based on main
-`79c33ee`. Not published/merged or hosted-verified. A/B are merged (PRs #22/#23).
-User explicitly ordered remaining work D → E → F → C → Stage 10; E/F/C and
-Stage 10 have not started. No chart-stutter investigation is claimed here.
+`79c33ee`, then merged as `dbdd503` (PR #24). No independent hosted D verification.
+Checks below are historical Task D evidence; current E evidence is recorded above.
+No chart-stutter investigation is claimed here.
 
 ### Implemented
 
@@ -69,7 +150,8 @@ Stage 10 have not started. No chart-stutter investigation is claimed here.
   `inventory-product-confirmation-narrow.png` screenshots. No screenshot files
   committed. No Firefox/WebKit, assistive-technology or public hosted D claim.
 
-Next: obtain Task D publication/merge authorization, then a separate Task E request.
+Task D is merged; the separately authorized Task E follows it. F/C and Stage 10
+remain separate requests.
 
 ## Pre-Stage-10 Task B related-order navigation
 

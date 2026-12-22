@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeRouteUpdate } from 'vue-router'
 import {
   computed,
   nextTick,
@@ -27,6 +28,12 @@ import OrderList from './OrderList.vue'
 import OrderDetails from './OrderDetails.vue'
 import OrderDeleteDialog from './OrderDeleteDialog.vue'
 import ProductDeletion from './ProductDeletion.vue'
+import OrderCreateDialog from './OrderCreateDialog.vue'
+import {
+  createOrderCreationController,
+  createOrderCreationState,
+} from '~/inventory/order-creation'
+import type { OrderSummary } from '~/inventory/state'
 
 const props = defineProps<{ initialSelection?: InitialOrderSelection }>()
 const route = useRoute()
@@ -38,6 +45,9 @@ const { inventory, leaving } = useInventoryView()
 const orders = computed(() => inventory.value.orders)
 const detail = ref(props.initialSelection?.state ?? createOrderDetailState())
 const deletion = ref(createOrderDeletionState())
+const creation = ref(createOrderCreationState())
+const creationRefreshError = ref(false)
+const creationNavigating = ref(false)
 const selectedTitle = ref('')
 const notice = ref<string | null>(
   props.initialSelection?.missing ? 'ORDER_REMOVED' : null,
@@ -80,6 +90,8 @@ function clear() {
   refreshError.value = false
   clearDetails()
   removal.clear()
+  addition.clear()
+  creationRefreshError.value = false
 }
 async function close() {
   if (leaving.value) return
@@ -122,6 +134,68 @@ async function reconcile() {
     refreshError.value = !success
   }
   return success
+}
+async function created(order: OrderSummary) {
+  notice.value = 'ORDER_CREATED'
+  creationRefreshError.value = false
+  // Publish the acknowledged outcome before query navigation; cancel old list GETs.
+  $inventory.addOrder(order)
+  const context = $session.contextVersion()
+  await select(order.id)
+  if (
+    !alive ||
+    leaving.value ||
+    context !== $session.contextVersion() ||
+    $store.state.session.status !== 'authenticated'
+  )
+    return
+  const success = await $inventory.load('orders', { preserve: true })
+  if (alive && !leaving.value && context === $session.contextVersion())
+    creationRefreshError.value = !success
+}
+const addition = createOrderCreationController({
+  authenticated: () =>
+    $store.state.session.status === 'authenticated' &&
+    !leaving.value &&
+    !creationNavigating.value,
+  context: () => $session.contextVersion(),
+  replace: (state) => {
+    if (alive) creation.value = state
+  },
+  unauthenticated: () => $session.unauthenticated(),
+  created: (order) => {
+    void created(order)
+  },
+  refresh: () => {
+    $inventory.invalidate()
+    return $inventory.load('orders', { preserve: true })
+  },
+  send: async (body, signal) => {
+    const response = await withSessionDeadline(signal, (signal) =>
+      request.raw<unknown>('/api/orders', {
+        method: 'POST',
+        body,
+        signal,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'X-Inventory-Request': '1' },
+        ignoreResponseError: true,
+        retry: 0,
+      }),
+    )
+    return { status: response.status, body: response._data }
+  },
+})
+function openCreate(event: MouseEvent) {
+  if (leaving.value || creationNavigating.value) return
+  ;(event.currentTarget as HTMLElement).focus()
+  notice.value = null
+  addition.open()
+}
+async function retryCreationRefresh() {
+  heading.value?.focus()
+  const success = await $inventory.load('orders', { preserve: true })
+  if (alive && !leaving.value) creationRefreshError.value = !success
 }
 const removal = createOrderDeletionController({
   authenticated: () => $store.state.session.status === 'authenticated',
@@ -185,6 +259,16 @@ async function syncSelection(initial = false) {
     panel.value?.focus()
 }
 let mounted = false
+let stopCreationNavigation: (() => void) | undefined
+let stopCreationCompletion: (() => void) | undefined
+onBeforeRouteUpdate(() => addition.clear())
+watch(
+  () => [route.path, route.query, route.hash],
+  () => {
+    addition.clear()
+  },
+  { flush: 'sync' },
+)
 watch(
   () => route.query.order,
   () => {
@@ -193,6 +277,23 @@ watch(
   { flush: 'sync' },
 )
 onMounted(() => {
+  // Global middleware runs before named session middleware awaits its refresh;
+  // beforeRouteUpdate alone runs too late to revoke a same-page POST intent.
+  let destination: object | undefined
+  stopCreationNavigation = addRouteMiddleware(
+    'order-creation-intent',
+    (to) => {
+      destination = to
+      creationNavigating.value = true
+      addition.clear()
+    },
+    { global: true },
+  )
+  stopCreationCompletion = router.afterEach((to) => {
+    if (to !== destination) return
+    destination = undefined
+    creationNavigating.value = false
+  })
   mounted = true
   void syncSelection(true)
 })
@@ -233,6 +334,7 @@ watch(
       refreshing.value = false
       controller.invalidate()
       removal.clear()
+      addition.clear()
     } else if (detail.value.id !== null && inventory.value.status === 'ready') {
       if (inventory.value.activity?.status === 'error') controller.pause(true)
       else if (!inventory.value.activity)
@@ -298,21 +400,46 @@ onBeforeUnmount(() => {
   restoreFocus = false
   reconcileVersion++
   stopInvalidation()
+  stopCreationNavigation?.()
+  stopCreationCompletion?.()
   controller.dispose()
   removal.dispose()
+  addition.dispose()
 })
 defineExpose({ clear })
 </script>
 
 <template>
   <section data-testid="protected-orders">
-    <h1 ref="heading" class="orders-title h3" tabindex="-1">
-      {{ message('ORDERS_TITLE') }}
-      <span
-        v-if="inventory.resource === 'orders' && inventory.status === 'ready'"
-        >/ {{ orders.length }}</span
+    <div class="orders-heading">
+      <button
+        type="button"
+        class="add-order btn btn-success"
+        :aria-label="message('ADD_ORDER')"
+        :disabled="leaving || creationNavigating"
+        data-testid="add-order"
+        @click="openCreate"
       >
-    </h1>
+        <span aria-hidden="true">+</span>
+      </button>
+      <h1 ref="heading" class="orders-title h3" tabindex="-1">
+        {{ message('ORDERS_TITLE') }}
+        <span
+          v-if="inventory.resource === 'orders' && inventory.status === 'ready'"
+          >/ {{ orders.length }}</span
+        >
+      </h1>
+    </div>
+    <div v-if="creationRefreshError" class="alert alert-warning">
+      <p role="alert">{{ message('ORDER_CREATE_REFRESH_FAILED') }}</p>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        @click="retryCreationRefresh"
+      >
+        {{ message('RETRY_INVENTORY') }}
+      </button>
+    </div>
     <p v-if="notice" class="alert alert-info" role="status">
       {{ message(notice) }}
     </p>
@@ -341,7 +468,7 @@ defineExpose({ clear })
       <InventoryContent
         resource="orders"
         :state="inventory"
-        :refresh-error-handled="refreshError"
+        :refresh-error-handled="refreshError || creationRefreshError"
       >
         <p v-if="orders.length === 0" role="status">
           {{ message('EMPTY_ORDERS') }}
@@ -371,6 +498,12 @@ defineExpose({ clear })
         @retry="!leaving && detail.id !== null && controller.load(detail.id)"
       />
     </div>
+    <OrderCreateDialog
+      :state="creation"
+      @cancel="addition.clear"
+      @submit="addition.submit"
+      @check="addition.check"
+    />
     <OrderDeleteDialog
       :state="deletion"
       @cancel="cancelDelete"
@@ -382,8 +515,23 @@ defineExpose({ clear })
 </template>
 
 <style scoped>
-.orders-title {
+.orders-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   margin-block-end: 1.5rem;
+}
+.add-order {
+  flex-shrink: 0;
+  border-radius: 50%;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.orders-title {
+  margin: 0;
   font-weight: 700;
   color: #34454e;
 }

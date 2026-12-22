@@ -230,6 +230,27 @@ export function createInventoryController(options: {
         return
       options.replace(next)
     },
+    addOrder(order: OrderSummary) {
+      if (disposed || !options.authenticated()) return
+      const current = options.state()
+      const base =
+        current.status === 'ready'
+          ? current
+          : lastReady?.resource === current.resource
+            ? lastReady
+            : current
+      cancel()
+      const next = inventorySnapshot(base)
+      delete next.activity
+      next.orders = [
+        ...next.orders.filter((item) => item.id !== order.id),
+        { ...order, totals: { ...order.totals } },
+      ].sort((a, b) => a.id - b.id)
+      next.resource = 'orders'
+      next.status = 'ready'
+      lastReady = inventorySnapshot(next)
+      options.replace(next)
+    },
     removeProduct(id: number, order?: OrderSummary) {
       if (disposed || !options.authenticated()) return
       const current = options.state()

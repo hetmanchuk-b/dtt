@@ -48,6 +48,38 @@ function setup(send: Parameters<typeof createInventoryController>[0]['send']) {
 }
 
 describe('inventory state and lifecycle', () => {
+  it('retains the acknowledged new order and cancels pre-creation GETs even if reconciliation fails', async () => {
+    const held = deferred<{ status: number; body: unknown }>()
+    const send = vi
+      .fn()
+      .mockReturnValueOnce(held.promise)
+      .mockResolvedValue({ status: 503, body: {} })
+    const h = setup(send)
+    h.store.commit(
+      'replaceInventory',
+      parseInventory('orders', { orders: [order] }),
+    )
+    const oldRead = h.controller.load('orders', { preserve: true })
+    const created = {
+      ...order,
+      id: 99,
+      title: 'Created',
+      totals: { USD: '0.00', UAH: '0.00' },
+    }
+    h.controller.addOrder(created)
+    held.resolve({ status: 200, body: { orders: [order] } })
+    await oldRead
+    expect(h.store.state.inventory.orders.map((item) => item.id)).toEqual([
+      1, 99,
+    ])
+    expect(await h.controller.load('orders', { preserve: true })).toBe(false)
+    expect(h.store.state.inventory.orders[1]).toEqual(created)
+    expect(h.store.state.inventory.activity?.status).toBe('error')
+    created.totals.USD = '100.00'
+    expect(h.store.state.inventory.orders[1]!.totals.USD).toBe('0.00')
+    h.controller.clear()
+    expect(h.store.state.inventory.orders).toEqual([])
+  })
   it('keeps the parent and unrelated data, applies authoritative totals, and rejects stale pre-product-deletion reads', async () => {
     const held = deferred<{ status: number; body: unknown }>()
     const h = setup(() => held.promise)

@@ -61,6 +61,12 @@ function setup(
       ),
     }),
   )
+  const addOrder = vi.fn((order: typeof first) =>
+    store.commit('replaceInventory', {
+      ...store.state.inventory,
+      orders: [...store.state.inventory.orders, order],
+    }),
+  )
   const unauthenticated = vi.fn(() => {
     store.commit('clearProtectedState', null)
     invalidated.forEach((callback) => callback())
@@ -76,13 +82,21 @@ function setup(
     route.query = to.query
     await nextTick()
   })
-  const router = { push: navigate, replace: navigate }
+  let completeNavigation: ((to: object) => void) | undefined
+  const router = {
+    push: navigate,
+    replace: navigate,
+    afterEach: (callback: (to: object) => void) => {
+      completeNavigation = callback
+      return vi.fn()
+    },
+  }
   vi.stubGlobal('useRoute', () => route)
   vi.stubGlobal('useRouter', () => router)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useNuxtApp', () => ({
     $store: store,
-    $inventory: { load, removeOrder },
+    $inventory: { load, removeOrder, addOrder },
     $session: {
       unauthenticated,
       contextVersion: () => 0,
@@ -93,6 +107,16 @@ function setup(
     },
   }))
   vi.stubGlobal('useRequestFetch', () => ({ raw }))
+  const revokeNavigation = vi.fn()
+  let navigationIntent!: (to: object) => void
+  const destination = {}
+  vi.stubGlobal(
+    'addRouteMiddleware',
+    (_name: string, callback: (to: object) => void) => {
+      navigationIntent = callback
+      return revokeNavigation
+    },
+  )
   const wrapper = mount(OrdersWorkspace, {
     attachTo: document.body,
     props: { initialSelection },
@@ -106,11 +130,85 @@ function setup(
     raw,
     load,
     removeOrder,
+    addOrder,
     unauthenticated,
     invalidated,
+    navigationIntent: () => navigationIntent(destination),
+    completeNavigation: () => completeNavigation?.(destination),
+    revokeNavigation,
   }
 }
 describe('Orders workspace', () => {
+  it('creates once, retains a known empty order on read failure and opens its query preserving other intent', async () => {
+    const h = setup({ keep: 'yes' })
+    h.route.hash = '#content'
+    await flushPromises()
+    const created = { ...first, id: 42, title: 'Created' }
+    h.raw.mockResolvedValueOnce({
+      status: 201,
+      _data: { order: created },
+    } as never)
+    h.load.mockResolvedValue(false)
+    await h.wrapper.get('[data-testid="add-order"]').trigger('click')
+    const dialog = h.wrapper.get('[data-testid="order-create-dialog"]')
+    await dialog.get('[name="title"]').setValue('Created')
+    await dialog.get('[name="date"]').setValue('2024-02-29')
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(h.addOrder).toHaveBeenCalledExactlyOnceWith(created)
+    expect(h.router.push).toHaveBeenCalledWith({
+      path: '/orders',
+      query: { keep: 'yes', order: '42' },
+      hash: '#content',
+    })
+    expect(h.store.state.inventory.orders).toContainEqual(created)
+    expect(h.wrapper.text()).toContain(
+      'Приход создан, но обновить список не удалось.',
+    )
+    expect(h.load).toHaveBeenCalledWith('orders', { preserve: true })
+    const warning = h.wrapper.get('.alert-warning')
+    h.load.mockResolvedValue(true)
+    await warning.get('button').trigger('click')
+    await flushPromises()
+    expect(h.wrapper.find('.alert-warning').exists()).toBe(false)
+    expect(document.activeElement).toBe(h.wrapper.get('.orders-title').element)
+  })
+  it('revokes pending creation after same-page query updates and session invalidation', async () => {
+    const h = setup()
+    await flushPromises()
+    let release!: (value: unknown) => void
+    h.raw.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = resolve
+      }) as never,
+    )
+    await h.wrapper.get('[data-testid="add-order"]').trigger('click')
+    let dialog = h.wrapper.get('[data-testid="order-create-dialog"]')
+    await dialog.get('[name="title"]').setValue('Created')
+    await dialog.get('[name="date"]').setValue('2024-02-29')
+    await dialog.get('form').trigger('submit')
+    // Intent must be revoked before an asynchronous session guard commits URL.
+    h.navigationIntent()
+    h.route.query = { keep: 'new' }
+    await nextTick()
+    release({
+      status: 201,
+      _data: { order: { ...first, id: 42, title: 'Created' } },
+    })
+    await flushPromises()
+    expect(h.addOrder).not.toHaveBeenCalled()
+    expect(h.route.query).toEqual({ keep: 'new' })
+    expect(
+      h.wrapper.get('[data-testid="add-order"]').attributes('disabled'),
+    ).toBeDefined()
+    h.completeNavigation()
+    await nextTick()
+    await h.wrapper.get('[data-testid="add-order"]').trigger('click')
+    h.unauthenticated()
+    await nextTick()
+    dialog = h.wrapper.get('[data-testid="order-create-dialog"]')
+    expect((dialog.element as HTMLDialogElement).open).toBe(false)
+  })
   it('opens initial query intent, switches and closes through URL without dropping other query or hash', async () => {
     const { wrapper, route, router, raw } = setup({ order: '1', keep: 'yes' })
     route.hash = '#details'

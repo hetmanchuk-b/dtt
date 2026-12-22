@@ -14,6 +14,29 @@ const ru = {
   REQUIRED_FIELD: 'Заполните это поле.',
   DEMO_ACCOUNT: 'Демонстрационный аккаунт',
   ORDERS_TITLE: 'Приходы',
+  ADD_ORDER: 'Добавить приход',
+  CREATE_ORDER: 'Создать приход',
+  ORDER_FORM_FIELDS: 'Данные нового прихода',
+  ORDER_TITLE_FIELD: 'Название (обязательно)',
+  ORDER_DESCRIPTION_FIELD: 'Описание (необязательно)',
+  ORDER_DATE_FIELD: 'Дата (обязательно)',
+  INVALID_ORDER_INPUT:
+    'Укажите название до 255 символов, описание до 2000 символов и корректную дату.',
+  INVALID_ORDER_DATE:
+    'Выберите существующий календарный день с 0001 по 9999 год.',
+  CREATING_ORDER:
+    'Создание… Дождитесь результата; закрытие временно недоступно.',
+  ORDER_CREATED: 'Приход создан.',
+  ORDER_CREATE_UNCERTAIN:
+    'Результат создания неизвестен: сервер мог создать приход или ещё выполнять запрос. Не повторяйте создание автоматически; загрузите текущий список.',
+  ORDER_CREATE_CHECKING:
+    'Загрузка текущего списка… Результат создания остаётся неизвестным.',
+  ORDER_CREATE_CHECKED_UNKNOWN:
+    'Текущий список загружен. Прежний запрос ещё может завершиться; список не доказывает его результат. Для новой попытки закройте и снова откройте форму.',
+  ORDER_CREATE_CHECK_FAILED:
+    'Не удалось загрузить список. Результат создания неизвестен; повторите загрузку, не создание.',
+  ORDER_CREATE_REFRESH_FAILED:
+    'Приход создан, но обновить список не удалось. Подтверждённый приход сохранён; повторите загрузку, не создание.',
   SESSION_CONFIRMED: 'Сессия подтверждена сервером.',
   ORDERS_NEXT:
     'Список приходов и общий интерфейс будут добавлены на следующем шаге.',
@@ -172,6 +195,28 @@ const en: Record<keyof typeof ru, string> = {
   REQUIRED_FIELD: 'This field is required.',
   DEMO_ACCOUNT: 'Demo account',
   ORDERS_TITLE: 'Orders',
+  ADD_ORDER: 'Add order',
+  CREATE_ORDER: 'Create order',
+  ORDER_FORM_FIELDS: 'New order details',
+  ORDER_TITLE_FIELD: 'Title (required)',
+  ORDER_DESCRIPTION_FIELD: 'Description (optional)',
+  ORDER_DATE_FIELD: 'Date (required)',
+  INVALID_ORDER_INPUT:
+    'Enter a title up to 255 characters, a description up to 2000 characters and a valid date.',
+  INVALID_ORDER_DATE: 'Choose an existing calendar day from year 0001 to 9999.',
+  CREATING_ORDER:
+    'Creating… Wait for the result; closing is temporarily disabled.',
+  ORDER_CREATED: 'Order created.',
+  ORDER_CREATE_UNCERTAIN:
+    'The creation outcome is unknown: the server may have created the order or may still be processing it. Do not automatically repeat creation; load the current list.',
+  ORDER_CREATE_CHECKING:
+    'Loading the current list… The creation outcome remains unknown.',
+  ORDER_CREATE_CHECKED_UNKNOWN:
+    'Current list loaded. The earlier request may still finish; the list does not prove its outcome. Close and reopen the form for a new attempt.',
+  ORDER_CREATE_CHECK_FAILED:
+    'Could not load the list. The creation outcome is unknown; retry loading, not creation.',
+  ORDER_CREATE_REFRESH_FAILED:
+    'Order created, but the list could not be refreshed. The confirmed order is retained; retry loading, not creation.',
   SESSION_CONFIRMED: 'Session confirmed by the server.',
   ORDERS_NEXT:
     'The order list and shared interface will be added in the next step.',
@@ -329,6 +374,28 @@ const uk: Record<keyof typeof ru, string> = {
   REQUIRED_FIELD: 'Заповніть це поле.',
   DEMO_ACCOUNT: 'Демонстраційний обліковий запис',
   ORDERS_TITLE: 'Надходження',
+  ADD_ORDER: 'Додати надходження',
+  CREATE_ORDER: 'Створити надходження',
+  ORDER_FORM_FIELDS: 'Дані нового надходження',
+  ORDER_TITLE_FIELD: 'Назва (обов’язково)',
+  ORDER_DESCRIPTION_FIELD: 'Опис (необов’язково)',
+  ORDER_DATE_FIELD: 'Дата (обов’язково)',
+  INVALID_ORDER_INPUT:
+    'Укажіть назву до 255 символів, опис до 2000 символів і коректну дату.',
+  INVALID_ORDER_DATE: 'Виберіть наявний календарний день з 0001 до 9999 року.',
+  CREATING_ORDER:
+    'Створення… Дочекайтеся результату; закриття тимчасово недоступне.',
+  ORDER_CREATED: 'Надходження створено.',
+  ORDER_CREATE_UNCERTAIN:
+    'Результат створення невідомий: сервер міг створити надходження або ще виконувати запит. Не повторюйте створення автоматично; завантажте поточний список.',
+  ORDER_CREATE_CHECKING:
+    'Завантаження поточного списку… Результат створення залишається невідомим.',
+  ORDER_CREATE_CHECKED_UNKNOWN:
+    'Поточний список завантажено. Попередній запит ще може завершитися; список не доводить його результат. Для нової спроби закрийте та знову відкрийте форму.',
+  ORDER_CREATE_CHECK_FAILED:
+    'Не вдалося завантажити список. Результат створення невідомий; повторіть завантаження, не створення.',
+  ORDER_CREATE_REFRESH_FAILED:
+    'Надходження створено, але оновити список не вдалося. Підтверджене надходження збережено; повторіть завантаження, не створення.',
   SESSION_CONFIRMED: 'Сесію підтверджено сервером.',
   ORDERS_NEXT:
     'Список надходжень і спільний інтерфейс буде додано на наступному кроці.',

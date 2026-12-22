@@ -220,8 +220,21 @@ within the agreed scope. These are not additional product features.
   Overview through existing mutation/navigation/wake rules, not socket broadcasts.
 - Treat stale missing products as recoverable. Uncertain mutation results offer
   read-only checking, never automatic deletion retries.
-- Task D is implemented/verified locally, not published/merged. The chart stutter
-  investigation (Task C) is explicitly deferred until after D/E/F.
+- Task D is verified and merged in PR #24. The chart stutter investigation (Task C)
+  is explicitly deferred until after D/E/F.
+
+## Order creation
+
+- A plus beside Orders opens a modal form: required title, optional description,
+  auto-generated ID and a required calendar date defaulting to the browser's
+  current local day. A selected day maps to UTC midnight unchanged, with no time
+  picker. Successful creation immediately opens the empty order using the existing
+  selected-order query URL, with zero products and independent zero totals.
+- Pending submission blocks duplicates. Uncertain results offer read-only current
+  data loading, not automatic creation retry; a failed refresh after acknowledged
+  success retains the known created row. No editing workflow is introduced.
+- Task E is implemented/verified locally; publication status is tracked in
+  [HANDOFF.md](../HANDOFF.md). Product creation remains separate Task F.
 
 ## Source ambiguities
 

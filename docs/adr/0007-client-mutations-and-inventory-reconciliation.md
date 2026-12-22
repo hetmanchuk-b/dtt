@@ -167,6 +167,33 @@ PostgreSQL remains authoritative and Socket.io remains outside domain refresh.
   No persistent tombstones/cache, schema migration, dependency or domain socket
   broadcast. Existing reset baseline and future order/product creation are unchanged.
 
+## Pre-Stage-10 Task E — Order creation
+
+- Add protected `POST /api/orders` with strict bounded title/description/calendar
+  day input. Map the selected day to UTC midnight, including years below 0100;
+  never infer the selected day from a browser timezone conversion. The native
+  form defaults to the browser's current local day only when opened.
+- Migration 003 gives orders a sequence default, initialized above existing IDs
+  and reserved baseline IDs 1–6. Baseline inserts remain explicit; reset never
+  rewinds the sequence, so old shared created-order URLs cannot select a later
+  created order after reset. Insert/read summary share a transaction and existing
+  table locks serialize insertion against reset. No baseline mutation or extra
+  domain socket event is introduced.
+- On acknowledged 201, cancel pre-mutation reads, add the returned empty summary
+  to the request-local inventory model, then open B's selected-order query and
+  refetch. Retain the acknowledged row on failed reads with a separate GET Retry.
+  Query updates, route leave, session invalidation and disposal revoke form intent
+  and ignore late responses. Navigation does not roll back an in-flight insert.
+- Creation is not idempotent. Block duplicate submission and all automatic POST
+  retries. All lost/malformed/unexpected/5xx results are uncertain. Checking
+  invalidates older list reads and fetches current orders only; it never guesses
+  the created row by a matching title/date, selects it or unlocks Create. Keep the
+  unknown warning after checking, requiring close/reopen for another attempt.
+- Modern Web Guidance informed native modality, semantic labelled required fields,
+  interaction/submit validation, stable pending focus and progressive scroll
+  containment without a new UI dependency. Other tabs retain navigation/wake
+  refresh; the active-tab-only socket contract remains unchanged.
+
 ## Consequences
 
 - Failed/uncertain mutations do not optimistically delete data, and late work
