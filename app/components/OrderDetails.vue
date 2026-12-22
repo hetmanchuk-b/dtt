@@ -202,6 +202,9 @@ defineExpose({
   flex-wrap: wrap;
   gap: 0.375rem 0.75rem;
 }
+.serial-number {
+  overflow-wrap: anywhere;
+}
 .serial-number,
 .product-type {
   font-size: 0.875rem;

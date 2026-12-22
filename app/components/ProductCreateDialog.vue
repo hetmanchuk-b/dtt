@@ -7,7 +7,12 @@ import {
   useTemplateRef,
   watch,
 } from 'vue'
-import { productTypes, productMoney } from '../../shared/product-creation.mjs'
+import {
+  productTypes,
+  productMoney,
+  productSerial,
+  productSerialMaxLength,
+} from '../../shared/product-creation.mjs'
 import { validCreationDay } from '~/inventory/order-creation'
 import type {
   ProductCreationInput,
@@ -97,10 +102,7 @@ function submit() {
   if (!fields.title.trim()) errors.title = 'REQUIRED_FIELD'
   if (!(productTypes as readonly string[]).includes(fields.type))
     errors.type = 'REQUIRED_FIELD'
-  if (
-    !/^\d+$/.test(fields.serialNumber) ||
-    Number(fields.serialNumber) > 2147483647
-  )
+  if (productSerial(fields.serialNumber) === null)
     errors.serialNumber = 'INVALID_PRODUCT_SERIAL'
   if (!validCreationDay(fields.guaranteeStart))
     errors.guaranteeStart = 'INVALID_PRODUCT_WARRANTY'
@@ -120,7 +122,7 @@ function submit() {
   emit('submit', {
     title: fields.title,
     type: fields.type,
-    serialNumber: Number(fields.serialNumber),
+    serialNumber: fields.serialNumber,
     isNew: Number(fields.isNew) as 0 | 1,
     guarantee: { start: fields.guaranteeStart, end: fields.guaranteeEnd },
     price: { USD: fields.USD, UAH: fields.UAH },
@@ -206,24 +208,21 @@ onBeforeUnmount(() => {
                 field === 'title'
                   ? 255
                   : field === 'serialNumber'
-                    ? 10
+                    ? productSerialMaxLength
                     : field === 'USD' || field === 'UAH'
                       ? 20
                       : undefined
               "
               :inputmode="
-                field === 'serialNumber'
-                  ? 'numeric'
-                  : field === 'USD' || field === 'UAH'
-                    ? 'decimal'
-                    : undefined
+                field === 'USD' || field === 'UAH' ? 'decimal' : undefined
               "
+              :autocorrect="field === 'serialNumber' ? 'off' : undefined"
+              :autocapitalize="field === 'serialNumber' ? 'none' : undefined"
+              :spellcheck="field === 'serialNumber' ? false : undefined"
               :pattern="
-                field === 'serialNumber'
-                  ? '[0-9]+'
-                  : field === 'USD' || field === 'UAH'
-                    ? '[0-9]+(\\.[0-9]{1,2})?'
-                    : undefined
+                field === 'USD' || field === 'UAH'
+                  ? '[0-9]+(\\.[0-9]{1,2})?'
+                  : undefined
               "
               :min="
                 field === 'guaranteeEnd'

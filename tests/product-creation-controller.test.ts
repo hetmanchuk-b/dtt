@@ -8,7 +8,7 @@ import {
 const input: ProductCreationInput = {
   title: 'New',
   type: 'Monitors',
-  serialNumber: 0,
+  serialNumber: '000-AB-900719925474099312345',
   isNew: 1,
   guarantee: { start: '2024-01-01', end: '2024-01-01' },
   price: { USD: '90071992547409.93', UAH: '0.1' },
@@ -19,7 +19,7 @@ const product = {
   type: 'Monitors',
   order: 4,
   orderTitle: 'Order',
-  serialNumber: 0,
+  serialNumber: '000-AB-900719925474099312345',
   isNew: 1,
   guarantee: input.guarantee,
   price: [
@@ -109,7 +109,11 @@ describe('product creation controller', () => {
   })
   it('validates before POST and sends trimmed title with exact decimal strings', async () => {
     const h = setup()
-    await h.controller.submit({ ...input, title: '  New  ' })
+    await h.controller.submit({
+      ...input,
+      title: '  New  ',
+      serialNumber: `  ${input.serialNumber}  `,
+    })
     expect(h.send).toHaveBeenCalledWith(4, input, expect.any(AbortSignal))
     expect(h.created).toHaveBeenCalledExactlyOnceWith(order)
     const invalid = setup()

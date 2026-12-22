@@ -27,8 +27,8 @@ const ru = {
   PRICE_USD_LABEL: 'Цена USD',
   PRICE_UAH_LABEL: 'Цена UAH',
   SELECT_PRODUCT_TYPE: 'Выберите тип',
-  PRODUCT_SERIAL_HINT: 'Целое число.',
-  INVALID_PRODUCT_SERIAL: 'Введите целый серийный номер от 0 до 2147483647.',
+  PRODUCT_SERIAL_HINT: 'Можно использовать буквы, цифры и дефисы.',
+  INVALID_PRODUCT_SERIAL: 'Введите серийный номер длиной от 1 до 255 символов.',
   INVALID_PRODUCT_PRICE:
     'Введите неотрицательную цену до 92233720368547758.07, используя точку и до двух знаков после неё.',
   INVALID_PRODUCT_WARRANTY:
@@ -242,9 +242,8 @@ const en: Record<keyof typeof ru, string> = {
   PRICE_USD_LABEL: 'USD price',
   PRICE_UAH_LABEL: 'UAH price',
   SELECT_PRODUCT_TYPE: 'Choose a type',
-  PRODUCT_SERIAL_HINT: 'An integer.',
-  INVALID_PRODUCT_SERIAL:
-    'Enter an integer serial number from 0 to 2147483647.',
+  PRODUCT_SERIAL_HINT: 'Letters, digits and hyphens are allowed.',
+  INVALID_PRODUCT_SERIAL: 'Enter a serial number from 1 to 255 characters.',
   INVALID_PRODUCT_PRICE:
     'Enter a nonnegative price up to 92233720368547758.07, using a dot and up to two decimal places.',
   INVALID_PRODUCT_WARRANTY:
@@ -456,8 +455,9 @@ const uk: Record<keyof typeof ru, string> = {
   PRICE_USD_LABEL: 'Ціна USD',
   PRICE_UAH_LABEL: 'Ціна UAH',
   SELECT_PRODUCT_TYPE: 'Виберіть тип',
-  PRODUCT_SERIAL_HINT: 'Ціле число.',
-  INVALID_PRODUCT_SERIAL: 'Уведіть цілий серійний номер від 0 до 2147483647.',
+  PRODUCT_SERIAL_HINT: 'Можна використовувати літери, цифри та дефіси.',
+  INVALID_PRODUCT_SERIAL:
+    'Уведіть серійний номер завдовжки від 1 до 255 символів.',
   INVALID_PRODUCT_PRICE:
     'Уведіть невід’ємну ціну до 92233720368547758.07, використовуючи крапку та до двох знаків після неї.',
   INVALID_PRODUCT_WARRANTY:

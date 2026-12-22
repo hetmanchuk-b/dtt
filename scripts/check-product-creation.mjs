@@ -44,7 +44,7 @@ const fields = [
 const draft = {
   title: 'Browser-created product',
   type: 'Monitors',
-  serialNumber: '0',
+  serialNumber: '000-AB-001',
   isNew: '1',
   guaranteeStart: '2024-02-29',
   guaranteeEnd: '2025-02-28',
@@ -228,7 +228,8 @@ export async function checkProductCreation({
     assert.ok(Number.isInteger(product.id) && product.id > 0)
     assert.equal(product.title, data.title.trim())
     assert.equal(product.type, data.type)
-    assert.equal(product.serialNumber, Number(data.serialNumber))
+    assert.equal(typeof product.serialNumber, 'string')
+    assert.equal(product.serialNumber, data.serialNumber.trim())
     assert.equal(product.isNew, Number(data.isNew))
     assert.equal(product.order, parentId)
     assert.equal(
@@ -299,7 +300,7 @@ export async function checkProductCreation({
     )
     assert.deepEqual(persisted.rows, [
       {
-        serial_number: Number(data.serialNumber),
+        serial_number: data.serialNumber.trim(),
         is_new: data.isNew === '1',
         start: data.guaranteeStart,
         end: data.guaranteeEnd,
@@ -488,9 +489,7 @@ export async function checkProductCreation({
         }
         for (const [name, value] of [
           ['title', '   '],
-          ['serialNumber', '-1'],
-          ['serialNumber', '1.5'],
-          ['serialNumber', '2147483648'],
+          ['serialNumber', '   '],
           ['guaranteeStart', '2026-03-01'],
           ['guaranteeStart', '10000-01-01'],
           ['USD', '-0.01'],
@@ -506,6 +505,17 @@ export async function checkProductCreation({
           await expect(dialog(tab)).toBeVisible()
           assert.equal(posts, 0, `${name}=${value} must be rejected locally`)
         }
+        await fill(tab)
+        await input(tab, 'serialNumber').evaluate((node) => {
+          node.value = 'x'.repeat(256)
+          node.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+        await confirm(tab).click()
+        await expect(input(tab, 'serialNumber')).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        )
+        assert.equal(posts, 0, 'Oversized serial identifiers must not POST')
         // Native date controls sanitize impossible calendar days to empty.
         for (const name of ['guaranteeStart', 'guaranteeEnd']) {
           await fill(tab)
@@ -701,7 +711,69 @@ export async function checkProductCreation({
       },
     )
     await scenario(
-      'empty product inventory retains static types and supports max money, serial and low calendar years',
+      'string serial identifiers preserve letters, leading zeroes and long values through API, reload and narrow details',
+      async (context, tab) => {
+        await visit(tab, '/orders?order=6')
+        const serials = [
+          '000001',
+          '  001-AB-CZ  ',
+          '90071992547409931234567890',
+          '0',
+          'СЕР-0001',
+          `${'0'.repeat(254)}Z`,
+        ]
+        const created = []
+        for (const serialNumber of serials) {
+          const before = await snapshot(context)
+          await open(tab)
+          await expect(input(tab, 'serialNumber')).toHaveAttribute(
+            'type',
+            'text',
+          )
+          await expect(input(tab, 'serialNumber')).toHaveAttribute(
+            'maxlength',
+            '255',
+          )
+          assert.equal(
+            await input(tab, 'serialNumber').getAttribute('inputmode'),
+            null,
+          )
+          assert.equal(
+            await input(tab, 'serialNumber').getAttribute('pattern'),
+            null,
+          )
+          const data = await fill(tab, { serialNumber })
+          const result = await submit(tab, 6)
+          await verifyCreated(context, before, result, data, 6)
+          await verifyVisible(tab, result)
+          created.push(result.product)
+        }
+        const html = await (await tab.reload()).text()
+        await mounted(tab)
+        for (const product of created) {
+          assert.ok(
+            html.includes(product.serialNumber),
+            'SSR must preserve the serial identifier',
+          )
+          await expect(
+            detailProduct(tab, product.id).locator('.serial-number'),
+          ).toHaveText(`SN-${product.serialNumber}`)
+        }
+        await tab.setViewportSize({ width: 390, height: 844 })
+        assert.ok(
+          await tab.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          'Long serials must not overflow the narrow page',
+        )
+        await tab.screenshot({
+          path: join(tmpdir(), 'inventory-string-serial-narrow.png'),
+          fullPage: true,
+        })
+      },
+    )
+    await scenario(
+      'empty product inventory retains static types and supports max money, long text serials and low calendar years',
       async (context, tab) => {
         await database.query('DELETE FROM products')
         await visit(tab, '/orders?order=6')
@@ -715,7 +787,7 @@ export async function checkProductCreation({
           const data = await fill(tab, {
             title: `Calendar and maximum ${type}`,
             type,
-            serialNumber: '2147483647',
+            serialNumber: `${type}-000-${'9'.repeat(100)}`,
             guaranteeStart: start,
             guaranteeEnd: end,
             USD: usd,

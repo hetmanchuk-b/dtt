@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   parseProductCreation,
   productMoney,
+  productSerial,
+  productSerialMaxLength,
   productTypes,
   titleMaxLength,
 } from '../shared/product-creation.mjs'
@@ -9,14 +11,14 @@ import {
 const valid = {
   title: '  New product  ',
   type: 'Monitors',
-  serialNumber: 0,
+  serialNumber: '0',
   isNew: 1,
   guarantee: { start: '2028-02-29', end: '2028-02-29' },
   price: { USD: '1.2', UAH: '0' },
 }
 
 describe('product creation contract', () => {
-  it('normalizes exact independent prices and title, preserving numeric domain fields and calendar days', () => {
+  it('normalizes exact independent prices and title, preserving string serials and numeric condition and calendar days', () => {
     expect(parseProductCreation(valid)).toEqual({
       ...valid,
       title: 'New product',
@@ -27,7 +29,7 @@ describe('product creation contract', () => {
     for (const type of productTypes)
       expect(parseProductCreation({ ...valid, type })).not.toBeNull()
     expect(
-      parseProductCreation({ ...valid, serialNumber: 2147483647, isNew: 0 }),
+      parseProductCreation({ ...valid, serialNumber: '2147483647', isNew: 0 }),
     ).not.toBeNull()
     expect(
       parseProductCreation({
@@ -85,7 +87,7 @@ describe('product creation contract', () => {
       'Monitors ',
       'Monitors\u0000',
     ].map((type) => ({ ...valid, type })),
-    ...[null, true, '1', [], {}, -1, 1.5, 2147483648, NaN, Infinity].map(
+    ...[null, true, 0, 1, [], {}, -1, 1.5, 2147483648, NaN, Infinity].map(
       (serialNumber) => ({ ...valid, serialNumber }),
     ),
     ...[null, true, false, '0', '1', 2, -1, [], {}].map((isNew) => ({
@@ -106,6 +108,59 @@ describe('product creation contract', () => {
   ])('rejects missing, unknown or wrongly typed fields: %j', (body) => {
     expect(parseProductCreation(body)).toBeNull()
   })
+})
+
+describe('product serial identifiers', () => {
+  it.each([
+    ['ABC', 'ABC'],
+    ['SN-001-A', 'SN-001-A'],
+    ['00001234', '00001234'],
+    ['0', '0'],
+    ['2147483648', '2147483648'],
+    ['90071992547409931234567890', '90071992547409931234567890'],
+    [' \t\nSN  001-A\u00a0 ', 'SN  001-A'],
+    ['я'.repeat(255), 'я'.repeat(255)],
+    ['💻'.repeat(127) + 'A', '💻'.repeat(127) + 'A'],
+    [' ' + '1'.repeat(255) + ' ', '1'.repeat(255)],
+  ])('preserves text and trims only edges: %j', (input, serial) => {
+    expect(productSerialMaxLength).toBe(255)
+    expect(productSerial(input)).toBe(serial)
+    expect(
+      parseProductCreation({ ...valid, serialNumber: input })?.serialNumber,
+    ).toBe(serial)
+  })
+
+  it.each([
+    undefined,
+    null,
+    true,
+    false,
+    0,
+    1,
+    -1,
+    1.5,
+    NaN,
+    Infinity,
+    [],
+    {},
+    '',
+    ' \t\n\u00a0',
+    'x'.repeat(256),
+    '💻'.repeat(128),
+    '\u0000',
+    'A\u0000B',
+    '\uD800',
+    '\uDC00',
+    'A\uD800B',
+    '\uD800💻',
+    '💻\uDC00',
+  ])(
+    'rejects non-string, empty, oversized or invalid Unicode serial: %j',
+    (serialNumber) => {
+      expect(productSerial(serialNumber)).toBeNull()
+      expect(parseProductCreation({ ...valid, serialNumber })).toBeNull()
+    },
+  )
 })
 
 describe('product creation exact money', () => {

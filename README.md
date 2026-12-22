@@ -287,7 +287,7 @@ which offers GET Retry. Other tabs use normal navigation/wake refresh.
 ## Product creation in an opened order
 
 Use **Add product** in order details. The RU/EN/UK modal fixes the parent and
-requires title, existing type, numeric serial number, New/Used condition, warranty
+requires title, existing type, text serial number, New/Used condition, warranty
 start/end and independent USD/UAH prices. New is the default; warranty dates and
 prices start empty. Zero prices are allowed. Prices use a dot and up to two decimal
 places, never floating-point arithmetic; warranty end cannot precede start.
@@ -302,8 +302,10 @@ never automatic creation retry. Products/Overview and other tabs refresh on
 navigation/wake; Socket.io remains the active-tab counter only.
 
 The [API contract](docs/api.md#product-creation-task-f) documents exact field,
-calendar and numeric bounds. Serial numbers retain the existing integer format;
-types remain available even when all products of a type were deleted.
+calendar and numeric bounds. Serial numbers are strings (1–255 characters after
+trimming), preserving letters, hyphens, leading zeroes and long numeric identifiers.
+Migration 005 converts stored numbers to text without losing current values or
+resetting data. Types remain available even when all products of a type were deleted.
 
 ## Order deletion and refresh
 
@@ -400,8 +402,9 @@ The follow-up evidence records current commands and limits;
 historical proof of the earlier baseline.
 Stage 9 free deployment/monitoring is complete; Stage 10's final README-only
 clean-start gate has not started. Tasks A/B/D/E are merged (PRs #22/#23/#24/#25).
-Task F is implemented/verified locally on `codex/product-creation`; acceptance/publication
-are tracked in the handoff. Remaining order: F → C → Stage 10;
+Task F is verified and merged in PR #26. The user-requested string-serial follow-up
+is verified locally on `codex/string-serial-numbers`; acceptance/publication are tracked
+in the handoff. Task C and Stage 10 remain unstarted;
 the user explicitly deferred the chart-transition fix until after D/E/F.
 Local acceptance is separate from hosted verification of these refinements.
 

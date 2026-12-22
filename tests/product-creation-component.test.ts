@@ -56,7 +56,7 @@ describe('product creation component orchestration', () => {
       id: 21,
       title: 'Created',
       type: 'Monitors',
-      serialNumber: 0,
+      serialNumber: '001-AB',
       isNew: 1,
       order: 4,
       orderTitle: 'Order',
@@ -86,7 +86,7 @@ describe('product creation component orchestration', () => {
     for (const [name, value] of Object.entries({
       title: 'Created',
       type: 'Monitors',
-      serialNumber: '0',
+      serialNumber: '001-AB',
       guaranteeStart: '2024-02-29',
       guaranteeEnd: '2024-02-29',
       USD: '0.1',

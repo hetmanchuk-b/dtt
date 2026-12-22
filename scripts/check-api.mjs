@@ -7,6 +7,7 @@ import pg from 'pg'
 import { io } from 'socket.io-client'
 import { migrate } from '../server/database/migrate.mjs'
 import { seedDemo } from '../server/database/demo.mjs'
+import { baselineProducts } from '../server/database/baseline.mjs'
 import { checkSignedOutSsr } from './check-ssr.mjs'
 import { checkHealth } from './check-health.mjs'
 import {
@@ -393,6 +394,10 @@ try {
         .data.products
       assert.equal(originalOrders.length, 6)
       assert.equal(originalProducts.length, 20)
+      assert.deepEqual(
+        originalProducts.map((product) => product.serialNumber),
+        baselineProducts.map((product) => product.serialNumber),
+      )
       assert.deepEqual(originalOrders[5].totals, { USD: '0.00', UAH: '0.00' })
       const detail = (await request('/api/orders/1', { cookie: browserA })).data
         .order
@@ -654,7 +659,7 @@ try {
   const productBody = {
     title: '  New product 💻  ',
     type: 'Monitors',
-    serialNumber: 2147483647,
+    serialNumber: '2147483647',
     isNew: 1,
     guarantee: { start: '0001-01-01', end: '9999-12-31' },
     price: { USD: '92233720368547758.07', UAH: '0.01' },
@@ -772,7 +777,29 @@ try {
           ...productBody,
           type,
         })),
-        ...['1', true, null, -1, 1.5, 2147483648].map((serialNumber) => ({
+        ...[
+          0,
+          1,
+          2147483647,
+          2147483648,
+          9007199254740992,
+          true,
+          false,
+          null,
+          [],
+          {},
+          -1,
+          1.5,
+          '',
+          ' \n\t\u00a0 ',
+          'x'.repeat(256),
+          '💻'.repeat(128),
+          '\u0000',
+          'SN\u0000A',
+          '\uD800',
+          '\uDC00',
+          'A\uD800B',
+        ].map((serialNumber) => ({
           ...productBody,
           serialNumber,
         })),
@@ -918,7 +945,7 @@ try {
           body: {
             ...productBody,
             title: 'я'.repeat(255),
-            serialNumber: 0,
+            serialNumber: '0',
             isNew: 0,
             guarantee: { start: '0099-12-31', end: '0400-02-29' },
             price: { USD: '1.2', UAH: '0' },
@@ -931,7 +958,7 @@ try {
         next.product.id > Math.max(...created.map(({ product }) => product.id)),
       )
       assert.equal(next.product.title.length, 255)
-      assert.equal(next.product.serialNumber, 0)
+      assert.equal(next.product.serialNumber, '0')
       assert.equal(next.product.isNew, 0)
       assert.deepEqual(next.product.guarantee, {
         start: '0099-12-31',
@@ -946,6 +973,79 @@ try {
       assert.deepEqual(
         (await request('/api/products', { cookie: browserB })).data.products,
         originalProducts,
+      )
+    },
+  )
+  await check(
+    'string serials preserve text across POST, every GET DTO, reconnect and reset',
+    async () => {
+      const created = []
+      for (const serialNumber of [
+        'ABC',
+        'SN-001-A',
+        '00001234',
+        '0',
+        '2147483648',
+        '90071992547409931234567890',
+        '9'.repeat(255),
+        ' \t\nSN  001-A\u00a0 ',
+        '💻'.repeat(127) + 'A',
+      ]) {
+        const result = (
+          await request('/api/orders/6/products', {
+            method: 'POST',
+            cookie: browserA,
+            body: { ...productBody, serialNumber },
+            status: 201,
+          })
+        ).data
+        assertCreatedProduct(result)
+        const { product } = result
+        assert.equal(product.serialNumber, serialNumber.trim())
+        assert.equal(typeof product.serialNumber, 'string')
+        created.push(product)
+        for (const path of ['/api/products', '/api/products?type=Monitors']) {
+          const products = (await request(path, { cookie: browserB })).data
+            .products
+          assert.deepEqual(
+            products.find((row) => row.id === product.id),
+            product,
+          )
+        }
+        assert.deepEqual(
+          (await request('/api/products/' + product.id, { cookie: browserB }))
+            .data.product,
+          product,
+        )
+        const detail = (await request('/api/orders/6', { cookie: browserB }))
+          .data.order
+        assert.deepEqual(
+          detail.products.find((row) => row.id === product.id),
+          product,
+        )
+      }
+      await stopProduction()
+      await startProduction()
+      for (const product of created)
+        assert.deepEqual(
+          (await request('/api/products/' + product.id, { cookie: browserB }))
+            .data.product,
+          product,
+        )
+      await request('/api/demo/reset', {
+        method: 'POST',
+        cookie: browserA,
+        body: { confirm: true },
+      })
+      assert.deepEqual(
+        (await request('/api/products', { cookie: browserB })).data.products,
+        originalProducts,
+      )
+      const restored = (await request('/api/orders/1', { cookie: browserB }))
+        .data.order
+      assert.deepEqual(
+        restored.products,
+        originalProducts.filter((product) => product.order === 1),
       )
     },
   )
@@ -1477,7 +1577,7 @@ try {
     assert.match(logout.response.headers.getSetCookie()[0], /; Secure(?:;|$)/i)
   })
   console.log(
-    'PASS: isolated production API smoke (auth, CSRF, strict order/product creation, UTC dates/calendar warranties, concurrent generated IDs, full snapshots/exact bigint money, create/delete/reset races/rollback, empty inventory types, lists/detail/filter, individual product deletion, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
+    'PASS: isolated production API smoke (auth, CSRF, strict order/product creation/string serial preservation across DTOs/restart/reset, UTC dates/calendar warranties, concurrent generated IDs, full snapshots/exact bigint money, create/delete/reset races/rollback, empty inventory types, lists/detail/filter, individual product deletion, safe errors, browser logout, sockets, expiry, restart and cookie flags)',
   )
 } catch {
   console.error(

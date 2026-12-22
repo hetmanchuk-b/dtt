@@ -19,7 +19,7 @@ const product = {
   type: 'Monitors',
   order: 1,
   orderTitle: 'Order',
-  serialNumber: 1234,
+  serialNumber: '0001234-AZ',
   guarantee: { start: '2024-02-29', end: '2030-01-01' },
   price: [
     { value: '0.10', symbol: 'USD' },
@@ -87,7 +87,7 @@ describe('order detail snapshot', () => {
   })
   it('allowlists exact public data and supports empty orders', () => {
     const parsed = parseOrderDetail(body, 1)
-    expect(parsed.products[0]?.serialNumber).toBe(1234)
+    expect(parsed.products[0]?.serialNumber).toBe('0001234-AZ')
     expect(parsed.products[0]?.isNew).toBe(0)
     expect(parsed.totals.UAH).toBe('99999999999999.99')
     expect(parsed.products[0]?.guarantee.start).toBe('2024-02-29')
@@ -105,7 +105,19 @@ describe('order detail snapshot', () => {
       { ...summary, products: [{ ...product, order: 2 }] },
       { ...summary, productCount: 0, products: [product] },
       { ...summary, productCount: 2, products: [product, product] },
-      { ...summary, products: [{ ...product, serialNumber: '1234' }] },
+      ...[
+        1234,
+        undefined,
+        null,
+        '',
+        '  ',
+        'x'.repeat(256),
+        '\u0000',
+        '\ud800',
+      ].map((serialNumber) => ({
+        ...summary,
+        products: [{ ...product, serialNumber }],
+      })),
       ...[undefined, null, true, false, '1', 2, -1].map((isNew) => ({
         ...summary,
         products: [{ ...product, isNew }],

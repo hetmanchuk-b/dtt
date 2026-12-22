@@ -1,3 +1,4 @@
+import { productSerial } from '../../shared/product-creation.mjs'
 import {
   parseInventory,
   type OrderSummary,
@@ -5,7 +6,7 @@ import {
 } from './state'
 
 export interface OrderDetail extends OrderSummary {
-  products: (InventoryProduct & { serialNumber: number })[]
+  products: (InventoryProduct & { serialNumber: string })[]
 }
 export interface OrderDetailState {
   id: number | null
@@ -42,7 +43,10 @@ export function parseOrderDetail(
     ...order,
     products: products.map((product, index) => {
       const serialNumber = rawProducts[index].serialNumber
-      if (!Number.isSafeInteger(serialNumber) || serialNumber < 0)
+      if (
+        typeof serialNumber !== 'string' ||
+        productSerial(serialNumber) !== serialNumber
+      )
         throw new Error('Invalid serial number')
       return { ...product, serialNumber }
     }),

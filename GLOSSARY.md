@@ -9,6 +9,8 @@ Deleting an order also deletes all products belonging to it.
 
 An individual inventory item with a serial number, type, warranty period and
 prices in different currencies. It belongs to exactly one order.
+A serial number is a textual identifier, not a numeric quantity; letters, hyphens
+and leading zeroes are meaningful. Serial identifiers need not be unique.
 
 ## Demonstration warehouse (демонстрационный склад)
 

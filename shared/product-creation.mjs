@@ -2,6 +2,25 @@ import { orderCalendarDate } from './order-creation.mjs'
 
 export const productTypes = Object.freeze(['Monitors', 'Laptops', 'Keyboards'])
 export const titleMaxLength = 255
+export const productSerialMaxLength = 255
+
+/** Serial identifiers are text, never numeric. Length counts UTF-16 units,
+ * matching HTML maxlength; PostgreSQL cannot store NUL or unpaired surrogates.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+export function productSerial(value) {
+  if (
+    typeof value !== 'string' ||
+    value.includes('\u0000') ||
+    /[\uD800-\uDFFF]/u.test(value)
+  )
+    return null
+  const serial = value.trim()
+  return serial.length > 0 && serial.length <= productSerialMaxLength
+    ? serial
+    : null
+}
 
 /** @param {unknown} value
  * @param {string[]} keys
@@ -52,6 +71,7 @@ export function parseProductCreation(value) {
   )
     return null
   const { title, type, serialNumber, isNew, guarantee, price } = value
+  const normalizedSerial = productSerial(serialNumber)
   if (
     typeof title !== 'string' ||
     title.includes('\u0000') ||
@@ -60,10 +80,7 @@ export function parseProductCreation(value) {
     title.trim().length > titleMaxLength ||
     typeof type !== 'string' ||
     !productTypes.includes(type) ||
-    typeof serialNumber !== 'number' ||
-    !Number.isInteger(serialNumber) ||
-    serialNumber < 0 ||
-    serialNumber > 2147483647 ||
+    normalizedSerial === null ||
     (isNew !== 0 && isNew !== 1) ||
     !exactObject(guarantee, ['start', 'end']) ||
     !exactObject(price, ['USD', 'UAH'])
@@ -86,7 +103,7 @@ export function parseProductCreation(value) {
   return {
     title: title.trim(),
     type,
-    serialNumber,
+    serialNumber: normalizedSerial,
     isNew,
     guarantee: { start, end },
     price: { USD: usd.value, UAH: uah.value },

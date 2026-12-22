@@ -5,7 +5,7 @@ import { parseInventory } from './state'
 export interface ProductCreationInput {
   title: string
   type: string
-  serialNumber: number
+  serialNumber: string
   isNew: 0 | 1
   guarantee: { start: string; end: string }
   price: { USD: string; UAH: string }
@@ -134,6 +134,10 @@ export function createProductCreationController(options: {
       const body = {
         ...input,
         title: input.title.trim(),
+        serialNumber:
+          typeof input.serialNumber === 'string'
+            ? input.serialNumber.trim()
+            : input.serialNumber,
         guarantee: { ...input.guarantee },
         price: { ...input.price },
       }

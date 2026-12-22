@@ -46,6 +46,21 @@ async function assertIsolation(database) {
     'Refusing to operate outside the isolated schema',
   )
 }
+// Reconstruct the immutable 004 schema for upgrade regressions only.
+async function restoreIntegerSerial(client) {
+  await client.query(
+    'ALTER TABLE products DROP CONSTRAINT products_serial_number_check',
+  )
+  await client.query(
+    'ALTER TABLE products ALTER COLUMN serial_number TYPE integer USING serial_number::integer',
+  )
+  await client.query(
+    'ALTER TABLE products ADD CONSTRAINT products_serial_number_check CHECK (serial_number >= 0)',
+  )
+  await client.query(
+    "DELETE FROM schema_migrations WHERE name = '005_product_serial_text.sql'",
+  )
+}
 let db
 try {
   await admin.query(`CREATE SCHEMA ${schema}`)
@@ -57,6 +72,7 @@ try {
     '002_auth_sessions.sql',
     '003_order_creation.sql',
     '004_product_creation.sql',
+    '005_product_serial_text.sql',
   ])
   assert.equal(
     (await db.query('SELECT last_value FROM products_id_seq')).rows[0]
@@ -108,6 +124,10 @@ try {
   assert.equal(first.date, '2017-06-29T12:09:33.000Z')
   assert.equal(first.order, 1)
   assert.equal(typeof first.price[0].value, 'string')
+  assert.deepEqual(
+    original.products.map((product) => product.serialNumber),
+    baselineProducts.map((product) => product.serialNumber),
+  )
   JSON.stringify(original) // No BigInt leaks into JSON.
 
   for (const statement of [
@@ -118,6 +138,73 @@ try {
     "UPDATE products SET default_currency = 'EUR' WHERE id = 1",
   ])
     await assert.rejects(db.query(statement))
+
+  // Upgrade an actual 004 integer column, including zero/max serials and a
+  // preexisting non-baseline ID. Preserve every field, relation and sequence.
+  await transaction(db, async (client) => {
+    await restoreIntegerSerial(client)
+    await client.query('UPDATE products SET serial_number = 0 WHERE id = 1')
+    await client.query(
+      'UPDATE products SET serial_number = 2147483647 WHERE id = 2',
+    )
+    await client.query(`INSERT INTO products SELECT 1000, serial_number, is_new,
+      photo, title, type, specification, guarantee_start, guarantee_end,
+      usd_minor, uah_minor, default_currency, order_id, date FROM products WHERE id = 2`)
+  })
+  const legacyProducts = (
+    await db.query(
+      'SELECT p.*, serial_number::text AS serial_number FROM products p ORDER BY id',
+    )
+  ).rows
+  const legacyOrders = await readOrders(db)
+  const legacyState = (await db.query('SELECT * FROM demo_state')).rows
+  const legacySequence = (await db.query('SELECT * FROM products_id_seq')).rows
+  assert.equal(
+    (
+      await db.query(
+        `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'products' AND column_name = 'serial_number'`,
+      )
+    ).rows[0].data_type,
+    'integer',
+  )
+  assert.deepEqual((await Promise.all([migrate(db), migrate(db)])).flat(), [
+    '005_product_serial_text.sql',
+  ])
+  assert.deepEqual(await migrate(db), [])
+  assert.equal(
+    (
+      await db.query(
+        `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'products' AND column_name = 'serial_number'`,
+      )
+    ).rows[0].data_type,
+    'text',
+  )
+  assert.deepEqual(
+    (await db.query('SELECT * FROM products ORDER BY id')).rows,
+    legacyProducts,
+  )
+  assert.deepEqual(await readOrders(db), legacyOrders)
+  assert.deepEqual(
+    (await db.query('SELECT * FROM demo_state')).rows,
+    legacyState,
+  )
+  assert.deepEqual(
+    (await db.query('SELECT * FROM products_id_seq')).rows,
+    legacySequence,
+  )
+  assert.equal((await readProduct(db, 1)).serialNumber, '0')
+  assert.equal((await readProduct(db, 2)).serialNumber, '2147483647')
+  const unicodeSerial = `${'💻'.repeat(127)}A`
+  await db.query('UPDATE products SET serial_number = $1 WHERE id = 1', [
+    unicodeSerial,
+  ])
+  assert.equal((await readProduct(db, 1)).serialNumber, unicodeSerial)
+  for (const serial of ['', 'x'.repeat(256), '💻'.repeat(128)])
+    await assert.rejects(
+      db.query('UPDATE products SET serial_number = $1 WHERE id = 1', [serial]),
+    )
+  await resetDemo(db)
+  assert.deepEqual(await readProducts(db), original.products)
 
   // Verify sums beyond both JS safe integers and the bigint column maximum.
   await db.query(
@@ -133,6 +220,7 @@ try {
   // Simulate an upgrade from the explicit-ID schema, including a preexisting
   // non-baseline ID. The new sequence starts above it without altering old rows.
   await transaction(db, async (client) => {
+    await restoreIntegerSerial(client)
     await client.query('ALTER TABLE orders ALTER COLUMN id DROP DEFAULT')
     await client.query('DROP SEQUENCE orders_id_seq')
     await client.query('ALTER TABLE products ALTER COLUMN id DROP DEFAULT')
@@ -147,6 +235,7 @@ try {
   assert.deepEqual(await migrate(db), [
     '003_order_creation.sql',
     '004_product_creation.sql',
+    '005_product_serial_text.sql',
   ])
   const upgraded = await createOrder(db, {
     title: 'After upgrade',
@@ -230,6 +319,7 @@ try {
 
   // Upgrade an explicit-ID inventory without changing old products or reusing IDs.
   await transaction(db, async (client) => {
+    await restoreIntegerSerial(client)
     await client.query('ALTER TABLE products ALTER COLUMN id DROP DEFAULT')
     await client.query('DROP SEQUENCE products_id_seq')
     await client.query(
@@ -239,11 +329,14 @@ try {
       photo, title, type, specification, guarantee_start, guarantee_end,
       usd_minor, uah_minor, default_currency, order_id, date FROM products WHERE id = 1`)
   })
-  assert.deepEqual(await migrate(db), ['004_product_creation.sql'])
+  assert.deepEqual(await migrate(db), [
+    '004_product_creation.sql',
+    '005_product_serial_text.sql',
+  ])
   const productBody = {
     title: '  New product 💻  ',
     type: 'Monitors',
-    serialNumber: 2147483647,
+    serialNumber: '2147483647',
     isNew: 1,
     guarantee: { start: '0001-01-01', end: '9999-12-31' },
     price: { USD: '92233720368547758.07', UAH: '0.01' },
@@ -322,7 +415,23 @@ try {
     await assert.rejects(createProduct(db, id, productBody))
   for (const body of [
     { ...productBody, order: 1 },
-    { ...productBody, serialNumber: '1' },
+    ...[
+      0,
+      1,
+      -1,
+      2147483648,
+      null,
+      true,
+      [],
+      {},
+      '',
+      ' \n\t ',
+      'x'.repeat(256),
+      '💻'.repeat(128),
+      '\u0000',
+      '\uD800',
+      '\uDC00',
+    ].map((serialNumber) => ({ ...productBody, serialNumber })),
     { ...productBody, guarantee: { start: '1900-02-29', end: '2000-01-01' } },
     { ...productBody, price: { USD: '92233720368547758.08', UAH: '0' } },
   ])
@@ -445,7 +554,7 @@ try {
     const result = await createProduct(db, emptyOwner.id, {
       ...productBody,
       type,
-      serialNumber: 0,
+      serialNumber: '0',
       isNew: 0,
       guarantee: { start: '0099-12-31', end: '0400-02-29' },
       price: { USD: '1.2', UAH: '0' },
@@ -453,7 +562,7 @@ try {
     assert.equal(result.order.productCount, index + 1)
     assert.equal(result.product.type, type)
     assert.equal(result.product.isNew, 0)
-    assert.equal(result.product.serialNumber, 0)
+    assert.equal(result.product.serialNumber, '0')
     assert.deepEqual(result.product.guarantee, {
       start: '0099-12-31',
       end: '0400-02-29',
@@ -468,6 +577,49 @@ try {
     { orders: await readOrders(db), products: await readProducts(db) },
     original,
   )
+
+  // String serials round-trip unchanged in every product/list/order DTO.
+  for (const serialNumber of [
+    'ABC',
+    'SN-001-A',
+    '00001234',
+    '0',
+    '2147483648',
+    '90071992547409931234567890',
+    '9'.repeat(255),
+    ' \t\nSN  001-A\u00a0 ',
+    '💻'.repeat(127) + 'A',
+  ]) {
+    const result = await createProduct(db, 6, { ...productBody, serialNumber })
+    const expected = serialNumber.trim()
+    assert.equal(result.product.serialNumber, expected)
+    assert.equal(
+      result.order.products.find((product) => product.id === result.product.id)
+        .serialNumber,
+      expected,
+    )
+    assert.deepEqual(await readProduct(db, result.product.id), result.product)
+    assert.deepEqual(
+      (await readProducts(db)).find(
+        (product) => product.id === result.product.id,
+      ),
+      result.product,
+    )
+    assert.deepEqual(
+      (await readProducts(db, { type: 'Monitors' })).find(
+        (product) => product.id === result.product.id,
+      ),
+      result.product,
+    )
+    assert.deepEqual(
+      (await readOrder(db, 6)).products.find(
+        (product) => product.id === result.product.id,
+      ),
+      result.product,
+    )
+  }
+  await resetDemo(db)
+  assert.deepEqual(await readProducts(db), original.products)
 
   // Product reads share the full list DTO; IDs remain canonical PostgreSQL ints.
   for (const product of original.products)
@@ -698,7 +850,7 @@ try {
     original,
   )
   console.log(
-    'Database checks passed (isolated schema; migration/legacy IDs, seed, concurrent order/product creation, UTC dates/calendar warranties, strict inputs/exact bigint money, full snapshots, monotonic IDs/reset/rollback, parent-first locks, product/order deletion/reset races, empty inventory types, reconnect)',
+    'Database checks passed (isolated schema; migration/legacy 004 string-serial preservation/idempotence, string-serial DTO round trips/strict validation/reset, legacy IDs, seed, concurrent order/product creation, UTC dates/calendar warranties, strict inputs/exact bigint money, full snapshots, monotonic IDs/reset/rollback, parent-first locks, product/order deletion/reset races, empty inventory types, reconnect)',
   )
 } catch (error) {
   const location =

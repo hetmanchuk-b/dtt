@@ -19,9 +19,10 @@ Their requirements were merged in PR #21. Task A (presentation/product condition
 is verified and merged as `c69cc95` (PR #22). Task B (related-order URL navigation)
 is merged as `79c33ee` (PR #23). Task D (individual product deletion) is verified
 and merged as `dbdd503` (PR #24). Task E (order creation) is verified and merged as
-`40359e9` (PR #25). Task F is verified locally on `codex/product-creation`;
-acceptance/publication status is tracked in the handoff. User-selected remaining
-order: **F → C → Stage 10**; C remains unimplemented. Hosted verification
+`40359e9` (PR #25). Task F is verified and merged as `d938eda` (PR #26).
+The separately requested string-serial follow-up is verified locally on
+`codex/string-serial-numbers`; see the handoff for acceptance/publication.
+C and Stage 10 remain unstarted; the string-serial follow-up precedes them. Hosted verification
 of the expanded scope remains separate.
 Local acceptance is separate from merge status; see each stage and
 [HANDOFF.md](../../HANDOFF.md) for details.
@@ -119,7 +120,9 @@ changes, related-order links, the chart-transition defect, individual product
 deletion, order/product creation and the new/used flag. Tasks A/B are merged;
 Task D is verified and merged in PR #24 ([evidence](../acceptance.md#pre-stage-10-task-d-individual-product-deletion)).
 Task E is verified and merged in PR #25 ([evidence](../acceptance.md#pre-stage-10-task-e-order-creation)).
-Task F is verified locally ([evidence](../acceptance.md#pre-stage-10-task-f-product-creation));
+Task F is verified and merged in PR #26 ([evidence](../acceptance.md#pre-stage-10-task-f-product-creation)).
+The user subsequently requested serial identifiers as strings; that bounded
+follow-up is verified locally ([evidence](../acceptance.md#string-serial-identifiers-follow-up));
 publication/merge remains separate.
 Task C is explicitly deferred until after D/E/F. These are explicit user
 additions/refinements to the previous scope, not Stage 10 implementation. Resolve
