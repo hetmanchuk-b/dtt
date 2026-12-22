@@ -45,6 +45,7 @@ defineExpose({
         <colgroup>
           <col class="title-column" />
           <col class="type-column" />
+          <col class="condition-column" />
           <col class="warranty-column" />
           <col class="price-column" />
           <col class="order-column" />
@@ -54,6 +55,7 @@ defineExpose({
           <tr>
             <th scope="col">{{ message('PRODUCT_TITLE_LABEL') }}</th>
             <th scope="col">{{ message('TYPE_LABEL') }}</th>
+            <th scope="col">{{ message('CONDITION_LABEL') }}</th>
             <th scope="col">{{ message('WARRANTY_LABEL') }}</th>
             <th scope="col">{{ message('PRICES_LABEL') }}</th>
             <th scope="col">{{ message('ORDER_LABEL') }}</th>
@@ -76,11 +78,13 @@ defineExpose({
                 <img :src="placeholderPhoto" width="48" height="40" alt="" />
                 <div class="product-name">
                   <span data-testid="product-title">{{ product.title }}</span>
-                  <ProductCondition :is-new="product.isNew" />
                 </div>
               </div>
             </th>
             <td>{{ product.type }}</td>
+            <td data-testid="product-condition-cell">
+              <ProductCondition :is-new="product.isNew" />
+            </td>
             <td>
               <div class="warranty-dates">
                 <span
@@ -136,7 +140,7 @@ defineExpose({
 }
 .product-table {
   inline-size: 100%;
-  min-inline-size: 75rem;
+  min-inline-size: 82rem;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0 0.5rem;
@@ -144,19 +148,22 @@ defineExpose({
   --bs-table-bg: white;
 }
 .title-column {
-  width: 34%;
+  width: 30%;
 }
 .type-column {
-  width: 12%;
+  width: 10%;
+}
+.condition-column {
+  width: 10%;
 }
 .warranty-column {
-  width: 18%;
+  width: 17%;
 }
 .price-column {
   width: 12%;
 }
 .order-column {
-  width: 18%;
+  width: 15%;
 }
 .action-column {
   width: 6%;

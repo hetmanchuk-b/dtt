@@ -85,7 +85,27 @@ separate, unstarted requests; remaining order F → C → Stage 10.
   without unrelated tracked content changes. Modern Web Guidance informed native
   form/dialog/focus/validation/scrolling. No Firefox/WebKit/assistive-tech claim.
 
-Next: request separate F publication/merge authorization. C and Stage 10 need separate bounded requests.
+### Same-branch presentation follow-up
+
+- User-authored refinements committed separately as `2ba3c15`: Orders heading gap
+  reduced to 0.5rem, serial hints shortened, visible price hints removed. These
+  choices are retained; removed dangling price aria-describedby references and
+  tested the remaining serial hint without restoring removed copy.
+- Products exposes New/Used in a dedicated semantic Condition column (RU/EN/UK),
+  no longer inside the row-header/title. Kept existing domain data, filter, order
+  links, seven native column headers and named keyboard-scrollable table region.
+  Increased table minimum width only to accommodate the extra column; no cards/
+  mobile redesign or condition editing. Modern Web Guidance informed semantics.
+- Lint/format/typecheck, all 534 tests, build and diff checks passed. Extended unit/
+  production browser assertions for localized column/cells, no duplicate title
+  badges, removed price-hint references and the user-selected 8px Orders gap.
+  Full isolated production Chromium session suite passed, including F/E and
+  deletion/reset/navigation regressions. Desktop/narrow table screenshots inspected.
+- Local Docker rebuilt without reset/volume deletion; health, SSR and secrets
+  checks passed. No new public demo mutation/deployment or other-browser claim.
+
+Next: user checks the local same-branch result; publication/merge needs separate
+F authorization. C and Stage 10 need separate bounded requests.
 
 ## Pre-Stage-10 Task E order creation
 

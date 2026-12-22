@@ -236,11 +236,7 @@ onBeforeUnmount(() => {
               :aria-invalid="Boolean(errors[field])"
               :aria-describedby="
                 [
-                  field === 'serialNumber'
-                    ? `${id}-serial-hint`
-                    : field === 'USD' || field === 'UAH'
-                      ? `${id}-${field}-hint`
-                      : '',
+                  field === 'serialNumber' ? `${id}-serial-hint` : '',
                   errors[field] ? `${id}-${field}-error` : '',
                 ]
                   .filter(Boolean)

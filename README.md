@@ -418,8 +418,8 @@ ambiguous sample product row. Existing locale/logout controls remain available.
 Products follows screenshot 3's row/column structure, type selector and scrolling,
 with visible semantic column headers and full wrapping titles instead of inert
 links. Only agreed fields are shown: title, type, warranty, independent prices and
-related order link, new/used condition and confirmed product deletion. No
-specification filter or group/user fields are added. Narrow screens keep the same table in a bounded scroll
+related order link, a dedicated localized New/Used condition column and confirmed
+product deletion. No specification filter or group/user fields are added. Narrow screens keep the same table in a bounded scroll
 region, not a separate mobile card design.
 
 The public app uses Render Free + Neon Free. A local build/container check does

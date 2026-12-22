@@ -54,6 +54,16 @@ describe('native product create dialog', () => {
       (h.wrapper.get('[name="isNew"]').element as HTMLSelectElement).value,
     ).toBe('1')
     expect(h.wrapper.get('[name="title"]').attributes('id')).toBeTruthy()
+    for (const currency of ['USD', 'UAH'])
+      expect(
+        h.wrapper.get(`[name="${currency}"]`).attributes('aria-describedby'),
+      ).toBeUndefined()
+    const serialDescription = h.wrapper
+      .get('[name="serialNumber"]')
+      .attributes('aria-describedby')!
+    expect(document.getElementById(serialDescription)?.textContent).toBe(
+      'Целое число.',
+    )
     await fill(h.wrapper)
     await h.wrapper.get('form').trigger('submit')
     expect(h.wrapper.emitted('submit')).toEqual([

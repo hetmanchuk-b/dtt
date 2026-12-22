@@ -48,6 +48,11 @@ Task C and Stage 10 have not started.**
   1900 offset for years 0–99. No chart C investigation or other feature expansion.
 - ADR 0007/API/README/scope/plan updated. Modern Web Guidance informed native
   forms/dialog/focus/validation/scroll containment.
+- Same-branch presentation follow-up: user's changes committed separately as
+  `2ba3c15` (Orders heading gap 0.5rem, shorter serial hint, removed price hints).
+  Preserved these choices and removed dangling price aria-describedby references.
+  Products now has a dedicated localized Condition column with New/Used badges,
+  rather than badges under the product title. No data/auth/schema changes.
 
 ## Checks actually run
 
@@ -86,10 +91,16 @@ Task C and Stage 10 have not started.**
   capture sent no creation POST. Existing DB/container/volume preserved.
 - Eleven CRLF-only checkout artifacts were verified against Prettier and normalized
   without unrelated tracked content changes.
+- Same-branch follow-up gates passed: lint/format/typecheck, all 534 tests/build,
+  full isolated production Chromium session suite with seven semantic Products
+  headers/condition cells in RU/EN/UK and updated 8px Orders gap assertions.
+  Desktop/narrow Products artifacts inspected. Local Docker rebuilt; health/SSR/
+  secrets checks passed without resetting data. New table scrolling remains intact.
 
 ## Next action and baseline
 
-- Request separate F publication/merge authorization. Evidence:
+- Await the user's local UI review of the same-branch follow-up, then request
+  separate F publication/merge authorization. Evidence:
   `docs/acceptance.md#pre-stage-10-task-f-product-creation`.
   Do not start C or Stage 10 without a separate bounded request.
 - Requirements: PR #21. A `c69cc95` (#22), B `79c33ee` (#23), D `dbdd503` (#24),
