@@ -1,6 +1,10 @@
 # Orders & Products — Inventory Management App
 
-Full-stack web application built as a technical test assignment (**Orders & Products**), implementing mandatory requirements and Junior+ additions with **Nuxt 4, Vue 3, TypeScript, Vuex 4, Bootstrap 5, PostgreSQL, and Socket.io**.
+A demonstration web application for tracking incoming inventory. Create inventory receipts, add products, view warranty periods and prices in USD and UAH, filter products, and explore a summary by product type.
+
+An **order** in this application means an inventory receipt, not a customer purchase order. Each product belongs to exactly one order.
+
+Built as the **Orders & Products** technical test assignment, covering mandatory requirements and Junior+ additions. The stack is **Nuxt 4, Vue 3, TypeScript, Vuex 4, Bootstrap 5, PostgreSQL, and Socket.io**.
 
 > [Ру-версия README](docs/README.ru.md)
 
@@ -9,15 +13,35 @@ Full-stack web application built as a technical test assignment (**Orders & Prod
 - **Demo credentials:** username `demo` / password `demo-inventory-2026`
 - **Hosting note:** deployed on Render Free + Neon Free PostgreSQL 18 (Frankfurt). Free-tier cold starts and usage limits apply; no uptime guarantee.
 
+> **Shared demo data:** all visitors use the same inventory. Changes affect everyone, not just your account. **Restore demo data** replaces the shared inventory with the original demonstration dataset after confirmation.
+
 ## Key features
 
-### Pages and navigation
+### Orders (`/orders`)
 
-- **`/`** — redirects to `/orders` when authenticated or `/login` otherwise.
-- **`/login`** — sign-in form with the public demo account, language selector, and error/expiry notices.
-- **`/orders`** — orders list with product counts, creation dates in two UTC formats, exact independent USD/UAH totals, order creation modal, side-by-side order details (stacked below on narrow screens), adding products inside an opened order, and confirmed order/product deletion.
-- **`/products`** — full products table with a persisted local type filter (`all`, `Monitors`, `Laptops`, `Keyboards`), total/filtered counts, warranty calendar dates, New/Used condition column, exact independent USD/UAH prices, link to the owning order (`/orders?order=<id>`), and confirmed single-product deletion.
-- **`/overview`** — product-type summary table (SSR), lazy-loaded **Chart.js** bar chart, lazy-loaded **Leaflet** map with a fictional demonstration warehouse (OpenStreetMap Standard tiles), and a confirmed **Restore demo data** action that resets the shared inventory atomically.
+- View orders with product counts, creation dates in two UTC formats, and separate totals in USD and UAH.
+- Create an order through a modal form and add products inside an opened order.
+- Open order details beside the list, or below it on narrow screens.
+- Delete an order and all its products, or delete an individual product, with confirmation.
+
+### Products (`/products`)
+
+- Browse all products with serial numbers, warranty dates, New/Used condition, and separate prices in USD and UAH.
+- Filter by type (`all`, `Monitors`, `Laptops`, `Keyboards`); the selection is saved locally. View total and filtered product counts.
+- Follow a product's order link (`/orders?order=<id>`) to open its details.
+- Delete an individual product with confirmation, keeping its parent order.
+
+### Overview (`/overview`)
+
+- View a product-type summary table and a bar chart of current product counts.
+- Explore a map with a fictional demonstration warehouse, not a real inventory location.
+- Restore the original demo dataset with confirmation; the reset applies atomically to everyone's inventory.
+- The summary table is server-rendered; the **Chart.js** chart and **Leaflet** map load lazily. The map uses OpenStreetMap Standard tiles.
+
+### Sign-in and navigation
+
+- **`/login`** provides the demo sign-in form, language selector, and error/expiry notices.
+- **`/`** redirects to `/orders` when authenticated or `/login` otherwise.
 
 ### Shell, localization, and real-time
 
